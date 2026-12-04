@@ -146,6 +146,7 @@ var OVAK=(function(){var m=location.search.match(/[?&]c=([a-z0-9-]+)/i),s=m?m[1]
 try{localStorage.removeItem('ov_adm')}catch(e){}
 var TOK=null;try{TOK=localStorage.getItem(OVAK)}catch(e){}
 var PTOK=(function(){var m=location.search.match(/[?&]ptok=([^&]+)/);return m?decodeURIComponent(m[1]):'';})();
+try{ if(location.search.indexOf('ptok=')>=0){ var _u=location.href.replace(/([?&])ptok=[^&]*/,'$1').replace(/[?&]$/,''); history.replaceState(null,'',_u); } }catch(e){}
 function $(i){return document.getElementById(i)}
 function E(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 var EXEC='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44uepsJlbVN0JCQSgDTYsULvgk_8A-K_szLF_GJKHx2K/exec';
