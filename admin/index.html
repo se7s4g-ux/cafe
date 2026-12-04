@@ -150,7 +150,7 @@ try{ if(location.search.indexOf('ptok=')>=0){ var _u=location.href.replace(/([?&
 function $(i){return document.getElementById(i)}
 function E(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 var EXEC='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44uepsJlbVN0JCQSgDTYsULvgk_8A-K_szLF_GJKHx2K/exec';
-var MAP={adminData:['tok'],adminLogin:['pw'],adminLogout:['tok'],adminDevAction:['tok','id','act'],adminChangePw:['tok','old','nw'],adminChangePin:['tok','pin'],adminClearShift:['tok'],adminSetAutoClose:['tok','on','hour','min'],adminSetTimezone:['tok','tz'],adminRotateTopic:['tok'],adminTestNotify:['tok'],adminMenuGet:['tok'],adminMenuSave:['tok','json']};
+var MAP={adminData:['tok'],adminLogin:['pw'],adminLogout:['tok'],adminDevAction:['tok','id','act'],adminChangePw:['tok','old','nw'],adminChangePin:['tok','pin'],adminClearShift:['tok'],adminSetAutoClose:['tok','on','hour','min'],adminSetTimezone:['tok','tz'],adminSetPublic:['tok','review','pay'],adminRotateTopic:['tok'],adminTestNotify:['tok'],adminMenuGet:['tok'],adminMenuSave:['tok','json']};
 MAP.platformMenuGet=['tok'];MAP.platformMenuSave=['tok','json'];
 function run(fn,args,ok){if(PTOK&&(fn==='adminMenuGet'||fn==='adminMenuSave')){args=[PTOK].concat(args.slice(1));fn=(fn==='adminMenuGet'?'platformMenuGet':'platformMenuSave');}var q='api='+fn,k=MAP[fn];for(var i=0;i<k.length;i++)q+='&'+k[i]+'='+encodeURIComponent(args[i]);
  fetch(EXEC,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:q+'&k='+encodeURIComponent(window.OV_SLUG||'')}).then(function(r){return r.json()}).then(ok).catch(function(){var e=document.getElementById('lerr');if(e&&!document.getElementById('login').classList.contains('hidden')){e.textContent='مشكلة في الاتصال، جرب تاني';var b=document.getElementById('lbtn');if(b)b.disabled=false}})}
@@ -160,7 +160,7 @@ function ago(ms,now){var s=Math.max(0,Math.round((now-ms)/1000));if(s<90)return 
 function load(PRE){var _go=function(D){
  if(!D||D.error){showLogin();return}
  $('login').classList.add('hidden');$('app').classList.remove('hidden');if($('curLbl'))$('curLbl').textContent=CUR();loadMenu();
- window.OVTZ=D.tz||'';if(window.ovTzSync)window.ovTzSync(D.tz);$('day').textContent=D.day+' — '+D.now;$('act').textContent=D.active;$('fin').textContent=D.finished;
+ window.OVTZ=D.tz||'';if(window.ovTzSync)window.ovTzSync(D.tz);if(window.ovPubSync)window.ovPubSync(D.review,D.pay);$('day').textContent=D.day+' — '+D.now;$('act').textContent=D.active;$('fin').textContent=D.finished;
  if(D.autoClose){$('acOn').checked=!!D.autoClose.on;$('acH').value=String(D.autoClose.hour);$('acM').value=String(D.autoClose.min);$('aclast').textContent=D.autoClose.last?('آخر إغلاق تلقائي: '+D.autoClose.last):'لسه محصلش إغلاق تلقائي';}
  $('ordc').textContent=D.orders.length;$('rev').textContent=D.revenue;$('calls').textContent=D.calls+' / '+D.bills;
  $('soldc').textContent=D.sold.length;$('ordn').textContent=D.orders.length;$('devc').textContent=D.devices.length;
@@ -383,6 +383,33 @@ window.OV_API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44
 <script>
 (function(){
   if(document.body.classList.contains('platmenu'))return;
+  var tz=document.getElementById('tzCard');if(!tz)return;
+  var card=document.createElement('div');card.className='card';card.id='pubCard';
+  card.innerHTML='<h2>رابط التقييم وطرق الدفع</h2><p class="note">رابط التقييم (جوجل مثلا) بيظهر للعميل في صفحة الطلب. سيبه فاضي لو مش عايز زرار تقييم.</p>'
+   +'<input id="pubReview" type="url" dir="ltr" inputmode="url" placeholder="https://g.page/r/..." style="width:100%;margin-bottom:12px">'
+   +'<p class="note">طرق الدفع اللي بتظهر للعميل لما يطلب الحساب (لازم واحدة على الأقل):</p>'
+   +'<label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="pubCash" value="cash"> كاش</label>'
+   +'<label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="pubCardBox" value="card"> شبكة (ماكينة)</label>'
+   +'<label style="display:flex;gap:8px;align-items:center;margin:6px 0 12px"><input type="checkbox" id="pubOnline" value="online"> دفع إلكتروني</label>'
+   +'<button class="btn" id="pubSave" type="button">حفظ</button><div class="err" id="pubMsg"></div>';
+  tz.parentNode.insertBefore(card,tz);
+  var rv=document.getElementById('pubReview'),msg=document.getElementById('pubMsg');
+  var boxes={cash:document.getElementById('pubCash'),card:document.getElementById("pubCardBox"),online:document.getElementById('pubOnline')};
+  window.ovPubSync=function(review,pay){rv.value=review||'';var a=String(pay||'').split(',').filter(Boolean);if(!a.length)a=['cash','card'];for(var k in boxes)boxes[k].checked=a.indexOf(k)>=0;};
+  document.getElementById('pubSave').onclick=function(){
+    var r=rv.value.trim(),p=[];for(var k in boxes)if(boxes[k].checked)p.push(k);
+    if(r&&!/^https:\/\/[^\s"'<>]+$/i.test(r)){msg.className='err';msg.textContent='الرابط لازم يبدأ بـ https://';return;}
+    if(!p.length){msg.className='err';msg.textContent='اختار طريقة دفع واحدة على الأقل.';return;}
+    msg.className='err';msg.textContent='بيحفظ...';
+    run('adminSetPublic',[TOK,r,p.join(',')],function(x){
+      if(x&&x.ok){msg.className='err ok';msg.textContent='اتحفظ. بيظهر للعميل بعد تحديث صفحته.';}
+      else{msg.className='err';msg.textContent=(x&&x.error==='review')?'الرابط مش صحيح.':'مقدرتش أحفظ، جرب تاني.';}
+    });};
+})();
+</script>
+<script>
+(function(){
+  if(document.body.classList.contains('platmenu'))return;
   var tz=document.getElementById('tzCard'),menu=document.getElementById('menuCard');
   if(!tz||!menu)return;
   function byTitle(t){var h=document.querySelectorAll('.card > h2');for(var i=0;i<h.length;i++){if(h[i].textContent.replace(/\s+/g,' ').trim().indexOf(t)===0)return h[i].parentNode;}return null;}
@@ -396,7 +423,7 @@ window.OV_API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44
   h.appendChild(b);card.appendChild(h);
   var body=document.createElement('div');body.id='settingsBody';card.appendChild(body);
   tz.parentNode.insertBefore(card,tz);
-  [menu,tz,pw,pin,ac].forEach(function(c){if(c){c.style.margin='0 0 14px';body.appendChild(c);}});
+  [menu,document.getElementById('pubCard'),tz,pw,pin,ac].forEach(function(c){if(c){c.style.margin='0 0 14px';body.appendChild(c);}});
   var KEY='ov_admin_settings_fold';
   function apply(f){body.style.display=f?'none':'';b.textContent=f?'\u25BE':'\u25B4';b.setAttribute('aria-expanded',f?'false':'true');b.title=f?'فتح الإعدادات':'طي الإعدادات';}
   var f=true;try{var v=localStorage.getItem(KEY);if(v!==null)f=v==='1';}catch(e){}
