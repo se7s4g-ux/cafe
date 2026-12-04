@@ -13,9 +13,9 @@
 <style>
 :root{--bg:#0E1414;--card:#17211F;--card2:#101A18;--ink:#EAF2EF;--muted:#9FB3AD;--accent:#2FBFA0;--line:rgba(47,191,160,.26);--ok:#6FE0A6;--danger:#FFB3A6;--on-accent:#0E1414}
 *{margin:0;padding:0;box-sizing:border-box}
-body{font-family:'Cairo',Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink);padding:20px;min-height:100dvh}
-h1{font-size:20px;margin-bottom:14px}
-.box{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:18px;margin-bottom:16px;max-width:760px}
+body{font-family:'Cairo',Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink);padding:20px;min-height:100dvh;max-width:940px;margin:0 auto}
+h1{font-size:20px;margin:0 0 14px}
+.box{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:18px;margin:0 0 16px;max-width:100%}
 .listhead{display:flex;align-items:center;gap:10px;margin-bottom:8px}
 .ctotal{font-weight:400;font-size:13px;color:var(--muted)}
 label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
@@ -26,14 +26,20 @@ button.ghost{background:transparent;color:var(--accent);border:1.5px solid var(-
 table{width:100%;border-collapse:collapse;font-size:14px}
 td,th{padding:9px 6px;border-bottom:1px solid rgba(255,255,255,.08);text-align:right;vertical-align:middle}
 th{color:var(--muted);font-size:12px;font-weight:700}
+th:nth-child(1){width:19%}th:nth-child(2){width:27%}th:nth-child(3){width:10%}th:nth-child(4){width:24%}th:nth-child(5){width:20%}
 code{background:var(--card2);padding:3px 7px;border-radius:7px;font-size:12px;direction:ltr;display:inline-block;word-break:break-all}
 .err{color:var(--danger);font-size:13px;margin-top:8px}
 .hide{display:none}
 .ok{color:var(--ok)}
 .pill{font-size:11px;padding:2px 9px;border-radius:999px;background:rgba(47,191,160,.16);color:var(--accent)}
 .pill.off{background:rgba(255,179,166,.14);color:var(--danger)}
-.mini{font-size:11px;padding:4px 8px;margin:0 3px;border-radius:8px}
-.cr{margin:2px 0;font-size:13px;white-space:nowrap}
+.mini{font-size:11px;padding:4px 8px;margin:0;border-radius:8px}
+.nm{font-weight:800;font-size:15px}
+.sub{font-size:11px;color:var(--muted);margin-top:3px;white-space:nowrap}
+.lnk{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.acts button{margin:0;padding:7px 10px;font-size:12px;border-radius:9px}
+.cr{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:2px 0;font-size:13px}
 .cr .k{color:var(--muted)}
 code{white-space:nowrap;word-break:keep-all}
 @media (max-width:720px){
@@ -45,6 +51,8 @@ code{white-space:nowrap;word-break:keep-all}
   td:first-child{font-size:17px;font-weight:800}
   td .cr{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
   td button{margin:3px 0}
+  .acts button{font-size:13px;padding:8px 12px}
+  .lnk{justify-content:flex-start}
 }
 </style>
 </head>
@@ -68,7 +76,7 @@ code{white-space:nowrap;word-break:keep-all}
       <input id="q" placeholder="ابحث بالاسم أو الكود" style="margin:0 0 8px">
       <div id="qcount" style="font-size:12px;color:var(--ok);margin-bottom:6px"></div>
       <div id="qempty" style="display:none;font-size:13px;color:var(--muted);padding:10px 0">مفيش كافيه بالاسم أو الكود ده.</div>
-      <table><thead><tr><th>الكافيه</th><th>اللينك</th><th>الحالة</th><th>الدخول</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+      <table><thead><tr><th>الكافيه</th><th>اللينك</th><th>الحالة</th><th>الدخول</th><th>الأزرار</th></tr></thead><tbody id="rows"></tbody></table>
     </div>
   </div>
 
@@ -194,20 +202,23 @@ function load(){
       var tr = document.createElement('tr');
       tr.setAttribute('data-q', ((c.name||'')+' '+(c.slug||'')).toLowerCase());
       var on = c.status === 'active';
-      tr.innerHTML = '<td>' + c.name + '<br><span class="pill' + (on?'':' off') + '">' + (on?'شغال':'موقوف') + '</span></td>' +
-        '<td><code>' + c.slug + '</code></td>' +
-        '<td>' + c.tables + ' طاولة<br>' + c.currency + '</td>' +
+      tr.innerHTML = '<td><div class="nm">' + c.name + '</div><div class="sub">' + c.tables + ' طاولة · ' + c.currency + '</div></td>' +
+        '<td><div class="lnk"><code>' + c.slug + '</code>' +
+          '<button class="ghost mini" data-copy="' + link(c.slug) + '">نسخ لينك العميل</button>' +
+          '<button class="ghost mini" data-copy="' + staffLink(c.slug) + '">نسخ لينك الطاقم (فيه الإدارة)</button></div></td>' +
+        '<td><span class="pill' + (on?'':' off') + '">' + (on?'شغال':'موقوف') + '</span></td>' +
         '<td><div class="cr"><span class="k">PIN:</span> <code id="pin-' + c.slug + '">••••••</code>' +
           '<button class="ghost mini" data-rev="pin" data-s="' + c.slug + '">إظهار</button>' +
           '<button class="ghost mini" data-cp="pin" data-s="' + c.slug + '">نسخ</button></div>' +
           '<div class="cr"><span class="k">باسورد المدير:</span> <code id="pw-' + c.slug + '">••••••</code>' +
           '<button class="ghost mini" data-rev="pw" data-s="' + c.slug + '">إظهار</button>' +
           '<button class="ghost mini" data-cp="pw" data-s="' + c.slug + '">نسخ</button></div></td>' +
-        '<td><button class="ghost" data-qr="' + c.slug + '" data-nm="' + c.name + '" data-tb="' + c.tables + '">QR الطاولات</button><button class="ghost" data-slug="' + c.slug + '" data-st="' + (on?'off':'active') + '">' + (on?'إيقاف':'تشغيل') + '</button>' +
-        '<button class="ghost" data-del="' + c.slug + '" data-nm="' + c.name + '">مسح</button>' +
-        '<button class="ghost" data-menu="' + c.slug + '">منيو</button>' +
-        '<button class="ghost" data-copy="' + link(c.slug) + '">نسخ لينك العميل</button>' +
-        '<button class="ghost" data-copy="' + staffLink(c.slug) + '">نسخ لينك الطاقم (فيه الإدارة)</button></td>';
+        '<td><div class="acts">' +
+          '<button class="ghost" data-menu="' + c.slug + '">منيو</button>' +
+          '<button class="ghost" data-qr="' + c.slug + '" data-nm="' + c.name + '" data-tb="' + c.tables + '">QR الطاولات</button>' +
+          '<button class="ghost" data-slug="' + c.slug + '" data-st="' + (on?'off':'active') + '">' + (on?'إيقاف':'تشغيل') + '</button>' +
+          '<button class="ghost" data-del="' + c.slug + '" data-nm="' + c.name + '">مسح</button>' +
+        '</div></td>';
       tb.appendChild(tr);
     });
     applyFilter();
