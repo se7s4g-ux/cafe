@@ -69,6 +69,8 @@ function base(){
   return location.origin + p;
 }
 function link(slug){ return base() + '?c=' + slug; }
+function staffLink(slug){ return base() + 'staff/?c=' + slug; }
+function adminLink(slug){ return base() + 'admin/?c=' + slug; }
 
 function showLogin(){ $('app').classList.add('hide'); $('login').classList.remove('hide'); }
 function showApp(){ $('login').classList.add('hide'); $('app').classList.remove('hide'); load(); }
@@ -93,7 +95,9 @@ function load(){
         '<td><code>' + c.slug + '</code></td>' +
         '<td>' + c.tables + ' طاولة<br>' + c.currency + '</td>' +
         '<td><button class="ghost" data-slug="' + c.slug + '" data-st="' + (on?'off':'active') + '">' + (on?'إيقاف':'تشغيل') + '</button>' +
-        '<button class="ghost" data-copy="' + link(c.slug) + '">نسخ اللينك</button></td>';
+        '<button class="ghost" data-copy="' + link(c.slug) + '">نسخ لينك العميل</button>' +
+        '<button class="ghost" data-copy="' + staffLink(c.slug) + '">نسخ لينك الطاقم</button>' +
+        '<button class="ghost" data-copy="' + adminLink(c.slug) + '">نسخ لينك المدير</button></td>';
       tb.appendChild(tr);
     });
     Array.prototype.forEach.call(tb.querySelectorAll('[data-slug]'), function(b){
