@@ -142,7 +142,9 @@ html{background:var(--bg-bot)}body{padding-top:calc(16px + env(safe-area-inset-t
 </div></div>
 <button class="ref" id="lout" style="width:100%;margin-top:4px">تسجيل خروج</button>
 </div></div><script>
-var TOK=null;try{TOK=localStorage.getItem('ov_adm')}catch(e){}
+var OVAK=(function(){var m=location.search.match(/[?&]c=([a-z0-9-]+)/i),s=m?m[1].toLowerCase():'';if(!s){try{s=localStorage.getItem('ov_slug')||''}catch(e){}}return 'ov_adm_'+s})();
+try{localStorage.removeItem('ov_adm')}catch(e){}
+var TOK=null;try{TOK=localStorage.getItem(OVAK)}catch(e){}
 var PTOK=(function(){var m=location.search.match(/[?&]ptok=([^&]+)/);return m?decodeURIComponent(m[1]):'';})();
 function $(i){return document.getElementById(i)}
 function E(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
@@ -151,9 +153,9 @@ var MAP={adminData:['tok'],adminLogin:['pw'],adminLogout:['tok'],adminDevAction:
 MAP.platformMenuGet=['tok'];MAP.platformMenuSave=['tok','json'];
 function run(fn,args,ok){if(PTOK&&(fn==='adminMenuGet'||fn==='adminMenuSave')){args=[PTOK].concat(args.slice(1));fn=(fn==='adminMenuGet'?'platformMenuGet':'platformMenuSave');}var q='api='+fn,k=MAP[fn];for(var i=0;i<k.length;i++)q+='&'+k[i]+'='+encodeURIComponent(args[i]);
  fetch(EXEC,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:q+'&k='+encodeURIComponent(window.OV_SLUG||'')}).then(function(r){return r.json()}).then(ok).catch(function(){var e=document.getElementById('lerr');if(e&&!document.getElementById('login').classList.contains('hidden')){e.textContent='مشكلة في الاتصال، جرب تاني';var b=document.getElementById('lbtn');if(b)b.disabled=false}})}
-function showLogin(){TOK=null;try{localStorage.removeItem('ov_adm')}catch(e){}$('app').classList.add('hidden');$('login').classList.remove('hidden');$('pw').value=''}
+function showLogin(){TOK=null;try{localStorage.removeItem(OVAK)}catch(e){}$('app').classList.add('hidden');$('login').classList.remove('hidden');$('pw').value=''}
 function ago(ms,now){var s=Math.max(0,Math.round((now-ms)/1000));if(s<90)return 'متصل الآن';var m=Math.round(s/60);if(m<60)return 'آخر ظهور منذ '+m+' د';var h=Math.round(m/60);if(h<24)return 'آخر ظهور منذ '+h+' س';return 'آخر ظهور منذ '+Math.round(h/24)+' يوم'}
-function load(){run('adminData',[TOK],function(D){
+function load(PRE){var _go=function(D){
  if(!D||D.error){showLogin();return}
  $('login').classList.add('hidden');$('app').classList.remove('hidden');if($('curLbl'))$('curLbl').textContent=CUR();loadMenu();
  $('day').textContent=D.day+' — '+D.now;$('act').textContent=D.active;$('fin').textContent=D.finished;
@@ -168,7 +170,7 @@ function load(){run('adminData',[TOK],function(D){
  O.sort(function(a,b){return (parseFloat(a.t)||0)-(parseFloat(b.t)||0)});
  $('tabn').textContent=O.length;
  $('tabs').innerHTML=O.length?O.map(function(g){return'<div class="dev"><div class="nm"><b>طاولة '+E(g.t)+'</b><div class="it">'+Object.keys(g.it).map(function(n){return E(g.it[n]+'× '+n)}).join('<br>')+'</div><div class="it">'+g.n+' طلب · '+(Math.round(g.sum*100)/100)+' ر.س</div></div><span class="pill '+(g.open?'p1':'p2')+'">'+(g.open?'جديد':'تم')+'</span></div>'}).join(''):'<div class="empty">مفيش طاولات طلبت النهاردة</div>';
-})}
+};if(PRE&&!PRE.error&&PRE.orders)_go(PRE);else run('adminData',[TOK],_go)}
 /* ---------- منيو الكافيه ---------- */
 var MITEMS=[], MEDIT=-1;
 function CUR(){return (window.OV_CURRENCY||'')||'ر.س'}
@@ -274,7 +276,7 @@ function saveMenu(){
 }
 if(document.getElementById('mAdd'))document.getElementById('mAdd').onclick=addItem;
 function doLogin(){var pw=$('pw').value;if(!pw)return;$('lbtn').disabled=true;run('adminLogin',[pw],function(r){$('lbtn').disabled=false;
- if(r&&r.ok){TOK=r.token;try{localStorage.setItem('ov_adm',TOK)}catch(e){}$('lerr').textContent='';load()}
+ if(r&&r.ok){TOK=r.token;try{localStorage.setItem(OVAK,TOK)}catch(e){}$('lerr').textContent='';load(r.d)}
  else if(r&&r.error==='off'){$('lerr').style.color='var(--ink)';$('lerr').innerHTML='الكافيه موقوف دلوقتي.<br><span style="font-weight:400;font-size:13px;color:var(--muted)">رجع التشغيل من لوحة الكافيهات وبعدين حدّث الصفحة.</span>'} else $('lerr').textContent=(r&&r.error==='locked')?'محاولات كتير غلط. استنى 5 دقايق وجرب تاني.':'كلمة السر غلط'})}
 $('lbtn').onclick=doLogin;$('pw').onkeydown=function(e){if(e.key==='Enter')doLogin()};
 $('refb').onclick=load;
