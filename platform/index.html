@@ -16,6 +16,8 @@
 body{font-family:'Cairo',Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink);padding:20px;min-height:100dvh}
 h1{font-size:20px;margin-bottom:14px}
 .box{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:18px;margin-bottom:16px;max-width:760px}
+.listhead{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.ctotal{font-weight:400;font-size:13px;color:#c6bea9}
 label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 input,select{width:100%;padding:11px;border-radius:12px;border:1.5px solid var(--line);background:#0b1f14;color:var(--ink);font:inherit}
 input[type=color]{padding:2px;height:44px}
@@ -58,11 +60,16 @@ code{white-space:nowrap;word-break:keep-all}
 
 <div id="app" class="hide">
   <div class="box">
-    <h1 style="font-size:16px">الكافيهات</h1>
-    <input id="q" placeholder="ابحث بالاسم أو الكود" style="margin:0 0 8px">
-    <div id="qcount" style="font-size:12px;color:#8ee6a8;margin-bottom:6px"></div>
-    <div id="qempty" style="display:none;font-size:13px;color:#c6bea9;padding:10px 0">مفيش كافيه بالاسم أو الكود ده.</div>
-    <table><thead><tr><th>الكافيه</th><th>اللينك</th><th>الحالة</th><th>الدخول</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+    <div class="listhead">
+      <h1 style="font-size:16px;margin:0">الكافيهات <span id="ctotal" class="ctotal"></span></h1>
+      <button id="foldBtn" class="ghost mini" type="button" aria-expanded="true">▴</button>
+    </div>
+    <div id="listBody">
+      <input id="q" placeholder="ابحث بالاسم أو الكود" style="margin:0 0 8px">
+      <div id="qcount" style="font-size:12px;color:#8ee6a8;margin-bottom:6px"></div>
+      <div id="qempty" style="display:none;font-size:13px;color:#c6bea9;padding:10px 0">مفيش كافيه بالاسم أو الكود ده.</div>
+      <table><thead><tr><th>الكافيه</th><th>اللينك</th><th>الحالة</th><th>الدخول</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+    </div>
   </div>
 
   <div class="box">
@@ -179,6 +186,7 @@ function applyFilter(){
 function load(){
   post('api=platformList&tok=' + encodeURIComponent(TOK)).then(function(r){
     if(!r || !r.ok){ showLogin(); return; }
+    if($('ctotal')) $('ctotal').textContent = '(' + r.cafes.length + ')';
     var tb = $('rows'); tb.innerHTML = '';
     window.OVCRED = {};
     r.cafes.forEach(function(c){ window.OVCRED[c.slug] = { pin: c.pin || '', pw: c.password || '' }; });
@@ -325,6 +333,24 @@ $('qr1').onclick = function(){
 };
 
 if(TOK) showApp(); else showLogin();
+</script>
+<script>
+(function(){
+  var KEY='ov_plat_fold';
+  function apply(fold){
+    var body=document.getElementById('listBody'), b=document.getElementById('foldBtn');
+    if(!body||!b) return;
+    body.style.display = fold ? 'none' : '';
+    b.textContent = fold ? '▾' : '▴';
+    b.setAttribute('aria-expanded', fold ? 'false' : 'true');
+    b.title = fold ? 'فتح قائمة الكافيهات' : 'طي قائمة الكافيهات';
+  }
+  function save(fold){ try{ localStorage.setItem(KEY, fold?'1':'0'); }catch(e){} apply(fold); }
+  var folded=false; try{ folded = localStorage.getItem(KEY)==='1'; }catch(e){}
+  apply(folded);
+  var b=document.getElementById('foldBtn');
+  if(b) b.onclick=function(){ var body=document.getElementById('listBody'); save(!(body && body.style.display==='none')); };
+})();
 </script>
 </body>
 </html>
