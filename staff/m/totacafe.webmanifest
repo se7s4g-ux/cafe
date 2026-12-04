@@ -1,0 +1,33 @@
+{
+ "name": "tota cafe",
+ "short_name": "tota cafe",
+ "id": "https://se7s4g-ux.github.io/cafe/staff/?c=totacafe",
+ "start_url": "https://se7s4g-ux.github.io/cafe/staff/?c=totacafe",
+ "scope": "https://se7s4g-ux.github.io/cafe/staff/",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#551029",
+ "theme_color": "#551029",
+ "lang": "ar",
+ "dir": "rtl",
+ "icons": [
+  {
+   "src": "https://se7s4g-ux.github.io/cafe/staff/m/totacafe-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "https://se7s4g-ux.github.io/cafe/staff/m/totacafe-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "https://se7s4g-ux.github.io/cafe/staff/m/totacafe-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
