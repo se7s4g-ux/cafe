@@ -560,6 +560,18 @@ async function ovPush(ask){
     ovPushBtn(true,'🔔 أعد تفعيل الإشعارات'); return 'srv';
   }catch(e){ ovPushBtn(true,'🔔 فعّل إشعارات التطبيق'); return 'err'; }
 }
+/* ?dbg=1: small read-only status box for support (service worker scopes, push subscriptions, permission) */
+if(/[?&]dbg=1/.test(location.search)){ (function(){
+  var b=document.createElement('pre'); b.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:2147483647;margin:0;background:#000d;color:#9f9;font:11px/1.4 monospace;padding:8px;max-height:45vh;overflow:auto;white-space:pre-wrap;direction:ltr;text-align:left';
+  document.body.appendChild(b);
+  async function tick(){ try{
+    var L=['perm='+Notification.permission,'standalone='+(window.matchMedia('(display-mode: standalone)').matches),'href='+location.href.slice(0,90),'SWSCOPE='+window.OV_SW_SCOPE,'manifest='+((document.querySelector('link[rel=manifest]')||{}).href||'').slice(-40),'controller='+(navigator.serviceWorker.controller?navigator.serviceWorker.controller.scriptURL.slice(-30):'none')];
+    var rs=await navigator.serviceWorker.getRegistrations();
+    for(var i=0;i<rs.length;i++){ var r=rs[i], sb=null; try{sb=await r.pushManager.getSubscription();}catch(e){} L.push('reg '+r.scope.replace(location.origin,'')+' active='+!!r.active+' sub='+(sb?sb.endpoint.slice(-10):'none')); }
+    L.push('ntok='+(localStorage.getItem(OVK('ov_ntok'))?'yes':'no'));
+    b.textContent=L.join('\n'); }catch(e){ b.textContent='dbg err '+e; } }
+  tick(); setInterval(tick,3000);
+})(); }
 try{ navigator.serviceWorker.addEventListener('controllerchange', function(){ var t=''; try{t=localStorage.getItem(OVK('ov_ntok'))||''}catch(e){} if(t) ovTellSw(t); }); }catch(e){}
 setTimeout(function(){ var t=''; try{ t=localStorage.getItem(OVK('ov_ntok'))||''; }catch(e){} if(t) ovTellSw(t); ovPush(false); }, 2500);
 
