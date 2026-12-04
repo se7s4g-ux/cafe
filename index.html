@@ -5,6 +5,62 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title></title>
 <script>
+/* Derive the whole theme from the cafe's own background and accent.
+   Dark backgrounds get a lighter top, light backgrounds get a darker card,
+   and the text and accent are pushed until they are readable on the cards. */
+window.ovTheme = function(bg, accent){
+  try{
+    var st = document.documentElement.style;
+    function hx(h){ var m = /^#?([0-9a-f]{6})$/i.exec(String(h || '').trim()); return m ? parseInt(m[1], 16) : null; }
+    function h2(n){ var out = '', i, v, t; for(i = 16; i >= 0; i -= 8){ v = (n >> i) & 255; t = v.toString(16); out += (t.length < 2 ? '0' : '') + t; } return '#' + out; }
+    function mix(n, t, p){
+      var r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+      var tr = (t >> 16) & 255, tg = (t >> 8) & 255, tb = t & 255;
+      return (Math.round(r + (tr - r) * p) << 16) | (Math.round(g + (tg - g) * p) << 8) | Math.round(b + (tb - b) * p);
+    }
+    function lum(n){ var r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+      function f(c){ return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); }
+    function ratio(a, b){ var la = lum(a), lb = lum(b), hi = Math.max(la, lb), lo = Math.min(la, lb); return (hi + 0.05) / (lo + 0.05); }
+    var bgN = hx(bg); if(bgN == null) bgN = 0x0a1a12;
+    var card, card2;
+    if(lum(bgN) > 0.42){
+      st.setProperty('--bg-top', h2(mix(bgN, 0xffffff, 0.55)));
+      st.setProperty('--bg-bot', h2(mix(bgN, 0x000000, 0.16)));
+      card = mix(bgN, 0x000000, 0.08); card2 = mix(bgN, 0x000000, 0.18);
+    } else {
+      st.setProperty('--bg-top', h2(mix(bgN, 0xffffff, 0.18)));
+      st.setProperty('--bg-bot', h2(mix(bgN, 0x000000, 0.55)));
+      card = mix(bgN, 0xffffff, 0.09); card2 = mix(bgN, 0x000000, 0.30);
+    }
+    /* text: pick whichever ink reads better on the card, then push it until it is clear */
+    var ink = ratio(0xf7f0dd, card) >= ratio(0x171310, card) ? 0xf7f0dd : 0x171310;
+    var target = lum(card) > 0.42 ? 0x000000 : 0xffffff, guard = 0;
+    while(ratio(ink, card) < 5 && guard < 14){ ink = mix(ink, target, 0.12); guard++; }
+    var muted = mix(ink, card, 0.30);
+    st.setProperty('--bg', h2(bgN));
+    st.setProperty('--card', h2(card));
+    st.setProperty('--card2', h2(card2));
+    st.setProperty('--ink', h2(ink));
+    st.setProperty('--muted', h2(muted));
+    /* accent: keep the cafe's colour, but lift or deepen it until it reads on the cards */
+    var a = hx(accent); if(a == null) a = 0xd6ad47;
+    var guard2 = 0;
+    while(ratio(a, card) < 3.2 && guard2 < 14){ a = mix(a, lum(card) > 0.42 ? 0x000000 : 0xffffff, 0.10); guard2++; }
+    var hex = h2(a), rgb = ((a >> 16) & 255) + ',' + ((a >> 8) & 255) + ',' + (a & 255);
+    st.setProperty('--accent', hex);
+    st.setProperty('--gold', hex);
+    st.setProperty('--line', 'rgba(' + rgb + ',.45)');
+    st.setProperty('--accent-soft', 'rgba(' + rgb + ',.15)');
+    st.setProperty('--accent-dark', h2(mix(a, 0x000000, 0.35)));
+    st.setProperty('--on-accent', lum(a) > 0.32 ? '#1a1408' : '#ffffff');
+    window.ovThemeInfo = { bg: h2(bgN), card: h2(card), ink: h2(ink), muted: h2(muted), accent: hex,
+      inkRatio: Math.round(ratio(ink, card) * 100) / 100, mutedRatio: Math.round(ratio(muted, card) * 100) / 100,
+      accentRatio: Math.round(ratio(a, card) * 100) / 100 };
+  }catch(e){}
+};
+</script>
+<script>
 /* paint the cached brand before anything renders; the live config corrects it */
 (function(){
   var m=location.search.match(/[?&]c=([a-z0-9-]+)/i), s=m?m[1].toLowerCase():'';
@@ -18,8 +74,7 @@
     var rs=document.querySelectorAll('.ov-ring');
     for(var j=0;j<rs.length;j++){ var r=rs[j]; r.textContent=((b.n||'').trim().charAt(0)||'');
       r.style.cssText='width:76%;height:76%;border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 40px Cairo,Tahoma,sans-serif;color:'+(b.a||'#d6ad47'); }
-    if(b.a){ document.documentElement.style.setProperty('--accent',b.a); document.documentElement.style.setProperty('--gold',b.a); }
-    if(b.g){ document.documentElement.style.setProperty('--bg',b.g); }
+    if(b.a || b.g){ try{ window.ovTheme(b.g, b.a); }catch(e){} }
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',paint); else paint();
 })();
@@ -35,15 +90,20 @@
     --muted:#c6bea9;
     --accent:#d6ad47;      /* terracotta */
     --accent-soft:rgba(214,173,71,.15);
+    --accent-dark:#9c7c2c;
+    --on-accent:#241a05;
     --gold:#d6ad47;
     --line:rgba(214,173,71,.28);
+    --bg-top:#234d35;
+    --bg-bot:#030906;
+    --card2:#0b1f14;
     --shadow:0 8px 28px rgba(0,0,0,.4);
   }
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{height:100%}
   body{
     font-family:'Cairo','Segoe UI',Tahoma,Arial,sans-serif;
-    background:radial-gradient(circle at top,#234d35 0,#07160f 55%,#030906 100%);background-attachment:fixed;color:var(--ink);
+    background:radial-gradient(circle at top,var(--bg-top) 0,var(--bg) 55%,var(--bg-bot) 100%);background-attachment:fixed;color:var(--ink);
     min-height:100dvh;display:flex;flex-direction:column;
   }
   .screen{display:none;flex-direction:column;min-height:100dvh;padding:20px 18px 28px}
@@ -62,10 +122,10 @@
   }
   .rate-pill{
     display:flex;align-items:center;gap:6px;text-decoration:none;cursor:pointer;
-    border:1.5px solid rgba(214,173,71,.55);background:linear-gradient(150deg,#1f6a47,#0e3324);
-    color:#d6ad47;border-radius:999px;padding:6px 13px;font-size:13.5px;font-weight:800
+    border:1.5px solid var(--line);background:linear-gradient(150deg,var(--card),var(--card2));
+    color:var(--accent);border-radius:999px;padding:6px 13px;font-size:13.5px;font-weight:800
   }
-  .rate-pill svg{fill:#d6ad47;stroke:#d6ad47;stroke-width:1.2;stroke-linejoin:round}
+  .rate-pill svg{fill:var(--accent);stroke:var(--accent);stroke-width:1.2;stroke-linejoin:round}
   .table-pill .num{font-size:18px}
 
     .brand{position:relative}
@@ -76,7 +136,7 @@
   .brand{text-align:center;margin:10px 0 6px}
   .logo-ring{
     width:92px;height:92px;margin:0 auto 12px;border-radius:50%;
-    background:radial-gradient(circle at 35% 30%, #1d4530, #0b1f14);
+    background:radial-gradient(circle at 35% 30%, var(--bg-top), var(--bg-bot));
     border:2px solid var(--gold);
     display:flex;align-items:center;justify-content:center;
     box-shadow:var(--shadow);
@@ -106,7 +166,7 @@
 
   /* ---------- home actions ---------- */
   .hero{
-    background:linear-gradient(135deg,#d6ad47,#9c7c2c);color:#241a05;
+    background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:var(--on-accent);
     border-radius:22px;padding:22px 20px;color:#fff;margin:16px 0 18px;box-shadow:var(--shadow);
   }
   .hero .hello{font-size:15px;opacity:.85}
@@ -145,16 +205,16 @@
   /* ---------- category grid ---------- */
   .catgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-bottom:12px}
   .cattile{
-    position:relative;border:1px solid rgba(214,173,71,.38);border-radius:20px;cursor:pointer;
-    background:linear-gradient(150deg,#1f6a47 0%,#12452f 55%,#0b2a1d 100%);
+    position:relative;border:1px solid var(--line);border-radius:20px;cursor:pointer;
+    background:linear-gradient(150deg,var(--card) 0%,var(--card2) 100%);
     box-shadow:0 6px 18px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08);
     color:var(--ink);font-family:inherit;padding:16px 8px 14px;min-height:132px;
     display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center
   }
   .cattile:active{transform:scale(.97);border-color:var(--gold)}
-  .cattile svg{width:46px;height:46px;stroke:#d6ad47;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .cattile svg{width:46px;height:46px;stroke:var(--accent);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
   .cattile .cn{font-size:16px;font-weight:800;line-height:1.25}
-  .cattile .cs{font-size:11.5px;color:#d6ad47;opacity:.85;font-weight:700;letter-spacing:.3px;line-height:1.2}
+  .cattile .cs{font-size:11.5px;color:var(--accent);opacity:.85;font-weight:700;letter-spacing:.3px;line-height:1.2}
   .payrow{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
   .payrow .cattile{min-height:120px}
   .cattile.wide{grid-column:1 / -1;min-height:110px}
@@ -224,7 +284,7 @@
 <!-- ======== شاشة اللغة ======== -->
 <div class="screen" id="s-lang">
   <div class="topbar">
-    <span class="table-pill"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#d6ad47" stroke-width="2.4" stroke-linecap="round"><path d="M4 10h16M6 10v9M18 10v9M8 10V4h8v6"/></svg> <span data-t="table">طاولة</span> <span class="num" id="langTable"></span></span>
+    <span class="table-pill"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 10h16M6 10v9M18 10v9M8 10V4h8v6"/></svg> <span data-t="table">طاولة</span> <span class="num" id="langTable"></span></span>
   </div>
   <div class="brand">
     <div class="logo-ring ov-ring"></div>
@@ -252,7 +312,7 @@
 <div class="screen" id="s-home">
   <div class="topbar">
     <button class="lang-pill" onclick="toggleLang()" id="langToggle">EN</button>
-    <span class="table-pill"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#d6ad47" stroke-width="2.4" stroke-linecap="round"><path d="M4 10h16M6 10v9M18 10v9M8 10V4h8v6"/></svg> <span data-t="table">طاولة</span> <span class="num" id="homeTable"></span></span>
+    <span class="table-pill"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 10h16M6 10v9M18 10v9M8 10V4h8v6"/></svg> <span data-t="table">طاولة</span> <span class="num" id="homeTable"></span></span>
   </div>
   <div class="brand">
     <a class="rate-pill" aria-label="تقييم" id="rateBtn" style="display:none" target="_blank" rel="noopener" href="#"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg><span data-t="rate">تقييم</span></a>
@@ -293,7 +353,7 @@
   <div class="menu-head">
     <button class="back-btn" onclick="menuBack()">›</button>
     <h2 id="menuH" data-t="menuTitle">قائمة الطعام</h2>
-    <span class="table-pill"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#d6ad47" stroke-width="2.4" stroke-linecap="round"><path d="M4 10h16M6 10v9M18 10v9M8 10V4h8v6"/></svg> <span id="menuTable"></span></span>
+    <span class="table-pill"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 10h16M6 10v9M18 10v9M8 10V4h8v6"/></svg> <span id="menuTable"></span></span>
   </div>
   <div class="catgrid" id="cats"></div>
   <div id="items" style="display:none"></div>
@@ -571,8 +631,7 @@ window.OV_API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44
     ['apple-mobile-web-app-title','application-name'].forEach(function(k){var m=document.querySelector('meta[name="'+k+'"]');if(m&&nm)m.setAttribute('content',nm);});
     var th=document.querySelector('meta[name="theme-color"]');if(th&&i.bg)th.setAttribute('content',i.bg);
     var rs=document.documentElement.style;
-    if(i.accent){rs.setProperty('--accent',i.accent);rs.setProperty('--gold',i.accent);}
-    if(i.bg){rs.setProperty('--bg',i.bg);}
+    if(i.accent || i.bg){ try{ window.ovTheme(i.bg, i.accent); }catch(e){} }
     var ic=document.querySelector('link[rel="apple-touch-icon"]');
     var fi=document.querySelector('link[rel="icon"]');
     if(!fi){fi=document.createElement('link');fi.rel='icon';document.head.appendChild(fi);}
