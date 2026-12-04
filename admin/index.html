@@ -380,4 +380,28 @@ window.OV_API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44
     });};
 })();
 </script>
+<script>
+(function(){
+  if(document.body.classList.contains('platmenu'))return;
+  var tz=document.getElementById('tzCard'),menu=document.getElementById('menuCard');
+  if(!tz||!menu)return;
+  function byTitle(t){var h=document.querySelectorAll('.card > h2');for(var i=0;i<h.length;i++){if(h[i].textContent.replace(/\s+/g,' ').trim().indexOf(t)===0)return h[i].parentNode;}return null;}
+  var pw=byTitle('تغيير كلمة السر'),pin=byTitle('تغيير رمز الموظفين'),ac=byTitle('الإغلاق التلقائي');
+  var mf=document.getElementById('menuFold'),mb=document.getElementById('menuBody');
+  if(mf&&mf.parentNode)mf.parentNode.removeChild(mf);
+  if(mb)mb.style.display='';
+  var card=document.createElement('div');card.className='card';card.id='settingsCard';
+  var h=document.createElement('h2');h.textContent='الإعدادات';
+  var b=document.createElement('button');b.type='button';b.id='setFold';b.className='sm';b.style.cssText='margin-inline-start:10px;padding:2px 10px;cursor:pointer';
+  h.appendChild(b);card.appendChild(h);
+  var body=document.createElement('div');body.id='settingsBody';card.appendChild(body);
+  tz.parentNode.insertBefore(card,tz);
+  [tz,menu,pw,pin,ac].forEach(function(c){if(c){c.style.margin='0 0 14px';body.appendChild(c);}});
+  var KEY='ov_admin_settings_fold';
+  function apply(f){body.style.display=f?'none':'';b.textContent=f?'\u25BE':'\u25B4';b.setAttribute('aria-expanded',f?'false':'true');b.title=f?'فتح الإعدادات':'طي الإعدادات';}
+  var f=true;try{var v=localStorage.getItem(KEY);if(v!==null)f=v==='1';}catch(e){}
+  apply(f);
+  b.onclick=function(){f=!f;try{localStorage.setItem(KEY,f?'1':'0');}catch(e){}apply(f);};
+})();
+</script>
 </body></html>
