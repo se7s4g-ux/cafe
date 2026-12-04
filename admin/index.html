@@ -66,7 +66,7 @@ html{background:#030906}body{padding-top:calc(16px + env(safe-area-inset-top));p
 <div class="card"><h2>إحصائيات اليوم</h2>
 <div class="stats"><div class="st a"><b id="act">0</b><span>الطاولات النشطة</span></div><div class="st f"><b id="fin">0</b><span>الطاولات المنتهية</span></div></div>
 <div class="row3"><div class="st g"><b id="ordc">0</b><span>طلبات</span></div><div class="st g"><b id="rev">0</b><span>المبيعات <span id="curLbl">ر.س</span></span></div><div class="st g"><b id="calls">0</b><span>نداء / فاتورة</span></div></div></div>
-<div class="card"><h2>أجهزة النادل المتصلة <span class="cnt" id="devc">0</span></h2><p class="note">أي جهاز يفتح شاشة الطاقم بيظهر هنا تلقائي. الإيقاف بيقفل الشاشة على الجهاز مع رسالة، والحذف بيشيله من القائمة ويقفله.</p><div id="devs"></div></div>
+<div class="card"><h2>أجهزة النادل المتصلة <span class="cnt" id="devc">0</span></h2><p class="note">اختبار الإشعارات بيبعت إشعار حقيقي لكل جهاز مسجّل على الكافيه ده من صفحة الطاقم.</p><button class="btn" id="pushtest">اختبار الإشعارات</button><div class="err" id="pusherr"></div><p class="note">أي جهاز يفتح شاشة الطاقم بيظهر هنا تلقائي. الإيقاف بيقفل الشاشة على الجهاز مع رسالة، والحذف بيشيله من القائمة ويقفله.</p><div id="devs"></div></div>
 <div class="card"><h2>الأصناف المباعة اليوم <span class="cnt" id="soldc"></span></h2><div id="sold"></div></div>
 <div class="card"><h2>طلبات اليوم <span class="cnt" id="ordn"></span></h2><div id="ords"></div></div>
 <div class="card"><h2>الطاولات <span class="cnt" id="tabn"></span></h2><div id="tabs"></div></div>
@@ -102,11 +102,6 @@ html{background:#030906}body{padding-top:calc(16px + env(safe-area-inset-top));p
 <div style="display:flex;align-items:center;gap:8px"><select id="acH" style="flex:1;padding:12px;border-radius:12px;background:rgba(255,255,255,.06);color:#fff;border:1px solid rgba(255,255,255,.12);font-size:15px"></select><b>:</b><select id="acM" style="flex:1;padding:12px;border-radius:12px;background:rgba(255,255,255,.06);color:#fff;border:1px solid rgba(255,255,255,.12);font-size:15px"></select></div>
 <div class="err" id="acerr"></div><button class="btn" id="acbtn">حفظ وقت الإغلاق</button>
 <p class="note" id="aclast"></p></div>
-<div class="card"><h2>إشعارات الموبايل</h2>
-<p class="note">موضوع الإشعارات سري: صفحة العميل مش بتشوفه. التابلت هو اللي بيبعت الاشعار من نت الكافيه، فلازم شاشة الطاقم تكون مفتوحة. حطه في تطبيق ntfy على موبايلك انت بس.</p>
-<div class="it" id="tp" style="word-break:break-all;font-family:monospace;margin-bottom:10px"></div>
-<div class="err" id="tperr"></div><button class="btn" id="tpbtn">اختبار الإشعارات</button>
-<button class="ref" id="tprot" style="width:100%;margin-top:8px">تغيير الموضوع (لو الموضوع اتسرّب)</button></div>
 <div class="card"><h2>مسح بيانات الشيفت</h2>
 <p class="note">المسح بيأثر على بيانات النهاردة بس (الشيفت الحالي): بيحذف كل طلبات النهاردة ونداءات النادل وطلبات الفاتورة من شيت الطلبات، وبتصفر إحصائيات اليوم كلها. <b style="color:#ff8a7a">المنيو والأصناف والأسعار مش بتتمس خالص</b>، والأجهزة المتصلة بتفضل زي ما هي، وطلبات الأيام اللي فاتت بتفضل محفوظة.</p>
 <button class="btn danger" id="cbtn">مسح بيانات النهاردة</button>
@@ -133,7 +128,6 @@ function load(){run('adminData',[TOK],function(D){
  $('login').classList.add('hidden');$('app').classList.remove('hidden');if($('curLbl'))$('curLbl').textContent=CUR();loadMenu();
  $('day').textContent=D.day+' — '+D.now;$('act').textContent=D.active;$('fin').textContent=D.finished;
  if(D.autoClose){$('acOn').checked=!!D.autoClose.on;$('acH').value=String(D.autoClose.hour);$('acM').value=String(D.autoClose.min);$('aclast').textContent=D.autoClose.last?('آخر إغلاق تلقائي: '+D.autoClose.last):'لسه محصلش إغلاق تلقائي';}
- if(D.topic)$('tp').textContent=D.topic;
  $('ordc').textContent=D.orders.length;$('rev').textContent=D.revenue;$('calls').textContent=D.calls+' / '+D.bills;
  $('soldc').textContent=D.sold.length;$('ordn').textContent=D.orders.length;$('devc').textContent=D.devices.length;
  $('devs').innerHTML=D.devices.length?D.devices.map(function(d){var on=(D.nowMs-d.last)<90000&&d.status==='active';
@@ -267,16 +261,14 @@ $('spbtn').onclick=function(){var a=$('sp').value,b=$('sp2').value,e=$('sperr');
  run('adminChangePin',[TOK,a],function(r){if(r&&r.ok){e.className='err ok';e.textContent='تم تغيير الرمز';$('sp').value=$('sp2').value=''}else if(r&&r.error==='short')e.textContent='الرمز لازم 6 الى 10 ارقام';else{e.textContent='الجلسة انتهت، سجل دخول تاني';showLogin()}})};
 function fillSel(id,n,step){var s=$(id);if(s.options.length)return;for(var i=0;i<n;i+=step){var o=document.createElement('option');o.value=i;o.textContent=('0'+i).slice(-2);s.appendChild(o)}}
 fillSel('acH',24,1);fillSel('acM',60,5);
+$('pushtest').onclick=function(){var e=$('pusherr');e.className='err';e.textContent='بيبعت...';
+ run('adminTestNotify',[TOK],function(r){
+  if(r&&r.ok){e.className='err ok';e.textContent='اتبعت لـ '+(r.push||0)+' جهاز من '+(r.subs||0)+' مسجل على الكافيه ده.'}
+  else if(r&&typeof r.subs==='number'){e.className='err';e.textContent='مفيش أجهزة مسجلة على الكافيه ده ('+(r.subs||0)+'). افتح شاشة الطاقم على الموبايل واسمح بالإشعارات مرة واحدة.'}
+  else {e.textContent='الجلسة انتهت، سجل دخول تاني';showLogin()}})};
 $('acbtn').onclick=function(){var e=$('acerr');e.className='err';
  run('adminSetAutoClose',[TOK,$('acOn').checked?'1':'0',$('acH').value,$('acM').value],function(r){
   if(r&&r.ok){e.className='err ok';e.textContent='تم حفظ وقت الإغلاق';load()}else{e.textContent='الجلسة انتهت، سجل دخول تاني';showLogin()}})};
-$('tpbtn').onclick=function(){var e=$('tperr');e.className='err';e.textContent='بيبعت...';var tp=$('tp').textContent;
- if(!tp){e.textContent='مفيش موضوع اشعارات';return}
- fetch('https://ntfy.sh/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({topic:tp,title:'اختبار الاشعارات',message:'لو وصلتك الرسالة دي يبقى الاشعارات شغالة',priority:4,tags:['white_check_mark']})})
-  .then(function(r){ if(r&&r.ok){e.className='err ok';e.textContent='تم الإرسال — شوف موبايلك'} else {e.className='err';e.textContent='خدمة الاشعارات رفضت الارسال ('+(r&&r.status)+'). جرّب تاني بعد شوية.'} })
-  .catch(function(){e.className='err';e.textContent='الجهاز مش قادر يوصل لخدمة الاشعارات. الطلبات هتظهر على التابلت بصوت عادي.'})};
-$('tprot').onclick=function(){var e=$('tperr');e.className='err';
- run('adminRotateTopic',[TOK],function(r){if(r&&r.ok){$('tp').textContent=r.topic;e.className='err ok';e.textContent='اتغير — حدّث الموضوع في تطبيق ntfy على موبايلك'}else{e.textContent='الجلسة انتهت، سجل دخول تاني';showLogin()}})};
 $('cbtn').onclick=function(){$('cstep').classList.remove('hidden');$('cin').value='';$('cerr').textContent='';$('cerr').className='err';$('cin').focus()};
 $('ccancel').onclick=function(){$('cstep').classList.add('hidden')};
 $('cbtn2').onclick=function(){var ce=$('cerr');ce.className='err';
