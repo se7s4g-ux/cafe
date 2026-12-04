@@ -275,7 +275,7 @@ function saveMenu(){
 if(document.getElementById('mAdd'))document.getElementById('mAdd').onclick=addItem;
 function doLogin(){var pw=$('pw').value;if(!pw)return;$('lbtn').disabled=true;run('adminLogin',[pw],function(r){$('lbtn').disabled=false;
  if(r&&r.ok){TOK=r.token;try{localStorage.setItem('ov_adm',TOK)}catch(e){}$('lerr').textContent='';load()}
- else if(r&&r.error==='off'){$('lerr').style.color='var(--accent)';$('lerr').innerHTML='الكافيه موقوف دلوقتي.<br><span style="font-weight:400;font-size:13px;color:#c6bea9">رجع التشغيل من لوحة الكافيهات وبعدين حدّث الصفحة.</span>'} else $('lerr').textContent=(r&&r.error==='locked')?'محاولات كتير غلط. استنى 5 دقايق وجرب تاني.':'كلمة السر غلط'})}
+ else if(r&&r.error==='off'){$('lerr').style.color='var(--ink)';$('lerr').innerHTML='الكافيه موقوف دلوقتي.<br><span style="font-weight:400;font-size:13px;color:var(--muted)">رجع التشغيل من لوحة الكافيهات وبعدين حدّث الصفحة.</span>'} else $('lerr').textContent=(r&&r.error==='locked')?'محاولات كتير غلط. استنى 5 دقايق وجرب تاني.':'كلمة السر غلط'})}
 $('lbtn').onclick=doLogin;$('pw').onkeydown=function(e){if(e.key==='Enter')doLogin()};
 $('refb').onclick=load;
 $('lout').onclick=function(){run('adminLogout',[TOK],function(){showLogin()})};
