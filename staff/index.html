@@ -141,11 +141,11 @@ body.adm #viewAdmin{display:block}
 </div>
 
 </div>
-<div id="viewAdmin"><iframe id="admFrame" title="إدارة OV"></iframe></div>
+<div id="viewAdmin"><iframe id="admFrame" title="إدارة الكافيه"></iframe></div>
 <script>
 (function(){var b=document.body,f=document.getElementById('admFrame'),o=document.getElementById('tabOrd'),a=document.getElementById('tabAdm');
 function show(adm){b.classList.toggle('adm',adm);o.classList.toggle('on',!adm);a.classList.toggle('on',adm);
- if(adm){if(f.getAttribute('src')!=='../admin/?embed=1&c='+(window.OV_SLUG||''))f.setAttribute('src','../admin/?embed=1&c='+(window.OV_SLUG||''))}else{f.setAttribute('src','about:blank');try{localStorage.removeItem('ov_adm')}catch(e){}}window.scrollTo(0,0)}
+ if(adm){var sl=(window.OV_SLUG||(typeof SLUG!=='undefined'?SLUG:''));var u='../admin/?embed=1&c='+encodeURIComponent(sl);if(f.getAttribute('src')!==u)f.setAttribute('src',u)}else{f.setAttribute('src','about:blank');try{localStorage.removeItem('ov_adm')}catch(e){}}window.scrollTo(0,0)}
 o.onclick=function(){show(false)};a.onclick=function(){show(true)};})();
 </script>
 <script>
