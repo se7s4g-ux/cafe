@@ -1,0 +1,33 @@
+{
+ "name": "ZZ GH Test",
+ "short_name": "ZZ GH Test",
+ "id": "https://se7s4g-ux.github.io/cafe/staff/?c=zzgh4",
+ "start_url": "https://se7s4g-ux.github.io/cafe/staff/?c=zzgh4",
+ "scope": "https://se7s4g-ux.github.io/cafe/",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#0a1a12",
+ "theme_color": "#0a1a12",
+ "lang": "ar",
+ "dir": "rtl",
+ "icons": [
+  {
+   "src": "https://se7s4g-ux.github.io/cafe/staff/m/zzgh4-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "https://se7s4g-ux.github.io/cafe/staff/m/zzgh4-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "https://se7s4g-ux.github.io/cafe/staff/m/zzgh4-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
