@@ -224,7 +224,7 @@ function showPin(){
   g.innerHTML='<div style="font-size:22px;font-weight:800;color:var(--ink)">ادخل رمز الموظفين</div><input id="pinIn" type="password" inputmode="numeric" autocomplete="off" style="font-family:inherit;font-size:26px;text-align:center;padding:12px;border-radius:12px;border:2px solid var(--accent);background:var(--card);color:var(--ink);width:230px;max-width:100%"><button id="pinGo" style="font-family:inherit;font-size:18px;font-weight:800;padding:12px 40px;border-radius:12px;border:0;background:var(--accent);color:var(--on-accent);cursor:pointer">دخول</button><div id="pinErr" style="min-height:22px;color:var(--danger);font-weight:700"></div>';
   document.body.appendChild(g);
   var go=async function(){ var v=document.getElementById('pinIn').value; if(!v) return; var e=document.getElementById('pinErr'); e.textContent='';
-    try{ var r=await rawApi('api=staffLogin&pin='+encodeURIComponent(v)); if(r&&r.ok){ STOK=r.token; try{localStorage.setItem(OVK('ov_stok'),STOK)}catch(x){} g.remove(); try{ if(r.boot&&Array.isArray(r.boot.list)){ ingest(r.boot.list); if(Array.isArray(r.boot.tables)){ openTables=r.boot.tables; renderTables(); } var _c=document.getElementById('conn'); if(_c)_c.classList.remove('off'); var _ct=document.getElementById('connTxt'); if(_ct)_ct.textContent='متصل'; } }catch(x){} if(typeof poll==='function') poll(); }
+    try{ var r=await rawApi('api=staffLogin&pin='+encodeURIComponent(v)); if(r&&r.ok){ STOK=r.token; try{localStorage.setItem(OVK('ov_stok'),STOK)}catch(x){} g.remove(); try{ ovPush(false); }catch(x){} try{ if(r.boot&&Array.isArray(r.boot.list)){ ingest(r.boot.list); if(Array.isArray(r.boot.tables)){ openTables=r.boot.tables; renderTables(); } var _c=document.getElementById('conn'); if(_c)_c.classList.remove('off'); var _ct=document.getElementById('connTxt'); if(_ct)_ct.textContent='متصل'; } }catch(x){} if(typeof poll==='function') poll(); }
       else if(r&&r.error==='off'){ e.style.color='var(--ink)'; e.innerHTML='الكافيه موقوف دلوقتي.<br><span style="font-weight:400;font-size:13px;color:var(--muted)">رجع التشغيل من لوحة الكافيهات وبعدين حدّث الصفحة.</span>'; }
       else e.textContent=(r&&r.error==='locked')?'محاولات كتير. استنى 5 دقايق':'الرمز غلط'; }catch(x){ e.textContent='مشكلة في الاتصال'; } };
   document.getElementById('pinGo').onclick=go; document.getElementById('pinIn').onkeydown=function(ev){ if(ev.key==='Enter') go(); };
@@ -507,7 +507,8 @@ async function ovPush(ask){
     var sub=await ovReg.pushManager.getSubscription();
     if(!sub){ sub=await ovReg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ovU8(VAPID)}); }
     var have=''; try{ have=localStorage.getItem(OVK('ov_ntok'))||''; }catch(e){}
-    if(sub && have){ ovTellSw(have); ovPushBtn(false); return 'ok'; }
+    /* always re-post: the server upserts by endpoint, and a stored ntok alone
+       does not prove the cafe still has this device in its Push sheet */
     var r=await api('api=pushSub&s='+encodeURIComponent(JSON.stringify(sub.toJSON())));
     if(r&&r.ok&&r.ntok){ try{localStorage.setItem(OVK('ov_ntok'),r.ntok)}catch(e){} ovTellSw(r.ntok); ovPushBtn(false); return 'ok'; }
     ovPushBtn(true,'🔔 أعد تفعيل الإشعارات'); return 'srv';
