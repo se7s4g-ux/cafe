@@ -202,9 +202,11 @@ const POLL_SECONDS = 4;
 const DEMO = new URLSearchParams(location.search).get('demo') === '1';
 const LIVE = true;
 const API = 'https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44uepsJlbVN0JCQSgDTYsULvgk_8A-K_szLF_GJKHx2K/exec';
-let STOK=''; try{STOK=localStorage.getItem('ov_stok')||''}catch(e){}
+window.OVK=function(k){ var m=location.search.match(/[?&]c=([a-z0-9-]+)/i), s=m?m[1].toLowerCase():''; if(!s){try{s=localStorage.getItem('ov_slug')||'';}catch(e){}} return k+'_'+s; };
+try{ localStorage.removeItem('ov_stok'); localStorage.removeItem('ov_ntok'); }catch(e){}
+let STOK=''; try{STOK=localStorage.getItem(OVK('ov_stok'))||''}catch(e){}
 async function rawApi(q){ const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:q+'&k='+encodeURIComponent(window.OV_SLUG||'')}); return r.json(); }
-async function api(q){ const j=await rawApi(q+'&tok='+encodeURIComponent(STOK)); if(j&&j.error==='auth'){ showPin(); throw new Error('auth'); } return j; }
+async function api(q){ const j=await rawApi(q+'&tok='+encodeURIComponent(STOK)); if(j&&j.error==='auth'){ try{localStorage.removeItem(OVK('ov_stok'))}catch(e){} STOK=''; showPin(); throw new Error('auth'); } return j; }
 function showPin(){
   if(document.getElementById('pinGate')) return;
   var g=document.createElement('div'); g.id='pinGate';
@@ -212,13 +214,14 @@ function showPin(){
   g.innerHTML='<div style="font-size:22px;font-weight:800;color:var(--ink)">ادخل رمز الموظفين</div><input id="pinIn" type="password" inputmode="numeric" autocomplete="off" style="font-family:inherit;font-size:26px;text-align:center;padding:12px;border-radius:12px;border:2px solid var(--accent);background:var(--card);color:var(--ink);width:230px;max-width:100%"><button id="pinGo" style="font-family:inherit;font-size:18px;font-weight:800;padding:12px 40px;border-radius:12px;border:0;background:var(--accent);color:var(--on-accent);cursor:pointer">دخول</button><div id="pinErr" style="min-height:22px;color:var(--danger);font-weight:700"></div>';
   document.body.appendChild(g);
   var go=async function(){ var v=document.getElementById('pinIn').value; if(!v) return; var e=document.getElementById('pinErr'); e.textContent='';
-    try{ var r=await rawApi('api=staffLogin&pin='+encodeURIComponent(v)); if(r&&r.ok){ STOK=r.token; try{localStorage.setItem('ov_stok',STOK)}catch(x){} g.remove(); if(typeof poll==='function') poll(); }
+    try{ var r=await rawApi('api=staffLogin&pin='+encodeURIComponent(v)); if(r&&r.ok){ STOK=r.token; try{localStorage.setItem(OVK('ov_stok'),STOK)}catch(x){} g.remove(); try{ if(r.boot&&Array.isArray(r.boot.list)){ ingest(r.boot.list); if(Array.isArray(r.boot.tables)){ openTables=r.boot.tables; renderTables(); } var _c=document.getElementById('conn'); if(_c)_c.classList.remove('off'); var _ct=document.getElementById('connTxt'); if(_ct)_ct.textContent='متصل'; } }catch(x){} if(typeof poll==='function') poll(); }
       else if(r&&r.error==='off'){ e.style.color='var(--ink)'; e.innerHTML='الكافيه موقوف دلوقتي.<br><span style="font-weight:400;font-size:13px;color:var(--muted)">رجع التشغيل من لوحة الكافيهات وبعدين حدّث الصفحة.</span>'; }
       else e.textContent=(r&&r.error==='locked')?'محاولات كتير. استنى 5 دقايق':'الرمز غلط'; }catch(x){ e.textContent='مشكلة في الاتصال'; } };
   document.getElementById('pinGo').onclick=go; document.getElementById('pinIn').onkeydown=function(ev){ if(ev.key==='Enter') go(); };
   setTimeout(function(){ document.getElementById('pinIn').focus(); },100);
 }
 
+if(!STOK) showPin();
 let requests = [];
 let knownIds = new Set();
 
@@ -467,15 +470,15 @@ async function ovPush(ask){
     if(Notification.permission!=='granted'){ ovPushBtn(true,'🔔 فعّل إشعارات التطبيق'); return Notification.permission; }
     var sub=await ovReg.pushManager.getSubscription();
     if(!sub){ sub=await ovReg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ovU8(VAPID)}); }
-    var have=''; try{ have=localStorage.getItem('ov_ntok')||''; }catch(e){}
+    var have=''; try{ have=localStorage.getItem(OVK('ov_ntok'))||''; }catch(e){}
     if(sub && have){ ovTellSw(have); ovPushBtn(false); return 'ok'; }
     var r=await api('api=pushSub&s='+encodeURIComponent(JSON.stringify(sub.toJSON())));
-    if(r&&r.ok&&r.ntok){ try{localStorage.setItem('ov_ntok',r.ntok)}catch(e){} ovTellSw(r.ntok); ovPushBtn(false); return 'ok'; }
+    if(r&&r.ok&&r.ntok){ try{localStorage.setItem(OVK('ov_ntok'),r.ntok)}catch(e){} ovTellSw(r.ntok); ovPushBtn(false); return 'ok'; }
     ovPushBtn(true,'🔔 أعد تفعيل الإشعارات'); return 'srv';
   }catch(e){ ovPushBtn(true,'🔔 فعّل إشعارات التطبيق'); return 'err'; }
 }
-try{ navigator.serviceWorker.addEventListener('controllerchange', function(){ var t=''; try{t=localStorage.getItem('ov_ntok')||''}catch(e){} if(t) ovTellSw(t); }); }catch(e){}
-setTimeout(function(){ var t=''; try{ t=localStorage.getItem('ov_ntok')||''; }catch(e){} if(t) ovTellSw(t); ovPush(false); }, 2500);
+try{ navigator.serviceWorker.addEventListener('controllerchange', function(){ var t=''; try{t=localStorage.getItem(OVK('ov_ntok'))||''}catch(e){} if(t) ovTellSw(t); }); }catch(e){}
+setTimeout(function(){ var t=''; try{ t=localStorage.getItem(OVK('ov_ntok'))||''; }catch(e){} if(t) ovTellSw(t); ovPush(false); }, 2500);
 
 </script>
 
