@@ -6,35 +6,35 @@
 <title>cafe</title>
 <meta name="apple-mobile-web-app-title" content="cafe">
 <meta name="application-name" content="cafe">
-<meta name="theme-color" content="#0a1a12">
-<link rel="apple-touch-icon" href="../cafe-180.png">
+<meta name="theme-color" content="#0E1414">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0a1a12;--card:#132b1e;--ink:#f7f0dd;--muted:#c6bea9;--accent:#d6ad47;--line:rgba(214,173,71,.28)}
+:root{--bg:#0E1414;--card:#17211F;--card2:#101A18;--ink:#EAF2EF;--muted:#9FB3AD;--accent:#2FBFA0;--line:rgba(47,191,160,.26);--ok:#6FE0A6;--danger:#FFB3A6;--on-accent:#0E1414}
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:'Cairo',Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink);padding:20px;min-height:100dvh}
 h1{font-size:20px;margin-bottom:14px}
 .box{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:18px;margin-bottom:16px;max-width:760px}
 .listhead{display:flex;align-items:center;gap:10px;margin-bottom:8px}
-.ctotal{font-weight:400;font-size:13px;color:#c6bea9}
+.ctotal{font-weight:400;font-size:13px;color:var(--muted)}
 label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
-input,select{width:100%;padding:11px;border-radius:12px;border:1.5px solid var(--line);background:#0b1f14;color:var(--ink);font:inherit}
+input,select{width:100%;padding:11px;border-radius:12px;border:1.5px solid var(--line);background:var(--card2);color:var(--ink);font:inherit}
 input[type=color]{padding:2px;height:44px}
-button{border:none;border-radius:12px;padding:12px 18px;font:800 15px 'Cairo';background:var(--accent);color:#241a05;cursor:pointer;margin-top:12px}
+button{border:none;border-radius:12px;padding:12px 18px;font:800 15px 'Cairo';background:var(--accent);color:var(--on-accent);cursor:pointer;margin-top:12px}
 button.ghost{background:transparent;color:var(--accent);border:1.5px solid var(--line)}
 table{width:100%;border-collapse:collapse;font-size:14px}
 td,th{padding:9px 6px;border-bottom:1px solid rgba(255,255,255,.08);text-align:right;vertical-align:middle}
 th{color:var(--muted);font-size:12px;font-weight:700}
-code{background:#0b1f14;padding:3px 7px;border-radius:7px;font-size:12px;direction:ltr;display:inline-block;word-break:break-all}
-.err{color:#ff9c8f;font-size:13px;margin-top:8px}
+code{background:var(--card2);padding:3px 7px;border-radius:7px;font-size:12px;direction:ltr;display:inline-block;word-break:break-all}
+.err{color:var(--danger);font-size:13px;margin-top:8px}
 .hide{display:none}
-.ok{color:#8ee6a8}
-.pill{font-size:11px;padding:2px 9px;border-radius:999px;background:rgba(214,173,71,.16);color:var(--accent)}
-.pill.off{background:rgba(255,120,100,.15);color:#ff9c8f}
+.ok{color:var(--ok)}
+.pill{font-size:11px;padding:2px 9px;border-radius:999px;background:rgba(47,191,160,.16);color:var(--accent)}
+.pill.off{background:rgba(255,179,166,.14);color:var(--danger)}
 .mini{font-size:11px;padding:4px 8px;margin:0 3px;border-radius:8px}
 .cr{margin:2px 0;font-size:13px;white-space:nowrap}
-.cr .k{color:#c6bea9}
+.cr .k{color:var(--muted)}
 code{white-space:nowrap;word-break:keep-all}
 @media (max-width:720px){
   table{display:block}
@@ -66,8 +66,8 @@ code{white-space:nowrap;word-break:keep-all}
     </div>
     <div id="listBody">
       <input id="q" placeholder="ابحث بالاسم أو الكود" style="margin:0 0 8px">
-      <div id="qcount" style="font-size:12px;color:#8ee6a8;margin-bottom:6px"></div>
-      <div id="qempty" style="display:none;font-size:13px;color:#c6bea9;padding:10px 0">مفيش كافيه بالاسم أو الكود ده.</div>
+      <div id="qcount" style="font-size:12px;color:var(--ok);margin-bottom:6px"></div>
+      <div id="qempty" style="display:none;font-size:13px;color:var(--muted);padding:10px 0">مفيش كافيه بالاسم أو الكود ده.</div>
       <table><thead><tr><th>الكافيه</th><th>اللينك</th><th>الحالة</th><th>الدخول</th><th></th></tr></thead><tbody id="rows"></tbody></table>
     </div>
   </div>
@@ -86,12 +86,12 @@ code{white-space:nowrap;word-break:keep-all}
 
   <div class="box hide" id="qrbox">
     <h1 style="font-size:16px">QR الطاولات — <span id="qrn2"></span></h1>
-    <div style="font-size:13px;color:#c6bea9;margin-bottom:6px">كل كود بيفتح صفحة الكافيه على رقم الطاولة. حمّل الـ PDF واطبعه واقصصه.</div>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:6px">كل كود بيفتح صفحة الكافيه على رقم الطاولة. حمّل الـ PDF واطبعه واقصصه.</div>
     <label>عدد الطاولات</label><input id="qrn" type="number" min="1" max="200" value="20">
     <button id="qrall">تحميل PDF لكل الطاولات</button>
     <label>أو طاولة واحدة (لإعادة طباعة ستيكر)</label><input id="qrone" type="number" min="1" max="200" placeholder="3">
     <button class="ghost" id="qr1">تحميل PDF لطاولة واحدة</button>
-    <div id="qrmsg" style="margin-top:10px;font-size:13px;color:#8ee6a8"></div>
+    <div id="qrmsg" style="margin-top:10px;font-size:13px;color:var(--ok)"></div>
     <canvas id="qrprev" width="150" height="150" style="margin-top:12px;border-radius:10px;background:#fff"></canvas>
   </div>
 
@@ -102,7 +102,7 @@ code{white-space:nowrap;word-break:keep-all}
     <label>تأكيد الجديدة</label><input id="npw2" type="password" autocomplete="new-password">
     <button id="pwbtn">تغيير كلمة السر</button>
     <div class="err" id="pwerr"></div>
-    <div style="font-size:12px;color:#c6bea9;margin-top:10px">بعد التغيير كل الأجهزة اللي داخلة تخرج، وتدخل بكلمة السر الجديدة. الكلمة الجديدة بتتسجل لوحدها في شيت الإعدادات، تبويب Platform، جنب كلمة "Platform password".</div>
+    <div style="font-size:12px;color:var(--muted);margin-top:10px">بعد التغيير كل الأجهزة اللي داخلة تخرج، وتدخل بكلمة السر الجديدة. الكلمة الجديدة بتتسجل لوحدها في شيت الإعدادات، تبويب Platform، جنب كلمة "Platform password".</div>
   </div>
 </div>
 
@@ -111,7 +111,7 @@ code{white-space:nowrap;word-break:keep-all}
 <div id="delbox" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.74);align-items:center;justify-content:center;padding:18px">
   <div class="box" style="max-width:430px;margin:0">
     <h1 style="font-size:16px">مسح الكافيه نهائي</h1>
-    <div id="deltxt" style="font-size:13px;color:#c6bea9;margin:8px 0 10px;line-height:1.6"></div>
+    <div id="deltxt" style="font-size:13px;color:var(--muted);margin:8px 0 10px;line-height:1.6"></div>
     <label>اكتب كود الكافيه <code id="delcode" dir="ltr"></code> بنفسه للتأكيد</label>
     <input id="delinp" dir="ltr" autocomplete="off">
     <div style="display:flex;gap:8px;margin-top:12px">
@@ -269,7 +269,7 @@ $('addbtn').onclick = function(){
         '<div style="margin-top:8px">لينك الزبون:<br><code>' + link(r.slug) + '</code></div>' +
         '<div style="margin-top:8px">رمز الموظفين: <code>' + r.pin + '</code></div>' +
         '<div style="margin-top:4px">باسورد المدير: <code>' + r.password + '</code></div>' +
-        '<div style="margin-top:8px;color:#c6bea9;font-size:13px">دول موجودين كمان في تبويب Creds في شيت الإعدادات، وتبويب Setup في شيت طلبات الكافيه.</div>';
+        '<div style="margin-top:8px;color:var(--muted);font-size:13px">دول موجودين كمان في تبويب Creds في شيت الإعدادات، وتبويب Setup في شيت طلبات الكافيه.</div>';
       $('nm').value = ''; $('sl').value = '';
       load();
     } else {
@@ -310,15 +310,15 @@ function openQr(slug, name, tables){
 }
 function qrGo(tables){
   if(!QRC.slug) return;
-  var m = $('qrmsg'); m.style.color = '#c6bea9'; m.textContent = 'بيتجهز...';
+  var m = $('qrmsg'); m.style.color = 'var(--muted)'; m.textContent = 'بيتجهز...';
   CafeQr.build({name:QRC.name, slug:QRC.slug, tables:tables}).then(function(blob){
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = 'qr-' + QRC.slug + (tables.length === 1 ? ('-' + tables[0]) : '') + '.pdf';
     document.body.appendChild(a); a.click();
     setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 6000);
-    m.style.color = '#8ee6a8'; m.textContent = 'اتنزل ✔';
-  }).catch(function(){ m.style.color = '#ff9c8f'; m.textContent = 'حصلت مشكلة في التجهيز، جرب تاني.'; });
+    m.style.color = 'var(--ok)'; m.textContent = 'اتنزل ✔';
+  }).catch(function(){ m.style.color = 'var(--danger)'; m.textContent = 'حصلت مشكلة في التجهيز، جرب تاني.'; });
 }
 $('qrall').onclick = function(){
   var n = Number($('qrn').value || QRC.tables);
