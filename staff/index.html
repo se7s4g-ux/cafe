@@ -84,6 +84,16 @@
     background:var(--accent-soft);color:var(--accent);font-size:14.5px;font-weight:800;cursor:pointer;font-family:inherit
   }
   .done-btn:active{transform:scale(.98)}
+  .st-chip{display:inline-block;font-weight:800;font-size:12px;padding:3px 12px;border-radius:999px;border:1.5px solid var(--line);color:var(--muted)}
+  .st-chip.accepted{color:var(--accent);border-color:var(--accent)}
+  .st-chip.preparing{color:var(--gold);border-color:var(--gold)}
+  .st-chip.ready{background:var(--gold);color:#0E1414;border-color:var(--gold)}
+  .req.st-accepted{border-color:rgba(var(--accent-rgb),.55)}
+  .req.st-preparing{border-color:rgba(var(--accent-rgb),.35)}
+  .req.st-ready{border-color:var(--gold)}
+  .step-btn{margin-top:10px;width:100%;border:none;border-radius:12px;padding:12px;background:var(--accent);color:var(--on-accent);font-size:15px;font-weight:800;cursor:pointer;font-family:inherit}
+  .step-btn.ready{background:var(--gold);color:#0E1414}
+  .step-btn:active{transform:scale(.98)}
   .empty{color:var(--muted);font-size:13.5px;text-align:center;padding:26px 10px;border:1.5px dashed var(--line);border-radius:16px}
 
 .tblbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 0;padding:10px 12px;background:rgba(var(--accent-rgb),.08);border:1px solid rgba(var(--accent-rgb),.25);border-radius:12px}
@@ -270,6 +280,9 @@ function fmtTime(ts){
   const d=new Date(ts);
   return d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
 }
+const STATUS_LABEL={new:'جديد',accepted:'مقبول',preparing:'جاري التجهيز',ready:'جاهز',delivered:'تم التسليم'};
+const NEXT={new:['accepted','قبول الطلب'],accepted:['preparing','بدء التجهيز'],preparing:['ready','جاهز ✓'],ready:['delivered','تم التسليم ✓']};
+function stOf(r){ return r.status || (r.done?'delivered':'new'); }
 function render(){
   const open = requests.filter(r=>!r.done).sort((x,y)=>y.ts-x.ts);
   document.getElementById('openCount').textContent = open.length;
@@ -279,10 +292,12 @@ function render(){
     const col = document.getElementById(TYPE_COL[type]);
     col.innerHTML = list.length ? '' : '<div class="empty">لا يوجد طلبات حالياً</div>';
     list.forEach(r=>{
+      const st = stOf(r);
       const div=document.createElement('div');
-      div.className='req'+(r.isNew?' new':'');
-      if(r.isNew){ div.onclick=function(){ r.isNew=false; render(); }; }
-      let inner=(r.isNew?'<span class="badge">جديد</span>':'')+'<div class="top"><span class="tbl">طاولة '+r.table+'</span><span class="time">'+fmtTime(r.ts)+'</span></div>';
+      div.className='req st-'+st+(st==='new'?' new':'');
+      let inner=(st==='new'?'<span class="badge">جديد</span>':'')+
+        '<div class="top"><span class="tbl">طاولة '+r.table+'</span><span class="time">'+fmtTime(r.ts)+'</span>'+
+        (st==='new'?'':'<span class="st-chip '+st+'">'+(STATUS_LABEL[st]||'')+'</span>')+'</div>';
       if(r.type==='order' && r.items && r.items.length){
         inner += '<div class="items">' + r.items.map(i=>'<b>'+i.q+'×</b> '+i.n).join('<br>') + '</div>';
         inner += '<div class="total">الإجمالي: '+r.total+' ر.س</div>';
@@ -290,11 +305,24 @@ function render(){
         inner += '<div class="note">'+TYPE_LABEL[r.type]+'</div>';
         if(r.type==='bill' && r.items && r.items[0]){ inner += '<div class="total">الدفع: '+r.items[0].n+'</div>'; }
       }
-      inner += '<button class="done-btn" onclick="markDone(\''+r.id+'\')">تم ✓</button>';
+      const nx = NEXT[st];
+      if(nx){ inner += '<button class="step-btn'+(st==='preparing'?' ready':'')+'" onclick="setStatus(\''+r.id+'\',\''+nx[0]+'\')">'+nx[1]+'</button>'; }
       div.innerHTML=inner;
       col.appendChild(div);
     });
   });
+}
+function setStatus(id,s){
+  const r = requests.find(x=>x.id===id);
+  if(!r) return;
+  const before = stOf(r);
+  r.status = s;
+  if(s==='delivered') r.done=true;
+  render();
+  api('api=status&id='+encodeURIComponent(id)+'&s='+s).then(function(res){
+    if(!res || !res.ok){ r.status=before; if(before!=='delivered') r.done=false; render(); }
+    else poll();
+  }).catch(function(){ r.status=before; if(before!=='delivered') r.done=false; render(); });
 }
 let openTables = [];
 function renderTables(){
@@ -353,7 +381,8 @@ function ingest(list){
   let fresh=false; const freshItems=[];
   (list||[]).forEach(r=>{
     if(!r || !r.id) return;
-    if(requests.find(x=>x.id===r.id)) return;
+    const cur = requests.find(x=>x.id===r.id);
+    if(cur){ cur.status=r.status; cur.items=r.items; cur.total=r.total; cur.table=r.table; cur.type=r.type; return; }
     if(!knownIds.has(r.id)){
       r.isNew = true;
       requests.push(r);
