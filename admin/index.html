@@ -150,17 +150,17 @@ try{ if(location.search.indexOf('ptok=')>=0){ var _u=location.href.replace(/([?&
 function $(i){return document.getElementById(i)}
 function E(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 var EXEC='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44uepsJlbVN0JCQSgDTYsULvgk_8A-K_szLF_GJKHx2K/exec';
-var MAP={adminData:['tok'],adminLogin:['pw'],adminLogout:['tok'],adminDevAction:['tok','id','act'],adminChangePw:['tok','old','nw'],adminChangePin:['tok','pin'],adminClearShift:['tok'],adminSetAutoClose:['tok','on','hour','min'],adminRotateTopic:['tok'],adminTestNotify:['tok'],adminMenuGet:['tok'],adminMenuSave:['tok','json']};
+var MAP={adminData:['tok'],adminLogin:['pw'],adminLogout:['tok'],adminDevAction:['tok','id','act'],adminChangePw:['tok','old','nw'],adminChangePin:['tok','pin'],adminClearShift:['tok'],adminSetAutoClose:['tok','on','hour','min'],adminSetTimezone:['tok','tz'],adminRotateTopic:['tok'],adminTestNotify:['tok'],adminMenuGet:['tok'],adminMenuSave:['tok','json']};
 MAP.platformMenuGet=['tok'];MAP.platformMenuSave=['tok','json'];
 function run(fn,args,ok){if(PTOK&&(fn==='adminMenuGet'||fn==='adminMenuSave')){args=[PTOK].concat(args.slice(1));fn=(fn==='adminMenuGet'?'platformMenuGet':'platformMenuSave');}var q='api='+fn,k=MAP[fn];for(var i=0;i<k.length;i++)q+='&'+k[i]+'='+encodeURIComponent(args[i]);
  fetch(EXEC,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:q+'&k='+encodeURIComponent(window.OV_SLUG||'')}).then(function(r){return r.json()}).then(ok).catch(function(){var e=document.getElementById('lerr');if(e&&!document.getElementById('login').classList.contains('hidden')){e.textContent='مشكلة في الاتصال، جرب تاني';var b=document.getElementById('lbtn');if(b)b.disabled=false}})}
 function showLogin(){TOK=null;try{localStorage.removeItem(OVAK)}catch(e){}$('app').classList.add('hidden');$('login').classList.remove('hidden');$('pw').value=''}
-function fdate(ms){var n=Number(ms);if(!n)return '';try{return new Date(n).toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});}catch(e){return new Date(n).toISOString().slice(0,16).replace('T',' ');}}
+function fdate(ms){var n=Number(ms);if(!n)return '';try{return new Date(n).toLocaleString('ar-EG',{timeZone:(window.OVTZ||undefined),day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});}catch(e){return new Date(n).toISOString().slice(0,16).replace('T',' ');}}
 function ago(ms,now){var s=Math.max(0,Math.round((now-ms)/1000));if(s<90)return 'متصل الآن';var m=Math.round(s/60);if(m<60)return 'آخر ظهور منذ '+m+' د';var h=Math.round(m/60);if(h<24)return 'آخر ظهور منذ '+h+' س';return 'آخر ظهور منذ '+Math.round(h/24)+' يوم'}
 function load(PRE){var _go=function(D){
  if(!D||D.error){showLogin();return}
  $('login').classList.add('hidden');$('app').classList.remove('hidden');if($('curLbl'))$('curLbl').textContent=CUR();loadMenu();
- $('day').textContent=D.day+' — '+D.now;$('act').textContent=D.active;$('fin').textContent=D.finished;
+ window.OVTZ=D.tz||'';if(window.ovTzSync)window.ovTzSync(D.tz);$('day').textContent=D.day+' — '+D.now;$('act').textContent=D.active;$('fin').textContent=D.finished;
  if(D.autoClose){$('acOn').checked=!!D.autoClose.on;$('acH').value=String(D.autoClose.hour);$('acM').value=String(D.autoClose.min);$('aclast').textContent=D.autoClose.last?('آخر إغلاق تلقائي: '+D.autoClose.last):'لسه محصلش إغلاق تلقائي';}
  $('ordc').textContent=D.orders.length;$('rev').textContent=D.revenue;$('calls').textContent=D.calls+' / '+D.bills;
  $('soldc').textContent=D.sold.length;$('ordn').textContent=D.orders.length;$('devc').textContent=D.devices.length;
@@ -360,6 +360,24 @@ window.OV_API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44
   var f=false;try{f=localStorage.getItem(KEY)==='1';}catch(e){}
   apply(f);
   b.onclick=function(){f=!f;try{localStorage.setItem(KEY,f?'1':'0');}catch(e){}apply(f);};
+})();
+</script>
+<script>
+(function(){
+  var menu=document.getElementById('menuCard');if(!menu)return;
+  var ZONES=[['Africa/Cairo','مصر (القاهرة)'],['Asia/Riyadh','السعودية (الرياض)'],['Asia/Dubai','الإمارات (دبي)'],['Asia/Kuwait','الكويت'],['Asia/Qatar','قطر'],['Asia/Bahrain','البحرين'],['Asia/Muscat','عُمان'],['Asia/Baghdad','العراق'],['Asia/Amman','الأردن'],['Asia/Beirut','لبنان'],['Africa/Khartoum','السودان'],['Africa/Tripoli','ليبيا'],['Africa/Tunis','تونس'],['Africa/Algiers','الجزائر'],['Africa/Casablanca','المغرب'],['Europe/Istanbul','تركيا'],['Europe/London','لندن'],['Europe/Paris','باريس'],['Asia/Karachi','باكستان'],['Asia/Kolkata','الهند'],['UTC','UTC']];
+  var card=document.createElement('div');card.className='card';card.id='tzCard';
+  var h='<h2>توقيت الكافيه</h2><p class="note">اختار توقيت البلد اللي فيها الكافيه. الساعة والتواريخ والإغلاق التلقائي في الإدارة بتمشي عليه.</p><select id="tzSel" style="width:100%;margin-bottom:10px">';
+  ZONES.forEach(function(z){h+='<option value="'+z[0]+'">'+z[1]+' - '+z[0]+'</option>';});
+  h+='</select><button class="btn" id="tzSave" type="button">حفظ التوقيت</button><div class="err" id="tzMsg"></div>';
+  card.innerHTML=h;menu.parentNode.insertBefore(card,menu);
+  var sel=document.getElementById('tzSel'),msg=document.getElementById('tzMsg');
+  window.ovTzSync=function(tz){if(!tz)return;var f=false;for(var i=0;i<sel.options.length;i++)if(sel.options[i].value===tz)f=true;if(!f){var o=document.createElement('option');o.value=tz;o.textContent=tz;sel.appendChild(o);}sel.value=tz;};
+  document.getElementById('tzSave').onclick=function(){msg.className='err';msg.textContent='بيحفظ...';
+    run('adminSetTimezone',[TOK,sel.value],function(r){
+      if(r&&r.ok){window.OVTZ=r.tz;msg.className='err ok';msg.textContent='اتحفظ. بيظهر على الصفحة بعد التحديث.';try{load();}catch(e){}}
+      else{msg.className='err';msg.textContent='مقدرتش أحفظ التوقيت، جرب تاني.';}
+    });};
 })();
 </script>
 </body></html>
