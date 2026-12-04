@@ -482,7 +482,14 @@ keepAwake();
 poll(); setInterval(poll, POLL_SECONDS*1000);
 }
 render();
-if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
+if('serviceWorker' in navigator){
+  /* sw.js lives at the repo root (/cafe/sw.js). A relative path here resolves to
+     /cafe/staff/sw.js, which does not exist, so registration 404s and
+     navigator.serviceWorker.ready never resolves (push button did nothing). */
+  var ovSwBase=location.pathname.replace(/staff\/.*$/,'');
+  if(ovSwBase.charAt(ovSwBase.length-1)!=='/') ovSwBase+='/';
+  navigator.serviceWorker.register(ovSwBase+'sw.js').catch(()=>{});
+}
 
 /* ---------- إشعارات الويب (Web Push): بتوصل والجهاز مقفول ---------- */
 var VAPID='', ovReg=null;
