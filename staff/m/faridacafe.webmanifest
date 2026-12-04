@@ -3,7 +3,7 @@
  "short_name": "FARIDA CAFE",
  "id": "https://se7s4g-ux.github.io/cafe/staff/?c=faridacafe",
  "start_url": "https://se7s4g-ux.github.io/cafe/staff/?c=faridacafe",
- "scope": "https://se7s4g-ux.github.io/cafe/staff/",
+ "scope": "https://se7s4g-ux.github.io/cafe/",
  "display": "standalone",
  "orientation": "any",
  "background_color": "#551029",
