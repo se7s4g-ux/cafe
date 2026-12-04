@@ -510,7 +510,16 @@ function ovPushBtn(show,txt){
 }
 function ovTellSw(ntok){
   try{ var t=navigator.serviceWorker.controller || (ovReg&&ovReg.active); if(t&&ntok) t.postMessage({ntok:ntok, api:API+'?k='+(window.OV_SLUG||'')}); }catch(e){}
+  try{ window.ovSendIcon(); }catch(e){}
 }
+/* hand the cafe's own logo to the worker so alerts show it (fallback: generic icon, chosen in sw.js) */
+window.ovSendIcon=function(){
+  try{
+    var t=navigator.serviceWorker.controller || (ovReg&&ovReg.active); if(!t) return;
+    var b=JSON.parse(localStorage.getItem('ov_brand_'+(window.OV_SLUG||''))||'{}'), l=b.l||'';
+    if(typeof l==='string' && /^(data:image\/|https:\/\/)/.test(l)) t.postMessage({icon:l});
+  }catch(e){}
+};
 async function ovPush(ask){
   try{
     if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){ return 'unsupported'; }
@@ -559,7 +568,8 @@ async function ovPush(ask){
   window.ovDiagNotify=async function(t){
     try{
       var r=(await navigator.serviceWorker.getRegistration(window.OV_SW_SCOPE||undefined))||ovReg;
-      await r.showNotification(t,{body:'label check, scope '+r.scope.replace(location.origin,''),tag:'ovdiag-'+Date.now(),requireInteraction:false});
+      var ic=''; try{ ic=(JSON.parse(localStorage.getItem('ov_brand_'+(window.OV_SLUG||''))||'{}').l)||''; }catch(e){}
+      await r.showNotification(t,{body:'label check, scope '+r.scope.replace(location.origin,''),icon:ic||undefined,tag:'ovdiag-'+Date.now(),requireInteraction:false});
       ovDiagMsg='shown '+new Date().toLocaleTimeString();
     }catch(e){ ovDiagMsg='fail '+e; }
   };
@@ -594,6 +604,7 @@ window.OV_API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44
     if(!i||!i.ok){try{window.ovSetManifest({});}catch(e){} document.title='كافيه غير معروف';var b=document.createElement('div');b.style.cssText='position:fixed;inset:0;z-index:99999;background:#111;color:#fff;font:16px Cairo,Tahoma,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px';b.textContent='الكافيه ده مش موجود أو اللينك غلط.';document.body.appendChild(b);return;}
     var nm=i.name||'';
     try{ localStorage.setItem('ov_brand_'+SLUG, JSON.stringify({n:nm,a:i.accent||'',g:i.bg||'',l:i.logo||''})); }catch(e){}
+    try{ if(window.ovSendIcon) window.ovSendIcon(); }catch(e){}
     if(nm)document.title=nm;
     try{ window.ovSetManifest({n:nm,g:i.bg||'',l:i.logo||''}); }catch(e){}
     ['apple-mobile-web-app-title','application-name'].forEach(function(k){var m=document.querySelector('meta[name="'+k+'"]');if(m&&nm)m.setAttribute('content',nm);});
