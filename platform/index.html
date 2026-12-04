@@ -90,7 +90,29 @@ code{background:#0b1f14;padding:3px 7px;border-radius:7px;font-size:12px;directi
 
 <script src="qrlib.js"></script>
 <script src="qr.js"></script>
+<div id="delbox" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.74);align-items:center;justify-content:center;padding:18px">
+  <div class="box" style="max-width:430px;margin:0">
+    <h1 style="font-size:16px">مسح الكافيه نهائي</h1>
+    <div id="deltxt" style="font-size:13px;color:#c6bea9;margin:8px 0 10px;line-height:1.6"></div>
+    <label>اكتب كود الكافيه <code id="delcode" dir="ltr"></code> بنفسه للتأكيد</label>
+    <input id="delinp" dir="ltr" autocomplete="off">
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button id="delgo" disabled>مسح نهائي</button>
+      <button class="ghost" id="delno">إلغاء</button>
+    </div>
+    <div class="err" id="delerr"></div>
+  </div>
+</div>
 <script>
+var DELSLUG = '';
+function openDel(slug, nm){
+  DELSLUG = slug;
+  $('deltxt').textContent = 'الكافيه "' + (nm || slug) + '" هيتشال من المنصة خالص، ولينكه هيفضل يقول كافيه غير معروف. ملف الطلبات هيفضل في الدرايف، فاضي، واسمه "محذوف - ' + slug + ' - تاريخ النهاردة".';
+  $('delcode').textContent = slug;
+  $('delinp').value = ''; $('delerr').textContent = '';
+  $('delgo').disabled = true; $('delgo').textContent = 'مسح نهائي';
+  $('delbox').style.display = 'flex';
+}
 var API = 'https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44uepsJlbVN0JCQSgDTYsULvgk_8A-K_szLF_GJKHx2K/exec';
 var TOK = '';
 try { TOK = localStorage.getItem('ov_plat') || ''; } catch (e) {}
@@ -110,6 +132,20 @@ function showLogin(){ $('app').classList.add('hide'); $('login').classList.remov
 function showApp(){ $('login').classList.add('hide'); $('app').classList.remove('hide'); load(); }
 
 if($('q')) $('q').oninput = applyFilter;
+$('delinp').oninput = function(){ $('delgo').disabled = ($('delinp').value.trim().toLowerCase() !== DELSLUG); };
+$('delno').onclick = function(){ $('delbox').style.display = 'none'; DELSLUG = ''; };
+$('delgo').onclick = function(){
+  if($('delinp').value.trim().toLowerCase() !== DELSLUG) return;
+  var sl = DELSLUG;
+  $('delgo').disabled = true; $('delgo').textContent = 'جاري المسح...';
+  post('api=platformDelete&tok=' + encodeURIComponent(TOK) + '&slug=' + encodeURIComponent(sl) + '&confirm=' + encodeURIComponent(sl)).then(function(r){
+    $('delgo').textContent = 'مسح نهائي';
+    if(r && r.ok){ $('delbox').style.display = 'none'; DELSLUG = ''; load(); return; }
+    if(r && r.error === 'confirm') $('delerr').textContent = 'الكود مش مطابق.';
+    else if(r && r.error === 'nocafe') $('delerr').textContent = 'الكافيه مش موجود.';
+    else $('delerr').textContent = 'مش عارف أمسح دلوقتي.';
+  }).catch(function(){ $('delgo').textContent = 'مسح نهائي'; $('delerr').textContent = 'مشكلة في الاتصال.'; });
+};
 $('lbtn').onclick = function(){
   var pw = $('pw').value; if(!pw) return;
   post('api=platformLogin&pw=' + encodeURIComponent(pw)).then(function(r){
@@ -150,6 +186,7 @@ function load(){
           '<button class="ghost mini" data-rev="pw" data-s="' + c.slug + '">إظهار</button>' +
           '<button class="ghost mini" data-cp="pw" data-s="' + c.slug + '">نسخ</button></div></td>' +
         '<td><button class="ghost" data-qr="' + c.slug + '" data-nm="' + c.name + '" data-tb="' + c.tables + '">QR الطاولات</button><button class="ghost" data-slug="' + c.slug + '" data-st="' + (on?'off':'active') + '">' + (on?'إيقاف':'تشغيل') + '</button>' +
+        '<button class="ghost" data-del="' + c.slug + '" data-nm="' + c.name + '">مسح</button>' +
         '<button class="ghost" data-copy="' + link(c.slug) + '">نسخ لينك العميل</button>' +
         '<button class="ghost" data-copy="' + staffLink(c.slug) + '">نسخ لينك الطاقم</button>' +
         '<button class="ghost" data-copy="' + adminLink(c.slug) + '">نسخ لينك المدير</button></td>';
@@ -182,6 +219,9 @@ function load(){
         post('api=platformSet&tok=' + encodeURIComponent(TOK) + '&slug=' + b.getAttribute('data-slug') + '&status=' + b.getAttribute('data-st'))
           .then(function(){ load(); });
       };
+    });
+    Array.prototype.forEach.call(tb.querySelectorAll('[data-del]'), function(b){
+      b.onclick = function(){ openDel(b.getAttribute('data-del'), b.getAttribute('data-nm')); };
     });
     Array.prototype.forEach.call(tb.querySelectorAll('[data-copy]'), function(b){
       b.onclick = function(){
