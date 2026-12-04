@@ -154,6 +154,7 @@ window.ovSetManifest=function(b){
   try{ window.ovTheme(b.g, b.a); }catch(e){}
   var th=document.querySelector('meta[name="theme-color"]');
   if(th && b.g) th.setAttribute('content', b.g);
+function arOnly(s){ s=(s==null?'':String(s)); var p=s.split('|').map(function(x){return x.trim();}).filter(function(x){return x.length>0;}); if(p.length<2) return s; var a=p.filter(function(x){return /[\u0600-\u06FF]/.test(x);}); return a.length?a.join(' - '):p[0]; }
   var _lg=(b.n||'').trim().charAt(0)||'';
   var _rr0=document.querySelectorAll('.ov-ring');
   for(var _k0=0;_k0<_rr0.length;_k0++) window.ovRingFill(_rr0[_k0], b.l||'', _lg);
@@ -320,7 +321,7 @@ function render(){
         '<div class="top"><span class="tbl">طاولة '+r.table+'</span><span class="time">'+fmtTime(r.ts)+'</span>'+
         (st==='new'?'':'<span class="st-chip '+st+'">'+(STATUS_LABEL[st]||'')+'</span>')+'</div>';
       if(r.type==='order' && r.items && r.items.length){
-        inner += '<div class="items">' + r.items.map(i=>'<b>'+i.q+'×</b> '+i.n).join('<br>') + '</div>';
+        inner += '<div class="items">' + r.items.map(i=>'<b>'+i.q+'×</b> '+arOnly(i.n)).join('<br>') + '</div>';
         inner += '<div class="total">الإجمالي: '+r.total+' ر.س</div>';
       } else {
         inner += '<div class="note">'+TYPE_LABEL[r.type]+'</div>';
@@ -592,7 +593,7 @@ window.OV_API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44
   if(!SLUG){document.documentElement.innerHTML='<body style="font:16px Cairo,Tahoma,sans-serif;padding:40px;text-align:center;color:#333"><h2>الرابط ناقص</h2><p>افتح لينك الكافيه كامل، فيه <b>?c=</b> في الآخر.</p></body>';return;}
   fetch('https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44uepsJlbVN0JCQSgDTYsULvgk_8A-K_szLF_GJKHx2K/exec?api=info&k='+encodeURIComponent(SLUG),{cache:'no-store'}).then(function(r){return r.json()}).then(function(i){
     if(!i||!i.ok){try{window.ovSetManifest({});}catch(e){} document.title='كافيه غير معروف';var b=document.createElement('div');b.style.cssText='position:fixed;inset:0;z-index:99999;background:#111;color:#fff;font:16px Cairo,Tahoma,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px';b.textContent='الكافيه ده مش موجود أو اللينك غلط.';document.body.appendChild(b);return;}
-    var nm=i.name||'';
+    var nm=arOnly(i.name||'');
     try{ localStorage.setItem('ov_brand_'+SLUG, JSON.stringify({n:nm,a:i.accent||'',g:i.bg||'',l:i.logo||''})); }catch(e){}
     try{ if(window.ovSendIcon) window.ovSendIcon(); }catch(e){}
     if(nm)document.title=nm;
