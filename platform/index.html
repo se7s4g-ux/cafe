@@ -168,8 +168,7 @@ function openDel(slug, nm){
   $('delbox').style.display = 'flex';
 }
 var API = 'https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44uepsJlbVN0JCQSgDTYsULvgk_8A-K_szLF_GJKHx2K/exec';
-var TOK = '';
-try { TOK = localStorage.getItem('ov_plat') || ''; } catch (e) {}
+var TOK = ''; /* memory only: a reload must ask for the platform password again */
 function $(i){ return document.getElementById(i); }
 function post(q){
   return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:q}).then(function(r){ return r.json(); });
@@ -202,7 +201,7 @@ $('delgo').onclick = function(){
 $('lbtn').onclick = function(){
   var pw = $('pw').value; if(!pw) return;
   post('api=platformLogin&pw=' + encodeURIComponent(pw)).then(function(r){
-    if(r && r.ok){ TOK = r.token; try{ localStorage.setItem('ov_plat', TOK); }catch(e){} $('lerr').textContent=''; showApp(); }
+    if(r && r.ok){ TOK = r.token; try{ localStorage.removeItem('ov_plat'); }catch(e){} $('lerr').textContent=''; showApp(); }
     else if(r && r.error === 'locked'){ $('lerr').textContent = 'محاولات كتير غلط. استنى ٥ دقايق.'; }
     else { $('lerr').textContent = 'كلمة السر غلط.'; }
   }).catch(function(){ $('lerr').textContent = 'مشكلة في الاتصال.'; });
