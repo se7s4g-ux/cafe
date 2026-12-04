@@ -506,7 +506,21 @@ if('serviceWorker' in navigator){
      navigator.serviceWorker.ready never resolves (push button did nothing). */
   var ovSwBase=location.pathname.replace(/staff\/.*$/,'');
   if(ovSwBase.charAt(ovSwBase.length-1)!=='/') ovSwBase+='/';
-  navigator.serviceWorker.register(ovSwBase+'sw.js').catch(()=>{});
+  /* Scope the worker to /cafe/staff/ (the installed app's scope). Android only hands a
+     notification to the installed app (its name and icon) when the worker's scope falls
+     inside the app's scope; the old /cafe/ scope showed them as plain Chrome. */
+  window.OV_SW_SCOPE=ovSwBase+'staff/';
+  navigator.serviceWorker.register(ovSwBase+'sw.js',{scope:OV_SW_SCOPE}).then(function(){
+    /* drop the old /cafe/ registration and its push subscription so a device never
+       gets every alert twice (once under the app name, once as Chrome) */
+    return navigator.serviceWorker.getRegistrations().then(function(rs){
+      return Promise.all(rs.map(function(r){
+        if(r.scope===location.origin+ovSwBase){
+          return r.pushManager.getSubscription().then(function(sb){ return sb?sb.unsubscribe():0; }).catch(function(){}).then(function(){ return r.unregister(); });
+        }
+      }));
+    });
+  }).catch(()=>{});
 }
 
 /* ---------- إشعارات الويب (Web Push): بتوصل والجهاز مقفول ---------- */
@@ -525,6 +539,13 @@ async function ovPush(ask){
   try{
     if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){ return 'unsupported'; }
     ovReg=await navigator.serviceWorker.ready;
+    try{
+      var _r=await navigator.serviceWorker.getRegistration(window.OV_SW_SCOPE||undefined);
+      if(_r && _r.scope.indexOf('/staff/')>0){
+        if(!_r.active){ await new Promise(function(res){ var w=_r.installing||_r.waiting; if(!w) return res(); w.addEventListener('statechange',function(){ if(w.state==='activated') res(); }); setTimeout(res,8000); }); }
+        if(_r.active) ovReg=_r;
+      }
+    }catch(e){}
     if(!VAPID){ try{ var inf=await rawApi('api=info'); VAPID=(inf&&inf.vapid)||''; }catch(e){} }
     if(!VAPID){ return 'nokey'; }
     if(Notification.permission==='default' && ask){ await Notification.requestPermission(); }
