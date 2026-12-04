@@ -349,7 +349,9 @@ const T = {
     yes:'تأكيد', no:'رجوع',
     waiterOk:'تم نداء النادل ✓', billOk:'طلب الفاتورة اتسجل ✓',
     orderOk:'طلبك اتبعت للكاشير ✓', orderSending:'استلمنا طلبك، جاري الإرسال...', orderRetry:'الطلب لسه ما وصلش. اضغط للمحاولة تاني', orderRetryBtn:'إعادة الإرسال', empty:'السلة فاضية',
-    cats:{hot:'مشروبات ساخنة', cold:'مشروبات باردة', shisha:'شيشة', dessert:'حلويات'}
+    cats:{hot:'مشروبات ساخنة', cold:'مشروبات باردة', shisha:'شيشة', dessert:'حلويات'},
+    tableFirst:'حدد رقم الطاولة الأول', connErr:'تعذر الاتصال، جرب تاني', demoLimit:'نسخة تجريبية: الطاولة خارج الحد', orderFail:'تعذر إرسال الطلب، نادي الموظف',
+    askTitle:'رقم الطاولة', askHint:'اكتب رقم الطاولة اللي قاعد عليها', okBtn:'تأكيد', cancelBtn:'إلغاء'
   },
   en: {
     dir:'ltr', toggle:'ع',
@@ -364,9 +366,21 @@ const T = {
     yes:'Confirm', no:'Back',
     waiterOk:'Waiter called ✓', billOk:'Bill requested ✓',
     orderOk:'Order sent to the cashier ✓', orderSending:'Order received, sending...', orderRetry:'Order has not arrived yet. Tap to retry', orderRetryBtn:'Retry', empty:'Cart is empty',
-    cats:{hot:'Hot Drinks', cold:'Cold Drinks', shisha:'Shisha', dessert:'Desserts'}
+    cats:{hot:'Hot Drinks', cold:'Cold Drinks', shisha:'Shisha', dessert:'Desserts'},
+    tableFirst:'Please choose your table number first', connErr:'Connection failed, try again', demoLimit:'Demo version: table out of range', orderFail:'Could not send the order, please call the staff',
+    askTitle:'Table number', askHint:'Enter the number of the table you are sitting at', okBtn:'Confirm', cancelBtn:'Cancel'
   }
 };
+/* the backend keeps one string per field; bilingual menus are stored as "AR | EN" */
+function biParts(s){
+  s=(s==null?'':String(s));
+  var parts=s.split('|').map(function(x){return x.trim();}).filter(function(x){return x.length>0;});
+  if(parts.length<2) return {ar:s, en:s};
+  var ars=[], ens=[];
+  parts.forEach(function(x){ if(/[\u0600-\u06FF]/.test(x)) ars.push(x); else ens.push(x); });
+  return {ar: ars.length?ars.join(' - '):parts[0], en: ens.length?ens.join(' - '):parts[parts.length-1]};
+}
+function bi(s,l){ var p=biParts(s); return l==='ar'?p.ar:p.en; }
 
 /* ---------- قائمة تجريبية ---------- */
 let MENU = [], MENU_LOADED = false;
@@ -420,9 +434,9 @@ function sendToStaff(payload){
     if(payload && !payload.ck) payload.ck='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
     return cafePost('api=addRequest&p='+encodeURIComponent(JSON.stringify(payload))).then(function(r){
       if(r&&r.ok){ return r; }
-      try{ toast(r&&r.error==='demo'?'نسخة تجريبية: الطاولة خارج الحد':(r&&r.error==='wait'?'استنى ثواني وجرب تاني':'تعذر إرسال الطلب، نادي الموظف')); }catch(e){}
+      try{ toast(r&&r.error==='demo'?T[lang].demoLimit:(r&&r.error==='wait'?(lang==='ar'?'استنى ثواني وجرب تاني':'Wait a few seconds and try again'):T[lang].orderFail)); }catch(e){}
       return r;
-    }).catch(function(e){ try{ toast('تعذر الاتصال، جرب تاني'); }catch(e2){} throw e; });
+    }).catch(function(e){ try{ toast(T[lang].connErr); }catch(e2){} throw e; });
   }catch(e){ return Promise.reject(e); }
 }
 
@@ -430,15 +444,15 @@ function sendToStaff(payload){
 /* حدد رقم الطاولة لو الرابط مش فيه طاولة: الطلب من غير طاولة كان بيترفض
    على السيرفر والصفحة كانت بتقول "تم الإرسال" برضه */
 function sendMsg(r){
-  var e=r&&r.error;
-  if(e==='table') return 'حدد رقم الطاولة الأول';
-  if(e==='wait') return 'استنى ثواني وجرب تاني';
-  if(e==='busy') return 'الطلبات كتير دلوقتي، جرب بعد لحظة';
-  if(e==='items') return 'الصنف ده مش متاح، حدّث الصفحة وجرب';
-  if(e==='total') return 'الإجمالي مش مقبول، جرب تاني';
-  if(e==='off') return 'الخدمة متوقفة مؤقتًا. كلم الكافيه.';
-  if(e==='nocafe') return 'الرابط مش صح، امسح QR الكافيه من جديد';
-  return 'تعذر إرسال الطلب، نادي الموظف';
+  var e=r&&r.error, t=T[lang];
+  if(e==='table') return t.tableFirst;
+  if(e==='wait') return lang==='ar'?'استنى ثواني وجرب تاني':'Wait a few seconds and try again';
+  if(e==='busy') return lang==='ar'?'الطلبات كتير دلوقتي، جرب بعد لحظة':'Too many orders right now, try again in a moment';
+  if(e==='items') return lang==='ar'?'الصنف ده مش متاح، حدّث الصفحة وجرب':'That item is not available, refresh the page and try again';
+  if(e==='total') return lang==='ar'?'الإجمالي مش مقبول، جرب تاني':'The total was not accepted, try again';
+  if(e==='off') return lang==='ar'?'الخدمة متوقفة مؤقتًا. كلم الكافيه.':'Service is paused right now. Please call the cafe.';
+  if(e==='nocafe') return lang==='ar'?'الرابط مش صح، امسح QR الكافيه من جديد':'This link is not valid, please scan the cafe QR again';
+  return t.orderFail;
 }
 function askTable(after){
   var max=window.OV_TABLES||0, old=document.getElementById('tblAsk');
@@ -447,12 +461,12 @@ function askTable(after){
   w.style.cssText='position:fixed;inset:0;z-index:2147483645;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:22px;font-family:Cairo,Tahoma,Arial,sans-serif';
   var box=document.createElement('div');
   box.style.cssText='background:var(--card);color:var(--ink);border-radius:22px;padding:22px;max-width:340px;width:100%;text-align:center;border:1.5px solid var(--line)';
-  box.innerHTML='<div style="font-weight:800;font-size:17px;margin-bottom:6px">رقم الطاولة</div><div style="opacity:.7;font-size:13px;margin-bottom:14px">اكتب رقم الطاولة اللي قاعد عليها</div>';
+  box.innerHTML='<div style="font-weight:800;font-size:17px;margin-bottom:6px">'+T[lang].askTitle+'</div><div style="opacity:.7;font-size:13px;margin-bottom:14px">'+T[lang].askHint+'</div>';
   var inp=document.createElement('input'); inp.type='number'; inp.min='1'; inp.max=String(max||99); inp.inputMode='numeric';
   inp.style.cssText='width:100%;box-sizing:border-box;font:700 22px Cairo,Tahoma,sans-serif;text-align:center;padding:12px;border-radius:14px;border:1.5px solid var(--line);background:var(--card2);color:var(--ink)';
-  var ok=document.createElement('button'); ok.textContent='تأكيد';
+  var ok=document.createElement('button'); ok.textContent=T[lang].okBtn;
   ok.style.cssText='margin-top:14px;width:100%;border:none;border-radius:999px;padding:13px;font:800 15px Cairo,Tahoma,sans-serif;background:var(--accent);color:var(--on-accent);cursor:pointer';
-  var no=document.createElement('button'); no.textContent='إلغاء';
+  var no=document.createElement('button'); no.textContent=T[lang].cancelBtn;
   no.style.cssText='margin-top:8px;width:100%;border:none;background:transparent;color:var(--ink);opacity:.6;font:700 13px Cairo,Tahoma,sans-serif;padding:8px;cursor:pointer';
   ok.onclick=function(){
     var v=Math.floor(+inp.value||0);
@@ -471,7 +485,7 @@ if(SERVER_TABLE) table = SERVER_TABLE;
 const qp = new URLSearchParams(location.search);
 if(qp.get('t')) table = +qp.get('t') || table;
 
-function CUR(){ var c=(window.OV_CURRENCY||'').trim(); return c || T[lang].sar; }
+function CUR(){ var c=(window.OV_CURRENCY||'').trim(); if(lang==='en' && (!c || /[\u0600-\u06FF]/.test(c))) return T.en.sar; return c || T[lang].sar; }
 window.ovRefresh=function(){ try{ applyLang(); }catch(e){} };
 function loadMenu(){
   var s = window.OV_SLUG || OV_SLUG_EARLY || '';
@@ -496,6 +510,7 @@ function applyLang(){
     const el = document.getElementById(id); if(el) el.textContent = table || '—';
   });
   document.querySelectorAll('[data-t="sar"]').forEach(el=>{ el.textContent = CUR(); });
+  document.querySelectorAll('[data-t$="En"]').forEach(el=>{ el.style.display = (lang==='en')?'none':''; });
   renderCats(); renderItems();
 }
 function setLang(l){ lang=l; applyLang(); go('s-home'); }
@@ -520,8 +535,8 @@ function renderCats(){
     const b = document.createElement('button');
     const last = (ci===MENU.length-1) && (MENU.length%2===1);
     b.className = 'cattile' + (last?' wide':'');
-    const ar = c.ar||CAT_AR[ci]||'', en = c.en||CAT_EN[ci]||c.ar||'';
-    b.innerHTML = '<svg viewBox="0 0 24 24">'+(CAT_ICONS[CAT_KEYS[ci]]||'')+'</svg><span class="cn">'+(lang==='ar'?ar:en)+'</span><span class="cs">'+(lang==='ar'?en:ar)+'</span>';
+    const _bi = biParts(c.ar||c.en||''); const ar = _bi.ar||CAT_AR[ci]||'', en = _bi.en||CAT_EN[ci]||_bi.ar||'';
+    b.innerHTML = '<svg viewBox="0 0 24 24">'+(CAT_ICONS[CAT_KEYS[ci]]||'')+'</svg><span class="cn">'+(lang==='ar'?ar:en)+'</span><span class="cs">'+(lang==='ar'?en:'')+'</span>';
     b.onclick = ()=>openCat(ci);
     el.appendChild(b);
   });
@@ -530,7 +545,8 @@ function renderCats(){
 function updateHead(){
   const h=document.getElementById('menuH'); if(!h) return;
   var cc = MENU[curCat] || {};
-  h.textContent = inCat ? (lang==='ar'?(cc.ar||CAT_AR[curCat]||''):(cc.en||CAT_EN[curCat]||cc.ar||'')) : T[lang].menuTitle;
+  var _cs = (cc.ar||cc.en||'');
+  h.textContent = inCat ? (bi(_cs,lang) || (lang==='ar'?(CAT_AR[curCat]||''):(CAT_EN[curCat]||'')) || _cs) : T[lang].menuTitle;
 }
 function showGrid(){
   inCat=false;
@@ -556,8 +572,8 @@ function renderItems(){
     const row = document.createElement('div');
     row.className='item';
     const img = it.img ? `<img class="thumb" loading="lazy" src="${it.img}" alt="">` : '';
-    row.innerHTML = `${img}<div class="info"><div class="name">${it.n}</div>
-      ${it.d?`<div class="desc">${it.d}</div>`:''}
+    row.innerHTML = `${img}<div class="info"><div class="name">${bi(it.n,lang)}</div>
+      ${it.d?`<div class="desc">${bi(it.d,lang)}</div>`:''}
       <div class="price">${it.p} ${CUR()}</div></div>
       <div class="qty"><button onclick="chg('${key}',-1)">−</button>
       <span class="n" id="q_${key}">${q}</span>
@@ -616,7 +632,7 @@ function obDeliver(o,round){
 function placeOrder(){
   const t=T[lang];
   if(total===0){ toast(t.empty); return; }
-  if(!table){ toast('حدد رقم الطاولة الأول'); askTable(function(){ placeOrder(); }); return; }
+  if(!table){ toast(t.tableFirst); askTable(function(){ placeOrder(); }); return; }
   if(ORDERING) return;
   const items=[];
   Object.entries(cart).forEach(([k,q])=>{ const [c,i]=k.split('_'); const it=MENU[+c]&&MENU[+c].items[+i]; if(it) items.push({n:it.n,q}); });
@@ -655,9 +671,9 @@ function payPick(m){
 function confirmAsk(){
   const t=T[lang];
   closeModal();
-  if(!table){ toast('حدد رقم الطاولة الأول'); askTable(function(){ confirmAsk(); }); return; }
+  if(!table){ toast(T[lang].tableFirst); askTable(function(){ confirmAsk(); }); return; }
   toast(pending==='waiter'?t.waiterOk:t.billOk);
-  sendToStaff({type:pending, table}).catch(function(){ toast('تعذر الاتصال، جرب تاني'); });
+  sendToStaff({type:pending, table}).catch(function(){ toast(T[lang].connErr); });
 }
 function toast(msg){
   const el=document.getElementById('toast');
