@@ -39,6 +39,9 @@ code{background:var(--card2);padding:3px 7px;border-radius:7px;font-size:12px;di
 .lnk{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .acts button{margin:0;padding:7px 10px;font-size:12px;border-radius:9px}
+.rowlg{width:30px;height:30px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-left:7px;border:1.5px solid var(--line);background:var(--card2)}
+.lgprev{width:64px;height:64px;border-radius:50%;object-fit:cover;border:1.5px solid var(--line);margin-top:8px;display:none;background:var(--card2)}
+.lgnote{font-size:12px;color:var(--muted);margin-top:6px}
 .cr{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:2px 0;font-size:13px}
 .cr .k{color:var(--muted)}
 code{white-space:nowrap;word-break:keep-all}
@@ -93,6 +96,10 @@ code{white-space:nowrap;word-break:keep-all}
     <label>كود اللينك (حروف انجليزي صغيرة وأرقام وشرطة -، من غير مسافات)</label><input id="sl" placeholder="cafename" dir="ltr">
     <label>لون الكافيه</label><input id="ac" type="color" value="#d6ad47">
     <label>لون الخلفية</label><input id="bg" type="color" value="#0a1a12">
+    <label>لوجو الكافيه (اختياري)</label>
+    <input id="lgf" type="file" accept="image/*">
+    <img id="lgp" class="lgprev" alt="">
+    <div class="lgnote" id="lgn">لو سبتها فاضية، هيظهر أول حرف من اسم الكافيه زي دلوقتي. الصورة بتتصغر تلقائي قبل الحفظ.</div>
     <label>العملة</label><input id="cu" value="ج.م">
     <label>عدد الطاولات</label><input id="tb" type="number" value="20" min="1" max="200">
     <button id="addbtn">إضافة وتجهيز</button>
@@ -123,6 +130,20 @@ code{white-space:nowrap;word-break:keep-all}
 
 <script src="qrlib.js"></script>
 <script src="qr.js"></script>
+<div id="lgbox" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.74);align-items:center;justify-content:center;padding:18px">
+  <div class="box" style="max-width:430px;margin:0">
+    <h1 style="font-size:16px">لوجو الكافيه</h1>
+    <div id="lgtxt" style="font-size:13px;color:var(--muted);margin:8px 0 10px;line-height:1.6"></div>
+    <img id="lgimg" class="lgprev" alt="">
+    <input id="lgfile" type="file" accept="image/*">
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+      <button id="lgsave" disabled>حفظ اللوجو</button>
+      <button class="ghost" id="lgdel">شيل اللوجو</button>
+      <button class="ghost" id="lgno">إلغاء</button>
+    </div>
+    <div class="err" id="lgerr"></div>
+  </div>
+</div>
 <div id="delbox" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.74);align-items:center;justify-content:center;padding:18px">
   <div class="box" style="max-width:430px;margin:0">
     <h1 style="font-size:16px">مسح الكافيه نهائي</h1>
@@ -209,7 +230,7 @@ function load(){
       var tr = document.createElement('tr');
       tr.setAttribute('data-q', ((c.name||'')+' '+(c.slug||'')).toLowerCase());
       var on = c.status === 'active';
-      tr.innerHTML = '<td><div class="nm">' + c.name + '</div><div class="sub">' + c.tables + ' طاولة · ' + c.currency + '</div></td>' +
+      tr.innerHTML = '<td><img class="rowlg" id="lg-' + c.slug + '" style="display:none" alt=""><div class="nm" style="display:inline-block">' + c.name + '</div><div class="sub">' + c.tables + ' طاولة · ' + c.currency + '</div></td>' +
         '<td><div class="lnk"><code>' + c.slug + '</code>' +
           '<button class="ghost mini" data-copy="' + link(c.slug) + '">نسخ لينك العميل</button>' +
           '<button class="ghost mini" data-copy="' + staffLink(c.slug) + '">نسخ لينك الطاقم (فيه الإدارة)</button></div></td>' +
@@ -221,6 +242,7 @@ function load(){
           '<button class="ghost mini" data-rev="pw" data-s="' + c.slug + '">إظهار</button>' +
           '<button class="ghost mini" data-cp="pw" data-s="' + c.slug + '">نسخ</button></div></td>' +
         '<td><div class="acts">' +
+          '<button class="ghost" data-logo="' + c.slug + '" data-nm="' + c.name + '" data-has="' + (c.hasLogo ? 1 : 0) + '">لوجو</button>' +
           '<button class="ghost" data-menu="' + c.slug + '">منيو</button>' +
           '<button class="ghost" data-qr="' + c.slug + '" data-nm="' + c.name + '" data-tb="' + c.tables + '">QR الطاولات</button>' +
           '<button class="ghost" data-slug="' + c.slug + '" data-st="' + (on?'off':'active') + '">' + (on?'إيقاف':'تشغيل') + '</button>' +
@@ -229,6 +251,16 @@ function load(){
       tb.appendChild(tr);
     });
     applyFilter();
+    Array.prototype.forEach.call(tb.querySelectorAll('[data-logo]'), function(b){
+      if(b.getAttribute('data-has') !== '1') return;
+      var slg = b.getAttribute('data-logo');
+      post('api=platformLogo&tok=' + encodeURIComponent(TOK) + '&slug=' + encodeURIComponent(slg)).then(function(r){
+        if(!r || !r.ok || !r.logo) return;
+        var im = $('lg-' + slg); if(!im) return;
+        im.onerror = function(){ im.style.display = 'none'; };
+        im.src = r.logo; im.style.display = 'inline-block';
+      }).catch(function(){});
+    });
     Array.prototype.forEach.call(tb.querySelectorAll('[data-rev]'), function(b){
       b.onclick = function(){
         var sl = b.getAttribute('data-s'), k = b.getAttribute('data-rev'), el = $(k + '-' + sl);
@@ -256,6 +288,9 @@ function load(){
           .then(function(){ load(); });
       };
     });
+    Array.prototype.forEach.call(tb.querySelectorAll('[data-logo]'), function(b){
+      b.onclick = function(){ openLogo(b.getAttribute('data-logo'), b.getAttribute('data-nm'), b.getAttribute('data-has') === '1'); };
+    });
     Array.prototype.forEach.call(tb.querySelectorAll('[data-menu]'), function(b){
       b.onclick = function(){ window.open('../admin/?c=' + encodeURIComponent(b.getAttribute('data-menu')) + '&embed=1&ptok=' + encodeURIComponent(TOK), '_blank'); };
     });
@@ -272,13 +307,119 @@ function load(){
   }).catch(function(){});
 }
 
+/* ---- cafe logo: shrink in the page, store a small data URI in the cafe row ---- */
+var LOGO_MAX_CHARS = 40000, LOGO_SOFT = 26000;
+function ovLogo(file, cb){
+  if(!file) return cb('');
+  if(!/^image\//.test(String(file.type || ''))) return cb('type');
+  var fr = new FileReader();
+  fr.onerror = function(){ cb('read'); };
+  fr.onload = function(){
+    var im = new Image();
+    im.onerror = function(){ cb('decode'); };
+    im.onload = function(){
+      try{
+        var w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
+        var sc = Math.min(1, 128 / Math.max(w, h));
+        var c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(w * sc)); c.height = Math.max(1, Math.round(h * sc));
+        var g = c.getContext('2d');
+        g.drawImage(im, 0, 0, c.width, c.height);
+        var out = '';
+        try { out = c.toDataURL('image/png'); } catch(e){}
+        if(!out || out.length > LOGO_SOFT){
+          var c2 = document.createElement('canvas'); c2.width = c.width; c2.height = c.height;
+          var g2 = c2.getContext('2d');
+          g2.fillStyle = '#ffffff'; g2.fillRect(0, 0, c2.width, c2.height);
+          g2.drawImage(im, 0, 0, c2.width, c2.height);
+          out = c2.toDataURL('image/jpeg', 0.85);
+          if(out.length > LOGO_SOFT) out = c2.toDataURL('image/jpeg', 0.7);
+          if(out.length > LOGO_SOFT) out = c2.toDataURL('image/jpeg', 0.55);
+        }
+        if(!out || out.length > LOGO_MAX_CHARS) return cb('big');
+        cb('', out);
+      }catch(e){ cb('decode'); }
+    };
+    im.src = fr.result;
+  };
+  fr.readAsDataURL(file);
+}
+var LG_NEW = '';
+function logoMsg(where, code){
+  var m = {
+    big: 'الصورة كبيرة أوي حتى بعد التصغير. جرّب صورة أبسط أو أصغر.',
+    decode: 'مش عارف أقرا الصورة دي. جرّب PNG أو JPG.',
+    type: 'الملف ده مش صورة.',
+    read: 'مش عارف أفتح الملف.'
+  };
+  return m[code] || '';
+}
+$('lgf').onchange = function(){
+  var f = this.files && this.files[0];
+  $('lgn').style.color = 'var(--muted)';
+  if(!f){ LG_NEW = ''; $('lgp').style.display = 'none'; return; }
+  $('lgn').textContent = 'بجهز الصورة...';
+  ovLogo(f, function(err, data){
+    if(err){ LG_NEW = ''; $('lgp').style.display = 'none'; $('lgn').style.color = 'var(--danger)'; $('lgn').textContent = logoMsg('new', err); return; }
+    LG_NEW = data || '';
+    $('lgn').style.color = 'var(--muted)';
+    $('lgn').textContent = LG_NEW ? ('تمام، اللوجو اتجهز (' + Math.round(LG_NEW.length / 1024) + ' كيلو حرف).') : 'لو سبتها فاضية، هيظهر أول حرف من اسم الكافيه.';
+    if(LG_NEW){ $('lgp').src = LG_NEW; $('lgp').style.display = 'block'; } else { $('lgp').style.display = 'none'; }
+  });
+};
+var LGS = '', LGV = '';
+function openLogo(slug, name, has){
+  LGS = slug; LGV = '';
+  $('lgtxt').textContent = 'لوجو "' + (name || slug) + '". لو مفيش لوجو بيظهر أول حرف من الاسم.';
+  $('lgfile').value = ''; $('lgerr').textContent = '';
+  $('lgimg').style.display = 'none'; $('lgimg').removeAttribute('src');
+  $('lgsave').disabled = true; $('lgdel').disabled = !has;
+  if(has){
+    post('api=platformLogo&tok=' + encodeURIComponent(TOK) + '&slug=' + encodeURIComponent(slug)).then(function(r){
+      if(r && r.ok && r.logo){ $('lgimg').src = r.logo; $('lgimg').style.display = 'block'; }
+    }).catch(function(){});
+  }
+  $('lgbox').style.display = 'flex';
+}
+$('lgfile').onchange = function(){
+  var f = this.files && this.files[0];
+  if(!f){ LGV = ''; $('lgsave').disabled = true; return; }
+  $('lgerr').textContent = 'بجهز الصورة...';
+  ovLogo(f, function(err, data){
+    if(err){ LGV = ''; $('lgsave').disabled = true; $('lgerr').textContent = logoMsg('edit', err); return; }
+    LGV = data || '';
+    $('lgerr').textContent = '';
+    $('lgimg').src = LGV; $('lgimg').style.display = 'block';
+    $('lgsave').disabled = !LGV;
+  });
+};
+$('lgsave').onclick = function(){
+  if(!LGV) return;
+  $('lgsave').disabled = true; $('lgerr').textContent = 'بجفظ...';
+  post('api=platformSetLogo&tok=' + encodeURIComponent(TOK) + '&slug=' + encodeURIComponent(LGS) + '&logo=' + encodeURIComponent(LGV)).then(function(r){
+    $('lgsave').disabled = false;
+    if(r && r.ok){ $('lgbox').style.display = 'none'; load(); return; }
+    $('lgerr').textContent = (r && r.error === 'biglogo') ? 'اللوجو كبير أوي، جرّب صورة أبسط.' : 'حصلت مشكلة، جرب تاني.';
+  }).catch(function(){ $('lgsave').disabled = false; $('lgerr').textContent = 'مشكلة في الاتصال.'; });
+};
+$('lgdel').onclick = function(){
+  $('lgdel').disabled = true; $('lgerr').textContent = 'بشيل...';
+  post('api=platformSetLogo&tok=' + encodeURIComponent(TOK) + '&slug=' + encodeURIComponent(LGS) + '&logo=').then(function(r){
+    $('lgdel').disabled = false;
+    if(r && r.ok){ $('lgbox').style.display = 'none'; load(); return; }
+    $('lgerr').textContent = 'حصلت مشكلة، جرب تاني.';
+  }).catch(function(){ $('lgdel').disabled = false; $('lgerr').textContent = 'مشكلة في الاتصال.'; });
+};
+$('lgno').onclick = function(){ $('lgbox').style.display = 'none'; LGS = ''; LGV = ''; };
+
 $('addbtn').onclick = function(){
   var nm = $('nm').value.trim(), sl = $('sl').value.trim().toLowerCase();
   if(!nm || !sl){ $('addout').innerHTML = '<div class="err">اكتب الاسم والكود.</div>'; return; }
   var q = 'api=platformAdd&tok=' + encodeURIComponent(TOK) +
     '&name=' + encodeURIComponent(nm) + '&slug=' + encodeURIComponent(sl) +
     '&accent=' + encodeURIComponent($('ac').value) + '&bg=' + encodeURIComponent($('bg').value) +
-    '&currency=' + encodeURIComponent($('cu').value) + '&tables=' + encodeURIComponent($('tb').value);
+    '&currency=' + encodeURIComponent($('cu').value) + '&tables=' + encodeURIComponent($('tb').value) +
+    (LG_NEW ? '&logo=' + encodeURIComponent(LG_NEW) : '');
   $('addout').innerHTML = 'بيتجهز...';
   post(q).then(function(r){
     if(r && r.ok){
