@@ -1,6 +1,6 @@
 {
- "name": "cafe",
- "short_name": "cafe",
+ "name": "كافيهات",
+ "short_name": "كافيهات",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
@@ -11,13 +11,13 @@
  "dir": "rtl",
  "icons": [
   {
-   "src": "./icon-180.png",
+   "src": "../kh-180.png?v=2",
    "sizes": "180x180",
    "type": "image/png",
    "purpose": "any"
   },
   {
-   "src": "./icon-512.png",
+   "src": "../kh-512.png?v=2",
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "any maskable"
