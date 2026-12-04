@@ -33,6 +33,17 @@ code{background:#0b1f14;padding:3px 7px;border-radius:7px;font-size:12px;directi
 .mini{font-size:11px;padding:4px 8px;margin:0 3px;border-radius:8px}
 .cr{margin:2px 0;font-size:13px;white-space:nowrap}
 .cr .k{color:#c6bea9}
+code{white-space:nowrap;word-break:keep-all}
+@media (max-width:720px){
+  table{display:block}
+  thead{display:none}
+  tbody{display:block}
+  tbody tr{display:block;border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:10px 12px;margin:0 0 12px;background:rgba(255,255,255,.02)}
+  td{display:block;width:100%;border:0;padding:5px 0;text-align:right}
+  td:first-child{font-size:17px;font-weight:800}
+  td .cr{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  td button{margin:3px 0}
+}
 </style>
 </head>
 <body>
