@@ -91,6 +91,17 @@ code{white-space:nowrap;word-break:keep-all}
   </div>
 
   <div class="box">
+    <h1 style="font-size:16px">أيقونة التطبيق لكل كافيه (GitHub)</h1>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:8px">التوكن بيتحفظ في إعدادات السكربت عندك ومش بيظهر تاني. بعد الحفظ، كل كافيه جديد بيترفع له مانيفست وأيقونة 192 و512 باسمه تلقائي، فيتثبت على الموبايل باسمه وصورته.</div>
+    <div id="ghst" style="font-size:13px;margin-bottom:8px;color:var(--muted)">بنشوف الحالة...</div>
+    <label>GitHub token</label><input id="ghtok" dir="ltr" placeholder="github_pat_..." autocomplete="off">
+    <label>المستودع</label><input id="ghrepo" dir="ltr" value="se7s4g-ux/cafe">
+    <button id="ghsave">حفظ التوكن</button>
+    <button class="ghost" id="ghclear">مسح التوكن</button>
+    <div id="ghmsg" style="margin-top:8px;font-size:13px"></div>
+  </div>
+
+  <div class="box">
     <h1 style="font-size:16px">كافيه جديد</h1>
     <label>اسم الكافيه (زي ما هيظهر للزبون)</label><input id="nm" placeholder="cafe name">
     <label>كود اللينك (حروف انجليزي صغيرة وأرقام وشرطة -، من غير مسافات)</label><input id="sl" placeholder="cafename" dir="ltr">
@@ -182,7 +193,7 @@ function link(slug){ return base() + '?c=' + slug; }
 function staffLink(slug){ return base() + 'staff/?c=' + slug; }
 
 function showLogin(){ $('app').classList.add('hide'); $('login').classList.remove('hide'); }
-function showApp(){ $('login').classList.add('hide'); $('app').classList.remove('hide'); load(); }
+function showApp(){ $('login').classList.add('hide'); $('app').classList.remove('hide'); load(); try{ ghStatus(); }catch(e){} }
 
 if($('q')) $('q').oninput = applyFilter;
 $('delinp').oninput = function(){ $('delgo').disabled = ($('delinp').value.trim().toLowerCase() !== DELSLUG); };
@@ -412,23 +423,85 @@ $('lgdel').onclick = function(){
 };
 $('lgno').onclick = function(){ $('lgbox').style.display = 'none'; LGS = ''; LGV = ''; };
 
+/* ---- install icons for a new cafe: 192 and 512 PNG built in the page ---- */
+function iconData(src, size, bg, letter){
+  return new Promise(function(res){
+    var c = document.createElement('canvas'); c.width = size; c.height = size;
+    var g = c.getContext('2d');
+    g.fillStyle = bg || '#0a1a12'; g.fillRect(0, 0, size, size);
+    function done(){ try { res(c.toDataURL('image/png')); } catch(e){ res(''); } }
+    if(!src){
+      g.fillStyle = '#ffffff';
+      g.font = 'bold ' + Math.round(size * 0.5) + 'px Cairo, Arial, sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText((String(letter || '?').trim().charAt(0) || '?').toUpperCase(), size / 2, size / 2 + size * 0.02);
+      return done();
+    }
+    var im = new Image();
+    im.onload = function(){
+      try {
+        var s = Math.min(size / im.width, size / im.height);
+        var w = Math.round(im.width * s), h = Math.round(im.height * s);
+        g.drawImage(im, Math.round((size - w) / 2), Math.round((size - h) / 2), w, h);
+      } catch(e){}
+      done();
+    };
+    im.onerror = function(){ done(); };
+    im.src = src;
+  });
+}
+function ghStatus(){
+  if(!TOK) return;
+  post('api=platformGhStatus&tok=' + encodeURIComponent(TOK)).then(function(r){
+    var el = $('ghst'); if(!el) return;
+    if(r && r.ok){
+      if(r.set){ el.style.color = 'var(--ok)'; el.textContent = 'التوكن محفوظ ✔ — المستودع: ' + (r.repo || ''); }
+      else { el.style.color = 'var(--danger)'; el.textContent = 'مفيش توكن محفوظ. الكافيه الجديد هيتعمل عادي بس من غير أيقونة باسمه.'; }
+      if(r.repo) $('ghrepo').value = r.repo;
+    } else { el.textContent = 'مش عارفين حالة التوكن دلوقتي.'; }
+  }).catch(function(){});
+}
+$('ghsave').onclick = function(){
+  var t = $('ghtok').value.trim(), rp = $('ghrepo').value.trim();
+  $('ghmsg').textContent = 'بنحفظ...';
+  post('api=platformSetGh&tok=' + encodeURIComponent(TOK) + '&g=' + encodeURIComponent(t) + '&repo=' + encodeURIComponent(rp)).then(function(r){
+    if(r && r.ok){ $('ghtok').value = ''; $('ghmsg').style.color = 'var(--ok)'; $('ghmsg').textContent = 'اتحفظ ✔'; ghStatus(); }
+    else {
+      var m = {badtok:'التوكن مش شكله صح (لازم يبدأ بـ github_pat_ أو ghp_).', badrepo:'اسم المستودع لازم يكون owner/repo.', auth:'الجلسة خلصت، سجل دخول تاني.'};
+      $('ghmsg').style.color = 'var(--danger)'; $('ghmsg').textContent = m[r && r.error] || 'حصلت مشكلة.';
+    }
+  }).catch(function(){ $('ghmsg').style.color = 'var(--danger)'; $('ghmsg').textContent = 'مشكلة في الاتصال.'; });
+};
+$('ghclear').onclick = function(){
+  post('api=platformSetGh&tok=' + encodeURIComponent(TOK) + '&clear=1').then(function(r){
+    $('ghmsg').style.color = 'var(--muted)'; $('ghmsg').textContent = (r && r.ok) ? 'اتمسح.' : 'حصلت مشكلة.';
+    ghStatus();
+  }).catch(function(){});
+};
+
 $('addbtn').onclick = function(){
   var nm = $('nm').value.trim(), sl = $('sl').value.trim().toLowerCase();
   if(!nm || !sl){ $('addout').innerHTML = '<div class="err">اكتب الاسم والكود.</div>'; return; }
-  var q = 'api=platformAdd&tok=' + encodeURIComponent(TOK) +
-    '&name=' + encodeURIComponent(nm) + '&slug=' + encodeURIComponent(sl) +
-    '&accent=' + encodeURIComponent($('ac').value) + '&bg=' + encodeURIComponent($('bg').value) +
-    '&currency=' + encodeURIComponent($('cu').value) + '&tables=' + encodeURIComponent($('tb').value) +
-    (LG_NEW ? '&logo=' + encodeURIComponent(LG_NEW) : '');
   $('addout').innerHTML = 'بيتجهز...';
-  post(q).then(function(r){
+  var _bgv = $('bg').value;
+  Promise.all([iconData(LG_NEW, 192, _bgv, nm), iconData(LG_NEW, 512, _bgv, nm)]).then(function(ic){
+    var q = 'api=platformAdd&tok=' + encodeURIComponent(TOK) +
+      '&name=' + encodeURIComponent(nm) + '&slug=' + encodeURIComponent(sl) +
+      '&accent=' + encodeURIComponent($('ac').value) + '&bg=' + encodeURIComponent(_bgv) +
+      '&currency=' + encodeURIComponent($('cu').value) + '&tables=' + encodeURIComponent($('tb').value) +
+      (LG_NEW ? '&logo=' + encodeURIComponent(LG_NEW) : '') +
+      (ic[0] ? '&i192=' + encodeURIComponent(ic[0]) + '&i512=' + encodeURIComponent(ic[1]) : '');
+    return post(q);
+  }).then(function(r){
     if(r && r.ok){
       $('addout').innerHTML =
         '<div class="ok">اتجهز ✔</div>' +
         '<div style="margin-top:8px">لينك الزبون:<br><code>' + link(r.slug) + '</code></div>' +
         '<div style="margin-top:8px">رمز الموظفين: <code>' + r.pin + '</code></div>' +
         '<div style="margin-top:4px">باسورد المدير: <code>' + r.password + '</code></div>' +
-        '<div style="margin-top:8px;color:var(--muted);font-size:13px">دول موجودين كمان في تبويب Creds في شيت الإعدادات، وتبويب Setup في شيت طلبات الكافيه.</div>';
+        '<div style="margin-top:8px;color:var(--muted);font-size:13px">دول موجودين كمان في تبويب Creds في شيت الإعدادات، وتبويب Setup في شيت طلبات الكافيه.</div>' +
+        '<div style="margin-top:8px;font-size:13px;color:' + (r.assets && r.assets.manifest ? 'var(--ok)' : 'var(--danger)') + '">' +
+        (r.assets && r.assets.manifest ? 'أيقونة التطبيق اترفعت ✔' : 'أيقونة التطبيق ماترفعتش (' + ((r.assets && r.assets.error) || 'no logo') + ')') + '</div>';
       $('nm').value = ''; $('sl').value = '';
       load();
     } else {
