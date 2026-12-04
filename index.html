@@ -11,14 +11,24 @@
   var m=location.search.match(/[?&]c=([a-z0-9-]+)/i), s=m?m[1].toLowerCase():'';
   if(!s){try{s=localStorage.getItem('ov_slug')||'';}catch(e){}}
   var b=null; try{ b=JSON.parse(localStorage.getItem('ov_brand_'+s)||'null'); }catch(e){}
+  window.ovRingFill=function(el,logo,letter){
+    if(!el) return;
+    el.textContent='';
+    el.style.cssText='width:76%;height:76%;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;font:800 40px Cairo,Tahoma,sans-serif;color:var(--accent)';
+    if(logo){
+      var im=document.createElement('img');
+      im.style.cssText='width:100%;height:100%;object-fit:cover;display:block';
+      im.onerror=function(){ try{ el.removeChild(im); }catch(e){} el.textContent=letter||'?'; };
+      im.src=logo; el.appendChild(im);
+    } else { el.textContent=letter||'?'; }
+  };
   function paint(){
     if(!b) return;
     document.title = b.n || '';
     var cs=document.querySelectorAll('.ov-cname');
     for(var i=0;i<cs.length;i++) cs[i].textContent = b.n || '';
-    var rs=document.querySelectorAll('.ov-ring');
-    for(var j=0;j<rs.length;j++){ var r=rs[j]; r.textContent=((b.n||'').trim().charAt(0)||'');
-      r.style.cssText='width:76%;height:76%;border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 40px Cairo,Tahoma,sans-serif;color:'+(b.a||'var(--accent)'); }
+    var rs=document.querySelectorAll('.ov-ring'), _lt=((b.n||'').trim().charAt(0)||'');
+    for(var j=0;j<rs.length;j++) window.ovRingFill(rs[j], b.l||'', _lt);
     if(b.a || b.g){ try{ window.ovTheme(b.g, b.a); }catch(e){} }
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',paint); else paint();
@@ -567,12 +577,11 @@ window.OV_API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44
     if(!i||!i.ok){document.title='كافيه غير معروف';var b=document.createElement('div');b.style.cssText='position:fixed;inset:0;z-index:99999;background:#111;color:#fff;font:16px Cairo,Tahoma,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px';b.textContent='الكافيه ده مش موجود أو اللينك غلط.';document.body.appendChild(b);return;}
     var nm=i.name||'';
     if(nm)document.title=nm;
-    if(nm){ try{ localStorage.setItem('ov_brand_'+SLUG, JSON.stringify({n:nm,a:i.accent||'',g:i.bg||''})); }catch(e){} }
+    if(nm){ try{ localStorage.setItem('ov_brand_'+SLUG, JSON.stringify({n:nm,a:i.accent||'',g:i.bg||'',l:i.logo||''})); }catch(e){} }
     var _cs=document.querySelectorAll('.ov-cname');
     for(var _c1=0;_c1<_cs.length;_c1++) _cs[_c1].textContent=nm;
-    var _rs=document.querySelectorAll('.ov-ring');
-    for(var _r1=0;_r1<_rs.length;_r1++){ var _rr=_rs[_r1]; _rr.textContent=((nm||'?').trim().charAt(0)||'?');
-      _rr.style.cssText='width:76%;height:76%;border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 40px Cairo,Tahoma,sans-serif;color:'+'var(--accent)'; }
+    var _rs=document.querySelectorAll('.ov-ring'), _lt2=((nm||'?').trim().charAt(0)||'?');
+    for(var _r1=0;_r1<_rs.length;_r1++) window.ovRingFill(_rs[_r1], i.logo||'', _lt2);
     ['apple-mobile-web-app-title','application-name'].forEach(function(k){var m=document.querySelector('meta[name="'+k+'"]');if(m&&nm)m.setAttribute('content',nm);});
     var th=document.querySelector('meta[name="theme-color"]');if(th&&i.bg)th.setAttribute('content',i.bg);
     var rs=document.documentElement.style;
@@ -580,7 +589,8 @@ window.OV_API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44
     var ic=document.querySelector('link[rel="apple-touch-icon"]');
     var fi=document.querySelector('link[rel="icon"]');
     if(!fi){fi=document.createElement('link');fi.rel='icon';document.head.appendChild(fi);}
-    if(ic||fi){var probe=new Image();probe.onload=function(){if(ic)ic.setAttribute('href',SLUG+'.png');if(fi)fi.setAttribute('href',SLUG+'.png');};probe.src=SLUG+'.png';}
+    if(i.logo){ if(ic)ic.setAttribute('href',i.logo); if(fi)fi.setAttribute('href',i.logo); }
+    else if(ic||fi){var probe=new Image();probe.onload=function(){if(ic)ic.setAttribute('href',SLUG+'.png');if(fi)fi.setAttribute('href',SLUG+'.png');};probe.src=SLUG+'.png';}
     var _ims=document.querySelectorAll('.logo-ring img');
     for(var _q=0;_q<_ims.length;_q++){ var _im=_ims[_q], _d=document.createElement('div');
       _d.textContent=((nm||'?').trim().charAt(0)||'?');
