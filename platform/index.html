@@ -30,6 +30,9 @@ code{background:#0b1f14;padding:3px 7px;border-radius:7px;font-size:12px;directi
 .ok{color:#8ee6a8}
 .pill{font-size:11px;padding:2px 9px;border-radius:999px;background:rgba(214,173,71,.16);color:var(--accent)}
 .pill.off{background:rgba(255,120,100,.15);color:#ff9c8f}
+.mini{font-size:11px;padding:4px 8px;margin:0 3px;border-radius:8px}
+.cr{margin:2px 0;font-size:13px;white-space:nowrap}
+.cr .k{color:#c6bea9}
 </style>
 </head>
 <body>
@@ -45,7 +48,7 @@ code{background:#0b1f14;padding:3px 7px;border-radius:7px;font-size:12px;directi
 <div id="app" class="hide">
   <div class="box">
     <h1 style="font-size:16px">الكافيهات</h1>
-    <table><thead><tr><th>الكافيه</th><th>اللينك</th><th>الحالة</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+    <table><thead><tr><th>الكافيه</th><th>اللينك</th><th>الحالة</th><th>الدخول</th><th></th></tr></thead><tbody id="rows"></tbody></table>
   </div>
 
   <div class="box">
@@ -116,17 +119,43 @@ function load(){
   post('api=platformList&tok=' + encodeURIComponent(TOK)).then(function(r){
     if(!r || !r.ok){ showLogin(); return; }
     var tb = $('rows'); tb.innerHTML = '';
+    window.OVCRED = {};
+    r.cafes.forEach(function(c){ window.OVCRED[c.slug] = { pin: c.pin || '', pw: c.password || '' }; });
     r.cafes.forEach(function(c){
       var tr = document.createElement('tr');
       var on = c.status === 'active';
       tr.innerHTML = '<td>' + c.name + '<br><span class="pill' + (on?'':' off') + '">' + (on?'شغال':'موقوف') + '</span></td>' +
         '<td><code>' + c.slug + '</code></td>' +
         '<td>' + c.tables + ' طاولة<br>' + c.currency + '</td>' +
+        '<td><div class="cr"><span class="k">PIN:</span> <code id="pin-' + c.slug + '">••••••</code>' +
+          '<button class="ghost mini" data-rev="pin" data-s="' + c.slug + '">إظهار</button>' +
+          '<button class="ghost mini" data-cp="pin" data-s="' + c.slug + '">نسخ</button></div>' +
+          '<div class="cr"><span class="k">باسورد المدير:</span> <code id="pw-' + c.slug + '">••••••</code>' +
+          '<button class="ghost mini" data-rev="pw" data-s="' + c.slug + '">إظهار</button>' +
+          '<button class="ghost mini" data-cp="pw" data-s="' + c.slug + '">نسخ</button></div></td>' +
         '<td><button class="ghost" data-qr="' + c.slug + '" data-nm="' + c.name + '" data-tb="' + c.tables + '">QR الطاولات</button><button class="ghost" data-slug="' + c.slug + '" data-st="' + (on?'off':'active') + '">' + (on?'إيقاف':'تشغيل') + '</button>' +
         '<button class="ghost" data-copy="' + link(c.slug) + '">نسخ لينك العميل</button>' +
         '<button class="ghost" data-copy="' + staffLink(c.slug) + '">نسخ لينك الطاقم</button>' +
         '<button class="ghost" data-copy="' + adminLink(c.slug) + '">نسخ لينك المدير</button></td>';
       tb.appendChild(tr);
+    });
+    Array.prototype.forEach.call(tb.querySelectorAll('[data-rev]'), function(b){
+      b.onclick = function(){
+        var sl = b.getAttribute('data-s'), k = b.getAttribute('data-rev'), el = $(k + '-' + sl);
+        var v = (window.OVCRED[sl] || {})[k] || '';
+        if(!v){ el.textContent = 'مش مسجل'; return; }
+        if(el.getAttribute('data-shown') === '1'){ el.textContent = '••••••'; el.removeAttribute('data-shown'); b.textContent = 'إظهار'; }
+        else { el.textContent = v; el.setAttribute('data-shown','1'); b.textContent = 'إخفاء'; }
+      };
+    });
+    Array.prototype.forEach.call(tb.querySelectorAll('[data-cp]'), function(b){
+      b.onclick = function(){
+        var sl = b.getAttribute('data-s'), k = b.getAttribute('data-cp');
+        var v = (window.OVCRED[sl] || {})[k] || '';
+        if(!v) return;
+        if(navigator.clipboard) navigator.clipboard.writeText(v);
+        b.textContent = 'اتنسخ'; setTimeout(function(){ b.textContent = 'نسخ'; }, 1500);
+      };
     });
     Array.prototype.forEach.call(tb.querySelectorAll('[data-qr]'), function(b){
       b.onclick = function(){ openQr(b.getAttribute('data-qr'), b.getAttribute('data-nm'), b.getAttribute('data-tb')); };
