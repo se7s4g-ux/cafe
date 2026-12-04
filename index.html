@@ -390,8 +390,12 @@ fetch(EXEC_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'
 function cafePost(q){ var s=window.OV_SLUG||''; return fetch(EXEC_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:q+'&k='+encodeURIComponent(s),keepalive:true}).then(function(r){return r.json()}); }
 function sendToStaff(payload){
   try{
-    cafePost('api=addRequest&p='+encodeURIComponent(JSON.stringify(payload))).then(function(r){ if(r&&r.ok){ /* الخادم هو اللي يبعت الإشعار لجهاز الطاقم */ } else { try{ toast(r&&r.error==='demo'?'نسخة تجريبية: الطاولة خارج الحد':(r&&r.error==='wait'?'استنى ثواني وجرب تاني':'تعذر إرسال الطلب، نادي الموظف')); }catch(e){} } }).catch(function(){ try{ toast('تعذر الاتصال، جرب تاني'); }catch(e){} });
-  }catch(e){}
+    return cafePost('api=addRequest&p='+encodeURIComponent(JSON.stringify(payload))).then(function(r){
+      if(r&&r.ok){ return r; }
+      try{ toast(r&&r.error==='demo'?'نسخة تجريبية: الطاولة خارج الحد':(r&&r.error==='wait'?'استنى ثواني وجرب تاني':'تعذر إرسال الطلب، نادي الموظف')); }catch(e){}
+      return r;
+    }).catch(function(e){ try{ toast('تعذر الاتصال، جرب تاني'); }catch(e2){} throw e; });
+  }catch(e){ return Promise.reject(e); }
 }
 
 
@@ -515,12 +519,20 @@ function updateTotal(){
   total = Math.round(total*100)/100;
   document.getElementById('cartTotal').textContent = total;
 }
+let ORDERING=false, lastCk='', lastSig='', lastAt=0;
 function placeOrder(){
   const t=T[lang];
   if(total===0){ toast(t.empty); return; }
+  if(ORDERING) return;
   const items=[];
   Object.entries(cart).forEach(([k,q])=>{ const [c,i]=k.split('_'); const it=MENU[+c]&&MENU[+c].items[+i]; if(it) items.push({n:it.n,q}); });
-  sendToStaff({type:'order', table, items, total});
+  const sig = items.map(function(i){return i.n+'x'+i.q;}).join('|')+'@'+table;
+  const now = Date.now();
+  let ck = (sig===lastSig && (now-lastAt)<120000) ? lastCk : ('c'+now.toString(36)+Math.random().toString(36).slice(2,8));
+  lastCk=ck; lastSig=sig; lastAt=now;
+  ORDERING=true;
+  sendToStaff({type:'order', table, items, total, ck}).then(function(){ ORDERING=false; }).catch(function(){ ORDERING=false; });
+  setTimeout(function(){ ORDERING=false; }, 12000);
   toast(t.orderOk); cart={}; renderItems();
   setTimeout(()=>go('s-home'),900);
 }
