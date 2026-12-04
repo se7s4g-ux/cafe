@@ -330,6 +330,23 @@ function render(){
     });
   });
 }
+var STQ={};
+/* one writer per order: always sends the newest wanted status, retries on busy/network errors, never reverts a tap because one try failed */
+function stWrite(id){
+  var q=STQ[id]; if(!q||q.busy) return; q.busy=true;
+  var want=q.want;
+  api('api=status&id='+encodeURIComponent(id)+'&s='+want).then(function(res){
+    q.busy=false;
+    if(res&&res.ok){ q.fails=0; if(q.want===want){ delete STQ[id]; poll(); } else stWrite(id); return; }
+    throw new Error((res&&res.error)||'fail');
+  }).catch(function(e){
+    q.busy=false;
+    if(e&&(e.message==='auth'||e.message==='auth-stale')){ delete STQ[id]; return; }
+    q.fails=(q.fails||0)+1;
+    if(q.fails>=6){ var r=requests.find(function(x){return x.id===id;}); if(r){ r.status=q.before; r.done=(q.before==='delivered'); r.localAt=0; render(); } delete STQ[id]; return; }
+    setTimeout(function(){ stWrite(id); }, Math.min(800*q.fails,4000));
+  });
+}
 function setStatus(id,s){
   const r = requests.find(x=>x.id===id);
   if(!r) return;
@@ -338,60 +355,8 @@ function setStatus(id,s){
   r.localAt = Date.now();
   if(s==='delivered') r.done=true;
   render();
-  api('api=status&id='+encodeURIComponent(id)+'&s='+s).then(function(res){
-    if(!res || !res.ok){ r.status=before; if(before!=='delivered') r.done=false; render(); }
-    else poll();
-  }).catch(function(){ r.status=before; if(before!=='delivered') r.done=false; render(); });
-}
-let openTables = [];
-function renderTables(){
-  const bar=document.getElementById('tblBar'); const box=document.getElementById('tblChips');
-  if(!bar||!box) return;
-  if(!openTables.length){ bar.classList.add('hidden'); return; }
-  bar.classList.remove('hidden');
-  box.innerHTML='';
-  openTables.forEach(function(x){
-    const b=document.createElement('button');
-    b.className='tchip';
-    b.innerHTML='طاولة '+x.t+' <span class="x">🏁 إنهاء</span>';
-    b.onclick=function(){ confirmEnd(b,x.t); };
-    box.appendChild(b);
-  });
-}
-function confirmEnd(btn,t){
-  if(btn.getAttribute('data-c')==='1'){
-    btn.disabled=true;
-    clearTimeout(btn.__rt);
-    api('api=endTable&t='+t).then(function(r){
-      if(r && typeof r.total==='number'){
-        btn.innerHTML='اتقفلت — الحساب '+r.total+' ر.س';
-        setTimeout(function(){ openTables=openTables.filter(function(x){ return x.t!==t; }); renderTables(); }, 5000);
-        poll();
-      } else {
-        openTables=openTables.filter(function(x){ return x.t!==t; }); renderTables(); poll();
-      }
-    }).catch(function(){ btn.disabled=false; });
-    return;
-  }
-  btn.setAttribute('data-c','1');
-  btn.classList.add('confirm');
-  const old=btn.innerHTML;
-  btn.innerHTML='جارِ حساب الفاتورة...';
-  api('api=tableBill&t='+t).then(function(r){
-    if(!btn.isConnected || btn.getAttribute('data-c')!=='1') return;
-    if(r && r.ok && typeof r.total==='number'){
-      btn.innerHTML='الحساب '+r.total+' ر.س'+(r.orders?(' · '+r.orders+' طلب'):'')+' — تأكيد الإنهاء؟';
-    } else {
-      btn.innerHTML='تأكيد إنهاء طاولة '+t+'؟';
-    }
-  }).catch(function(){ if(btn.isConnected && btn.getAttribute('data-c')==='1') btn.innerHTML='تأكيد إنهاء طاولة '+t+'؟'; });
-  btn.__rt = setTimeout(function(){ if(btn.isConnected && btn.getAttribute('data-c')==='1'){ btn.setAttribute('data-c',''); btn.classList.remove('confirm'); btn.innerHTML=old; } }, 8000);
-}
-function markDone(id){
-  const r = requests.find(x=>x.id===id);
-  if(r){ r.done=true; r.isNew=false; }
-  if(LIVE){ api('api=done&id='+encodeURIComponent(id)).catch(()=>{}); }
-  render();
+  var q=STQ[id]; if(!q){ q=STQ[id]={before:before,fails:0}; }
+  q.want=s; stWrite(id);
 }
 
 /* ---------- استقبال ---------- */
@@ -405,7 +370,8 @@ function ingest(list){
       var rank={new:0,accepted:1,preparing:2,ready:3,delivered:4};
       var srv=r.status||'new', mine=cur.status||'new';
       var fresh = cur.localAt && (Date.now()-cur.localAt) < 20000;
-      if(!fresh || (rank[srv]||0) >= (rank[mine]||0)) cur.status=srv;
+      if(STQ[cur.id]){ /* a tap is still being written: keep what the staff chose */ }
+      else if(!fresh || (rank[srv]||0) >= (rank[mine]||0)) cur.status=srv;
       cur.items=r.items; cur.total=r.total; cur.table=r.table; cur.type=r.type; return;
     }
     if(!knownIds.has(r.id)){
