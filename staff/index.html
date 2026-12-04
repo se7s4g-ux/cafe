@@ -8,9 +8,8 @@
 <meta name="application-name" content="">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="manifest" href="manifest.webmanifest?v=3">
-<link rel="icon" href="icon-192.png?v=3">
-<link rel="apple-touch-icon" href="icon-180.png?v=3">
+<link rel="icon" href="icon-192.png?v=4">
+<link rel="apple-touch-icon" href="icon-180.png?v=4">
 <meta name="theme-color" content="#141414">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
@@ -131,8 +130,45 @@ body.adm #viewAdmin{display:block}
       im.src=logo; el.appendChild(im);
     } else { el.textContent=letter||'?'; }
   };
+
+/* per-cafe install manifest, built at runtime (static hosting cannot serve one per cafe) */
+window.ovSetManifest=function(b){
+  try{
+    b=b||{};
+    if(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)) return; /* iOS uses the apple-* tags */
+    var key=JSON.stringify([b.n||'',b.g||'',b.l||'']); if(window.__ovMk===key) return; window.__ovMk=key;
+    var sm=location.search.match(/[?&]c=([a-z0-9-]+)/i), slug=sm?sm[1].toLowerCase():''; try{ if(!slug) slug=localStorage.getItem('ov_slug')||''; }catch(e){}
+    var base=location.origin+location.pathname, start=base+(slug?('?c='+encodeURIComponent(slug)):'');
+    var name=(b.n||'').trim()||'طلب الكافيه', col=/^#[0-9a-f]{6}$/i.test(b.g||'')?b.g:'#141414';
+    var publish=function(icons){
+      var man={name:name,short_name:name.length>14?name.slice(0,14):name,id:start,start_url:start,scope:new URL('./',location.href).href,
+        display:'standalone',orientation:'any',background_color:col,theme_color:col,lang:'ar',dir:'rtl',icons:icons};
+      var url=URL.createObjectURL(new Blob([JSON.stringify(man)],{type:'application/manifest+json'}));
+      var old=document.querySelector('link[rel="manifest"]'), nl=document.createElement('link');
+      nl.rel='manifest'; nl.href=url; if(old) old.remove(); document.head.appendChild(nl);
+      window.__ovManifest=man;
+    };
+    var neutral=function(){ var u=function(f){return new URL(f,location.href).href;};
+      publish([{src:u('icon-192.png?v=4'),sizes:'192x192',type:'image/png',purpose:'any'},{src:u('icon-512.png?v=4'),sizes:'512x512',type:'image/png',purpose:'any'},{src:u('icon-maskable-512.png?v=4'),sizes:'512x512',type:'image/png',purpose:'maskable'}]); };
+    if(!b.l){ neutral(); return; }
+    var im=new Image();
+    im.onload=function(){
+      try{
+        var mk=function(sz,pad,bg){ var c=document.createElement('canvas'); c.width=c.height=sz; var x=c.getContext('2d');
+          x.fillStyle=bg||col; x.fillRect(0,0,sz,sz); var inner=sz*(1-2*pad), r=Math.max(im.width,im.height)?Math.min(im.width,im.height):1;
+          var sw=Math.min(im.width,im.height), sx=(im.width-sw)/2, sy=(im.height-sw)/2;
+          x.save(); x.beginPath(); x.rect(sz*pad,sz*pad,inner,inner); x.clip(); x.drawImage(im,sx,sy,sw,sw,sz*pad,sz*pad,inner,inner); x.restore();
+          return c.toDataURL('image/png'); };
+        publish([{src:mk(192,0),sizes:'192x192',type:'image/png',purpose:'any'},{src:mk(512,0),sizes:'512x512',type:'image/png',purpose:'any'},{src:mk(512,0.1),sizes:'512x512',type:'image/png',purpose:'maskable'}]);
+      }catch(e){ neutral(); }
+    };
+    im.onerror=neutral; im.src=b.l;
+  }catch(e){}
+};
+setTimeout(function(){ if(!window.__ovMk) window.ovSetManifest({}); },6000);
   window.OV_CACHED_BRAND = !!(b && (b.a || b.g));
   if(!window.OV_CACHED_BRAND) return;
+  try{ window.ovSetManifest(b); }catch(e){}
   try{ window.ovTheme(b.g, b.a); }catch(e){}
   var th=document.querySelector('meta[name="theme-color"]');
   if(th && b.g) th.setAttribute('content', b.g);
@@ -533,10 +569,11 @@ window.OV_API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44
   window.OV_SLUG=SLUG;
   if(!SLUG){document.documentElement.innerHTML='<body style="font:16px Cairo,Tahoma,sans-serif;padding:40px;text-align:center;color:#333"><h2>الرابط ناقص</h2><p>افتح لينك الكافيه كامل، فيه <b>?c=</b> في الآخر.</p></body>';return;}
   fetch('https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44uepsJlbVN0JCQSgDTYsULvgk_8A-K_szLF_GJKHx2K/exec?api=info&k='+encodeURIComponent(SLUG),{cache:'no-store'}).then(function(r){return r.json()}).then(function(i){
-    if(!i||!i.ok){document.title='كافيه غير معروف';var b=document.createElement('div');b.style.cssText='position:fixed;inset:0;z-index:99999;background:#111;color:#fff;font:16px Cairo,Tahoma,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px';b.textContent='الكافيه ده مش موجود أو اللينك غلط.';document.body.appendChild(b);return;}
+    if(!i||!i.ok){try{window.ovSetManifest({});}catch(e){} document.title='كافيه غير معروف';var b=document.createElement('div');b.style.cssText='position:fixed;inset:0;z-index:99999;background:#111;color:#fff;font:16px Cairo,Tahoma,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px';b.textContent='الكافيه ده مش موجود أو اللينك غلط.';document.body.appendChild(b);return;}
     var nm=i.name||'';
     try{ localStorage.setItem('ov_brand_'+SLUG, JSON.stringify({n:nm,a:i.accent||'',g:i.bg||'',l:i.logo||''})); }catch(e){}
     if(nm)document.title=nm;
+    try{ window.ovSetManifest({n:nm,g:i.bg||'',l:i.logo||''}); }catch(e){}
     ['apple-mobile-web-app-title','application-name'].forEach(function(k){var m=document.querySelector('meta[name="'+k+'"]');if(m&&nm)m.setAttribute('content',nm);});
     var th=document.querySelector('meta[name="theme-color"]');if(th&&i.bg)th.setAttribute('content',i.bg);
     var rs=document.documentElement.style;
@@ -554,7 +591,7 @@ window.OV_API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44
     window.OV_CURRENCY=i.currency||'';window.OV_OFF=!!i.off;
     try{ if(window.ovRefresh) window.ovRefresh(); }catch(e){}
     if(i.off){var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:99998;background:rgba(8,10,9,.96);color:#fff;font:16px Cairo,Tahoma,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px';o.textContent='الخدمة متوقفة مؤقتًا. كلم الكافيه.';document.body.appendChild(o);}
-  }).catch(function(){});
+  }).catch(function(){ try{ window.ovSetManifest({}); }catch(e){} });
 })();
 </script>
 </body>
