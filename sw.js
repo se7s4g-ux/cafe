@@ -1,3 +1,4 @@
+function arOnly(s){ s=(s==null?'':String(s)); var p=s.split('|').map(function(x){return x.trim();}).filter(function(x){return x.length>0;}); if(p.length<2) return s; var a=p.filter(function(x){return /[\u0600-\u06FF]/.test(x);}); return a.length?a.join(' - '):p[0]; }
 // Service worker: installable app + order alerts that arrive with the screen locked (Web Push).
 // The push itself carries no data: we wake, ask the backend for the last 3 minutes of
 // orders using this device's own token, and show the notification.
@@ -36,8 +37,8 @@ self.addEventListener('push', function (e) {
       if (x.type === 'order') title = '🛎 طلب جديد — طاولة ' + x.table;
       else if (x.type === 'waiter') title = '🔔 نداء نادل — طاولة ' + x.table;
       else title = '🧾 طلب فاتورة — طاولة ' + x.table;
-      if (x.type === 'order' && x.items && x.items.length) body = x.items.map(function (it) { return it.q + '× ' + it.n; }).join('، ') + ' — ' + x.total;
-      else if (x.type === 'bill' && x.items && x.items[0]) body = 'الدفع: ' + x.items[0].n;
+      if (x.type === 'order' && x.items && x.items.length) body = x.items.map(function (it) { return it.q + '× ' + arOnly(it.n); }).join('، ') + ' — ' + x.total;
+      else if (x.type === 'bill' && x.items && x.items[0]) body = 'الدفع: ' + arOnly(x.items[0].n);
       try {
         await self.registration.showNotification(title, { body: body, icon: icon, tag: 'r-' + x.id, renotify: true, requireInteraction: true, vibrate: [300, 120, 300, 120, 300], lang: 'ar', dir: 'rtl', data: { url: './' } });
         shown++;
