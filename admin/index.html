@@ -5,13 +5,13 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#07160f">
+<meta name="theme-color" content="#141414">
 <link rel="apple-touch-icon" href="data:,">
 <link rel="icon" href="data:,">
 <meta name="robots" content="noindex,nofollow">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#f7f0dd;--muted:#c6bea9;--gold:#d6ad47;--line:rgba(var(--accent-rgb),.28);--bg:#0a1a12;--bg-top:#234d35;--bg-bot:#030906;--card:#132b1e;--card2:#0b1f14;--accent:#d6ad47;--accent-soft:rgba(var(--accent-rgb),.15);--accent-dark:#9c7c2c;--on-accent:#241a05;--accent-rgb:214,173,71;--accent-wash:rgba(var(--accent-rgb),.30);--danger:#ff6a52;--danger-rgb:255,106,82;--danger-dark:#a8452f;--on-danger:#1a0a06;--st-new:#6fb4ff;--st-prog:#b98cff;--st-done:#5fd08a;--st-warn:#e8a33a;--st-warn-soft:rgba(232,163,58,.18);--st-new-soft:rgba(111,180,255,.18);--st-prog-soft:rgba(111,180,255,.18);--st-done-soft:rgba(95,208,138,.18);--input-bg:rgba(255,255,255,.06);--input-line:rgba(255,255,255,.14)}
+:root{--ink:#ededed;--muted:#a9a9a9;--gold:#9a9a9a;--line:rgba(var(--accent-rgb),.28);--bg:#141414;--bg-top:#1f1f1f;--bg-bot:#0b0b0b;--card:#1c1c1c;--card2:#161616;--accent:#9a9a9a;--accent-soft:rgba(var(--accent-rgb),.15);--accent-dark:#6f6f6f;--on-accent:#141414;--accent-rgb:154,154,154;--accent-wash:rgba(var(--accent-rgb),.30);--danger:#ff6a52;--danger-rgb:255,106,82;--danger-dark:#a8452f;--on-danger:#1a0a06;--st-new:#6fb4ff;--st-prog:#b98cff;--st-done:#5fd08a;--st-warn:#e8a33a;--st-warn-soft:rgba(232,163,58,.18);--st-new-soft:rgba(111,180,255,.18);--st-prog-soft:rgba(111,180,255,.18);--st-done-soft:rgba(95,208,138,.18);--input-bg:rgba(255,255,255,.06);--input-line:rgba(255,255,255,.14)}
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{font-family:'Cairo','Segoe UI',Tahoma,Arial,sans-serif;background:radial-gradient(circle at top,var(--bg-top) 0,var(--bg) 55%,var(--bg-bot) 100%);background-attachment:fixed;color:var(--ink);min-height:100dvh;padding:16px 14px 40px}
 .wrap{max-width:720px;margin:0 auto}
@@ -60,6 +60,19 @@ input{width:100%;font-family:inherit;font-size:16px;color:var(--ink);background:
 .dangerbox{border:1px solid rgba(var(--danger-rgb),.45);background:rgba(var(--danger-rgb),.07);border-radius:14px;padding:12px;margin-top:10px}
 html{background:var(--bg-bot)}body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(40px + env(safe-area-inset-bottom))}body.platmenu .card{display:none}body.platmenu #menuCard{display:block}body.platmenu #lout{display:none}body.platmenu #refb{display:none}
 </style><script src="../theme.js?v=3"></script>
+<script>
+/* paint the cached cafe palette before anything renders; the live config corrects it */
+(function(){
+  var m=location.search.match(/[?&]c=([a-z0-9-]+)/i), s=m?m[1].toLowerCase():'';
+  if(!s){try{s=localStorage.getItem('ov_slug')||'';}catch(e){}}
+  var b=null; try{ b=JSON.parse(localStorage.getItem('ov_brand_'+s)||'null'); }catch(e){}
+  window.OV_CACHED_BRAND = !!(b && (b.a || b.g));
+  if(!window.OV_CACHED_BRAND) return;
+  try{ window.ovTheme(b.g, b.a); }catch(e){}
+  var th=document.querySelector('meta[name="theme-color"]');
+  if(th && b.g) th.setAttribute('content', b.g);
+})();
+</script>
 </head><body><div class="wrap">
 <div id="login" class="login hidden"><div class="ring" id="ringL"></div><h1 style="font-size:20px;margin-bottom:6px">إدارة <span id="cnameL"></span></h1><p class="note">ادخل كلمة السر</p>
 <input type="password" id="pw" placeholder="كلمة السر" autocomplete="current-password"><div class="err" id="lerr"></div><button class="btn" id="lbtn">دخول</button></div>
@@ -293,6 +306,7 @@ window.OV_API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44
   fetch('https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44uepsJlbVN0JCQSgDTYsULvgk_8A-K_szLF_GJKHx2K/exec?api=info&k='+encodeURIComponent(SLUG),{cache:'no-store'}).then(function(r){return r.json()}).then(function(i){
     if(!i||!i.ok){document.title='كافيه غير معروف';var b=document.createElement('div');b.style.cssText='position:fixed;inset:0;z-index:99999;background:#111;color:#fff;font:16px Cairo,Tahoma,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px';b.textContent='الكافيه ده مش موجود أو اللينك غلط.';document.body.appendChild(b);return;}
     var nm=i.name||'';
+    try{ localStorage.setItem('ov_brand_'+SLUG, JSON.stringify({n:nm,a:i.accent||'',g:i.bg||''})); }catch(e){}
     var _cl=document.getElementById('cnameL'),_ch=document.getElementById('cnameH'),_lt=((nm||'').trim().charAt(0)||'');
     if(_cl)_cl.textContent=nm; if(_ch){_ch.textContent=nm; if(nm)document.title='إدارة '+nm;}
     var _rl=document.getElementById('ringL'),_rh=document.getElementById('ringH');
