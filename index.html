@@ -386,7 +386,7 @@ let lang='ar', table=0, curCat=0, cart={}, pending=null;
 const EXEC_URL='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44uepsJlbVN0JCQSgDTYsULvgk_8A-K_szLF_GJKHx2K/exec';
 var OV_SLUG_EARLY=(function(){var m=location.search.match(/[?&]c=([a-z0-9-]+)/i);var s=m?m[1].toLowerCase():'';if(!s){try{s=localStorage.getItem('ov_slug')||'';}catch(e){}}if(s)window.OV_SLUG=s;return s;})();
 let CAFE_DEMO=false;
-fetch(EXEC_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:'api=info&k='+encodeURIComponent(window.OV_SLUG||'')}).then(function(r){return r.json()}).then(function(i){ if(i&&i.ok){ CAFE_DEMO=!!i.demo; if(i.demo){ var b=document.createElement('div'); b.textContent='نسخة تجريبية - Demo'; b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;background:#b3261e;color:#fff;text-align:center;font:700 13px Cairo,Tahoma,sans-serif;padding:4px'; document.body.appendChild(b);} } }).catch(function(){});
+fetch(EXEC_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:'api=info&k='+encodeURIComponent(window.OV_SLUG||'')}).then(function(r){return r.json()}).then(function(i){ if(i&&i.ok){ CAFE_DEMO=!!i.demo; if(i.maxTables) window.OV_TABLES=+i.maxTables||0; if(i.demo){ var b=document.createElement('div'); b.textContent='نسخة تجريبية - Demo'; b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;background:#b3261e;color:#fff;text-align:center;font:700 13px Cairo,Tahoma,sans-serif;padding:4px'; document.body.appendChild(b);} } }).catch(function(){});
 function cafePost(q){ var s=window.OV_SLUG||''; return fetch(EXEC_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:q+'&k='+encodeURIComponent(s),keepalive:true}).then(function(r){return r.json()}); }
 function sendToStaff(payload){
   try{
@@ -398,6 +398,44 @@ function sendToStaff(payload){
   }catch(e){ return Promise.reject(e); }
 }
 
+
+/* حدد رقم الطاولة لو الرابط مش فيه طاولة: الطلب من غير طاولة كان بيترفض
+   على السيرفر والصفحة كانت بتقول "تم الإرسال" برضه */
+function sendMsg(r){
+  var e=r&&r.error;
+  if(e==='table') return 'حدد رقم الطاولة الأول';
+  if(e==='wait') return 'استنى ثواني وجرب تاني';
+  if(e==='busy') return 'الطلبات كتير دلوقتي، جرب بعد لحظة';
+  if(e==='items') return 'الصنف ده مش متاح، حدّث الصفحة وجرب';
+  if(e==='total') return 'الإجمالي مش مقبول، جرب تاني';
+  if(e==='off') return 'الخدمة متوقفة مؤقتًا. كلم الكافيه.';
+  if(e==='nocafe') return 'الرابط مش صح، امسح QR الكافيه من جديد';
+  return 'تعذر إرسال الطلب، نادي الموظف';
+}
+function askTable(after){
+  var max=window.OV_TABLES||0, old=document.getElementById('tblAsk');
+  if(old) old.remove();
+  var w=document.createElement('div'); w.id='tblAsk';
+  w.style.cssText='position:fixed;inset:0;z-index:2147483645;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:22px;font-family:Cairo,Tahoma,Arial,sans-serif';
+  var box=document.createElement('div');
+  box.style.cssText='background:var(--card);color:var(--ink);border-radius:22px;padding:22px;max-width:340px;width:100%;text-align:center;border:1.5px solid var(--line)';
+  box.innerHTML='<div style="font-weight:800;font-size:17px;margin-bottom:6px">رقم الطاولة</div><div style="opacity:.7;font-size:13px;margin-bottom:14px">اكتب رقم الطاولة اللي قاعد عليها</div>';
+  var inp=document.createElement('input'); inp.type='number'; inp.min='1'; inp.max=String(max||99); inp.inputMode='numeric';
+  inp.style.cssText='width:100%;box-sizing:border-box;font:700 22px Cairo,Tahoma,sans-serif;text-align:center;padding:12px;border-radius:14px;border:1.5px solid var(--line);background:var(--card2);color:var(--ink)';
+  var ok=document.createElement('button'); ok.textContent='تأكيد';
+  ok.style.cssText='margin-top:14px;width:100%;border:none;border-radius:999px;padding:13px;font:800 15px Cairo,Tahoma,sans-serif;background:var(--accent);color:var(--on-accent);cursor:pointer';
+  var no=document.createElement('button'); no.textContent='إلغاء';
+  no.style.cssText='margin-top:8px;width:100%;border:none;background:transparent;color:var(--ink);opacity:.6;font:700 13px Cairo,Tahoma,sans-serif;padding:8px;cursor:pointer';
+  ok.onclick=function(){
+    var v=Math.floor(+inp.value||0);
+    if(!v||v<1||(max&&v>max)){ inp.style.borderColor='#e5484d'; return; }
+    table=v; w.remove(); try{ applyLang(); }catch(e){}
+    if(typeof after==='function') after();
+  };
+  no.onclick=function(){ w.remove(); };
+  box.appendChild(inp); box.appendChild(ok); box.appendChild(no); w.appendChild(box); document.body.appendChild(w);
+  setTimeout(function(){ try{ inp.focus(); }catch(e){} }, 150);
+}
 
 /* ---------- من رابط الـQR: ?t=23 ---------- */
 const SERVER_TABLE = 0;
@@ -523,6 +561,7 @@ let ORDERING=false, lastCk='', lastSig='', lastAt=0;
 function placeOrder(){
   const t=T[lang];
   if(total===0){ toast(t.empty); return; }
+  if(!table){ toast('حدد رقم الطاولة الأول'); askTable(function(){ placeOrder(); }); return; }
   if(ORDERING) return;
   const items=[];
   Object.entries(cart).forEach(([k,q])=>{ const [c,i]=k.split('_'); const it=MENU[+c]&&MENU[+c].items[+i]; if(it) items.push({n:it.n,q}); });
@@ -531,10 +570,12 @@ function placeOrder(){
   let ck = (sig===lastSig && (now-lastAt)<120000) ? lastCk : ('c'+now.toString(36)+Math.random().toString(36).slice(2,8));
   lastCk=ck; lastSig=sig; lastAt=now;
   ORDERING=true;
-  sendToStaff({type:'order', table, items, total, ck}).then(function(){ ORDERING=false; }).catch(function(){ ORDERING=false; });
+  sendToStaff({type:'order', table, items, total, ck}).then(function(r){
+    ORDERING=false;
+    if(r&&r.ok){ toast(t.orderOk); cart={}; renderItems(); setTimeout(()=>go('s-home'),900); }
+    else { toast(sendMsg(r)); }
+  }).catch(function(){ ORDERING=false; });
   setTimeout(function(){ ORDERING=false; }, 12000);
-  toast(t.orderOk); cart={}; renderItems();
-  setTimeout(()=>go('s-home'),900);
 }
 
 /* ---------- نداء / فاتورة ---------- */
@@ -559,8 +600,11 @@ function payPick(m){
 function confirmAsk(){
   const t=T[lang];
   closeModal();
-  sendToStaff({type:pending, table});
-  toast(pending==='waiter'?t.waiterOk:t.billOk);
+  if(!table){ toast('حدد رقم الطاولة الأول'); askTable(function(){ confirmAsk(); }); return; }
+  sendToStaff({type:pending, table}).then(function(r){
+    if(r&&r.ok) toast(pending==='waiter'?t.waiterOk:t.billOk);
+    else toast(sendMsg(r));
+  }).catch(function(){ toast('تعذر الاتصال، جرب تاني'); });
 }
 function toast(msg){
   const el=document.getElementById('toast');
