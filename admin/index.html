@@ -1,0 +1,194 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OV</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="OV">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#07160f">
+<link rel="apple-touch-icon" href="https://lh3.googleusercontent.com/d/122NGWywSH0FeaOUB1jJk1t4rxB6peuEc=s180">
+<link rel="icon" href="https://lh3.googleusercontent.com/d/122NGWywSH0FeaOUB1jJk1t4rxB6peuEc=s180">
+<meta name="robots" content="noindex,nofollow">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#f7f0dd;--muted:#c6bea9;--gold:#d6ad47;--line:rgba(214,173,71,.28)}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:'Cairo','Segoe UI',Tahoma,Arial,sans-serif;background:radial-gradient(circle at top,#234d35 0,#07160f 55%,#030906 100%);background-attachment:fixed;color:var(--ink);min-height:100dvh;padding:16px 14px 40px}
+.wrap{max-width:720px;margin:0 auto}
+.hidden{display:none!important}
+.head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.ring{width:44px;height:44px;border-radius:50%;border:2px solid var(--gold);display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--gold);background:radial-gradient(circle at 35% 30%,#1d4530,#0b1f14)}
+.head h1{font-size:19px;font-weight:800;flex:1}
+.head small{display:block;color:var(--muted);font-weight:400;font-size:12px}
+button{font-family:inherit;cursor:pointer}
+.ref{background:rgba(214,173,71,.15);color:var(--gold);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-weight:800;font-size:13px}
+.card{background:linear-gradient(160deg,#17382a,#0f2419);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 8px 28px rgba(0,0,0,.35)}
+.card h2{font-size:16px;font-weight:800;color:var(--gold);margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.cnt{background:rgba(214,173,71,.18);border-radius:999px;padding:1px 10px;font-size:13px;color:var(--ink)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.st{border-radius:14px;padding:14px 8px;text-align:center;background:rgba(0,0,0,.22);border:1px solid var(--line)}
+.st b{display:block;font-size:34px;font-weight:800;line-height:1.2}
+.st span{font-size:13px;color:var(--muted)}
+.st.a b{color:#6fb4ff}.st.f b{color:#5fd08a}.st.g b{color:var(--gold)}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:10px}
+.row3 .st b{font-size:24px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{color:var(--muted);font-weight:700;text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);font-size:12px}
+td{padding:9px 8px;border-bottom:1px solid rgba(214,173,71,.12);vertical-align:top}
+tr:last-child td{border-bottom:0}
+.q{color:var(--gold);font-weight:800;white-space:nowrap}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800}
+.p1{background:rgba(111,180,255,.18);color:#6fb4ff}.p2{background:rgba(95,208,138,.18);color:#5fd08a}.p3{background:rgba(224,160,60,.2);color:#e0a03c}
+.empty{color:var(--muted);text-align:center;padding:14px;font-size:14px}
+.note{color:var(--muted);font-size:12.5px;line-height:1.7;margin-bottom:10px}
+.it{font-size:13px;color:var(--muted)}
+input{width:100%;font-family:inherit;font-size:16px;color:var(--ink);background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;direction:ltr;text-align:center}
+.btn{width:100%;background:linear-gradient(135deg,#d6ad47,#9c7c2c);color:#241a05;border:0;border-radius:12px;padding:12px;font-weight:800;font-size:15px}
+.err{color:#ff8a7a;font-size:13px;min-height:20px;margin-bottom:6px;text-align:center}
+.ok{color:#5fd08a}
+.login{max-width:360px;margin:12vh auto 0;text-align:center}
+.login .ring{margin:0 auto 14px;width:72px;height:72px;font-size:24px}
+.dev{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid rgba(214,173,71,.12);flex-wrap:wrap}
+.dev:last-child{border-bottom:0}
+.dev .nm{flex:1;min-width:150px}.dev .nm b{font-size:15px}
+.dev .acts{display:flex;gap:6px}
+.sm{background:rgba(214,173,71,.15);color:var(--gold);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:800;font-size:12.5px}
+.sm.del{color:#ff8a7a;border-color:rgba(255,138,122,.4);background:rgba(255,138,122,.1)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#5fd08a;margin-left:6px}
+.dot.off{background:#7a8a80}
+.btn.danger{background:linear-gradient(135deg,#b3452f,#7c2a1c);color:#ffe9e4}
+.dangerbox{border:1px solid rgba(255,138,122,.45);background:rgba(255,138,122,.07);border-radius:14px;padding:12px;margin-top:10px}
+html{background:#030906}body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(40px + env(safe-area-inset-bottom))}</style></head><body><div class="wrap">
+<div id="login" class="login hidden"><div class="ring">OV</div><h1 style="font-size:20px;margin-bottom:6px">إدارة OV</h1><p class="note">ادخل كلمة السر</p>
+<input type="password" id="pw" placeholder="كلمة السر" autocomplete="current-password"><div class="err" id="lerr"></div><button class="btn" id="lbtn">دخول</button></div>
+<div id="app" class="hidden">
+<div class="head"><div class="ring">OV</div><h1>إدارة OV<small id="day"></small></h1><button class="ref" id="refb">⟳ تحديث</button></div>
+<div class="card"><h2>إحصائيات اليوم</h2>
+<div class="stats"><div class="st a"><b id="act">0</b><span>الطاولات النشطة</span></div><div class="st f"><b id="fin">0</b><span>الطاولات المنتهية</span></div></div>
+<div class="row3"><div class="st g"><b id="ordc">0</b><span>طلبات</span></div><div class="st g"><b id="rev">0</b><span>المبيعات ر.س</span></div><div class="st g"><b id="calls">0</b><span>نداء / فاتورة</span></div></div></div>
+<div class="card"><h2>أجهزة النادل المتصلة <span class="cnt" id="devc">0</span></h2><p class="note">أي جهاز يفتح شاشة الطاقم بيظهر هنا تلقائي. الإيقاف بيقفل الشاشة على الجهاز مع رسالة، والحذف بيشيله من القائمة ويقفله.</p><div id="devs"></div></div>
+<div class="card"><h2>الأصناف المباعة اليوم <span class="cnt" id="soldc"></span></h2><div id="sold"></div></div>
+<div class="card"><h2>طلبات اليوم <span class="cnt" id="ordn"></span></h2><div id="ords"></div></div>
+<div class="card"><h2>الطاولات <span class="cnt" id="tabn"></span></h2><div id="tabs"></div></div>
+<div class="card"><h2>تغيير كلمة السر</h2>
+<input type="password" id="op" placeholder="كلمة السر الحالية" autocomplete="current-password">
+<input type="password" id="np" placeholder="كلمة السر الجديدة (6 حروف على الأقل)" autocomplete="new-password">
+<input type="password" id="np2" placeholder="أعد كتابة الجديدة" autocomplete="new-password">
+<div class="err" id="perr"></div><button class="btn" id="pbtn">حفظ كلمة السر</button></div>
+<div class="card"><h2>تغيير رمز الموظفين (PIN)</h2>
+<p class="note">6 الى 10 ارقام. بعد التغيير كل التابلتات هتطلب الرمز الجديد.</p>
+<input type="password" id="sp" inputmode="numeric" placeholder="الرمز الجديد (ارقام فقط)" autocomplete="off">
+<input type="password" id="sp2" inputmode="numeric" placeholder="أعد كتابة الرمز" autocomplete="off">
+<div class="err" id="sperr"></div><button class="btn" id="spbtn">حفظ الرمز</button></div>
+<div class="card"><h2>الإغلاق التلقائي للطاولات</h2>
+<p class="note">لو شغّلته، كل الطاولات المفتوحة تتقفل لوحدها كل يوم بعد الوقت اللي تختاره (آخر الشيفت).</p>
+<label style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><input type="checkbox" id="acOn" style="width:20px;height:20px"> <span>شغّل الإغلاق التلقائي</span></label>
+<div style="display:flex;align-items:center;gap:8px"><select id="acH" style="flex:1;padding:12px;border-radius:12px;background:rgba(255,255,255,.06);color:#fff;border:1px solid rgba(255,255,255,.12);font-size:15px"></select><b>:</b><select id="acM" style="flex:1;padding:12px;border-radius:12px;background:rgba(255,255,255,.06);color:#fff;border:1px solid rgba(255,255,255,.12);font-size:15px"></select></div>
+<div class="err" id="acerr"></div><button class="btn" id="acbtn">حفظ وقت الإغلاق</button>
+<p class="note" id="aclast"></p></div>
+<div class="card"><h2>إشعارات الموبايل</h2>
+<p class="note">موضوع الإشعارات سري: صفحة العميل مش بتشوفه. التابلت هو اللي بيبعت الاشعار من نت الكافيه، فلازم شاشة الطاقم تكون مفتوحة. حطه في تطبيق ntfy على موبايلك انت بس.</p>
+<div class="it" id="tp" style="word-break:break-all;font-family:monospace;margin-bottom:10px"></div>
+<div class="err" id="tperr"></div><button class="btn" id="tpbtn">اختبار الإشعارات</button>
+<button class="ref" id="tprot" style="width:100%;margin-top:8px">تغيير الموضوع (لو الموضوع اتسرّب)</button></div>
+<div class="card"><h2>مسح بيانات الشيفت</h2>
+<p class="note">المسح بيأثر على بيانات النهاردة بس (الشيفت الحالي): بيحذف كل طلبات النهاردة ونداءات النادل وطلبات الفاتورة من شيت الطلبات، وبتصفر إحصائيات اليوم كلها. <b style="color:#ff8a7a">المنيو والأصناف والأسعار مش بتتمس خالص</b>، والأجهزة المتصلة بتفضل زي ما هي، وطلبات الأيام اللي فاتت بتفضل محفوظة.</p>
+<button class="btn danger" id="cbtn">مسح بيانات النهاردة</button>
+<div id="cstep" class="dangerbox hidden">
+<p class="note" style="color:#ff8a7a;margin-bottom:8px">متأكد؟ الخطوة دي مش بتتراجع. اكتب كلمة <b>مسح</b> في الخانة تحت عشان تأكد.</p>
+<input type="text" id="cin" placeholder="اكتب: مسح" autocomplete="off">
+<div class="err" id="cerr"></div>
+<button class="btn danger" id="cbtn2">تأكيد المسح النهائي</button>
+<button class="ref" id="ccancel" style="width:100%;margin-top:8px">إلغاء</button>
+</div></div>
+<button class="ref" id="lout" style="width:100%;margin-top:4px">تسجيل خروج</button>
+</div></div><script>
+var TOK=null;try{TOK=localStorage.getItem('ov_adm')}catch(e){}
+function $(i){return document.getElementById(i)}
+function E(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+var EXEC='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44uepsJlbVN0JCQSgDTYsULvgk_8A-K_szLF_GJKHx2K/exec';
+var MAP={adminData:['tok'],adminLogin:['pw'],adminLogout:['tok'],adminDevAction:['tok','id','act'],adminChangePw:['tok','old','nw'],adminChangePin:['tok','pin'],adminClearShift:['tok'],adminSetAutoClose:['tok','on','hour','min'],adminRotateTopic:['tok'],adminTestNotify:['tok']};
+function run(fn,args,ok){var q='api='+fn,k=MAP[fn];for(var i=0;i<k.length;i++)q+='&'+k[i]+'='+encodeURIComponent(args[i]);
+ fetch(EXEC,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:q+'&k='+encodeURIComponent(window.OV_SLUG||'')}).then(function(r){return r.json()}).then(ok).catch(function(){var e=document.getElementById('lerr');if(e&&!document.getElementById('login').classList.contains('hidden')){e.textContent='مشكلة في الاتصال، جرب تاني';var b=document.getElementById('lbtn');if(b)b.disabled=false}})}
+function showLogin(){TOK=null;try{localStorage.removeItem('ov_adm')}catch(e){}$('app').classList.add('hidden');$('login').classList.remove('hidden');$('pw').value=''}
+function ago(ms,now){var s=Math.max(0,Math.round((now-ms)/1000));if(s<90)return 'متصل الآن';var m=Math.round(s/60);if(m<60)return 'آخر ظهور منذ '+m+' د';var h=Math.round(m/60);if(h<24)return 'آخر ظهور منذ '+h+' س';return 'آخر ظهور منذ '+Math.round(h/24)+' يوم'}
+function load(){run('adminData',[TOK],function(D){
+ if(!D||D.error){showLogin();return}
+ $('login').classList.add('hidden');$('app').classList.remove('hidden');
+ $('day').textContent=D.day+' — '+D.now;$('act').textContent=D.active;$('fin').textContent=D.finished;
+ if(D.autoClose){$('acOn').checked=!!D.autoClose.on;$('acH').value=String(D.autoClose.hour);$('acM').value=String(D.autoClose.min);$('aclast').textContent=D.autoClose.last?('آخر إغلاق تلقائي: '+D.autoClose.last):'لسه محصلش إغلاق تلقائي';}
+ if(D.topic)$('tp').textContent=D.topic;
+ $('ordc').textContent=D.orders.length;$('rev').textContent=D.revenue;$('calls').textContent=D.calls+' / '+D.bills;
+ $('soldc').textContent=D.sold.length;$('ordn').textContent=D.orders.length;$('devc').textContent=D.devices.length;
+ $('devs').innerHTML=D.devices.length?D.devices.map(function(d){var on=(D.nowMs-d.last)<90000&&d.status==='active';
+  return '<div class="dev"><div class="nm"><b><span class="dot'+(on?'':' off')+'"></span>'+E(d.label)+'</b><div class="it">أضيف '+E(d.first)+' — '+ago(d.last,D.nowMs)+'</div></div><span class="pill '+(d.status==='active'?'p2':'p3')+'">'+(d.status==='active'?'نشط':'موقوف')+'</span><div class="acts"><button class="sm" data-a="'+(d.status==='active'?'pause':'activate')+'" data-i="'+E(d.id)+'">'+(d.status==='active'?'إيقاف':'تفعيل')+'</button><button class="sm del" data-a="delete" data-i="'+E(d.id)+'">حذف</button></div></div>'}).join(''):'<div class="empty">مفيش أجهزة اتسجلت لسه. أول ما شاشة الطاقم تتفتح هتظهر هنا.</div>';
+ $('sold').innerHTML=D.sold.length?'<table><tr><th>الصنف</th><th>الكمية</th></tr>'+D.sold.map(function(x){return'<tr><td>'+E(x.n)+'</td><td class="q">× '+x.q+'</td></tr>'}).join('')+'</table>':'<div class="empty">مفيش مبيعات لسه النهاردة</div>';
+ $('ords').innerHTML=D.orders.length?'<table><tr><th>الوقت</th><th>طاولة</th><th>الطلب</th><th>الحالة</th></tr>'+D.orders.map(function(x,i){return'<tr><td>'+D.times[i]+'</td><td class="q">'+x.table+'</td><td>'+x.items.map(function(t){return E(t.q+'× '+t.n)}).join('<br>')+'<div class="it">'+x.total+' ر.س</div></td><td><span class="pill '+(x.done?'p2':'p1')+'">'+(x.done?'تم':'جديد')+'</span></td></tr>'}).join('')+'</table>':'<div class="empty">مفيش طلبات النهاردة</div>';
+ var G={},O=[];D.orders.forEach(function(x){var k=String(x.table);if(!G[k]){G[k]={t:k,n:0,sum:0,it:{},open:0};O.push(G[k])}var g=G[k];g.n++;g.sum+=Number(x.total)||0;if(!x.done)g.open++;x.items.forEach(function(t){g.it[t.n]=(g.it[t.n]||0)+Number(t.q)})});
+ O.sort(function(a,b){return (parseFloat(a.t)||0)-(parseFloat(b.t)||0)});
+ $('tabn').textContent=O.length;
+ $('tabs').innerHTML=O.length?O.map(function(g){return'<div class="dev"><div class="nm"><b>طاولة '+E(g.t)+'</b><div class="it">'+Object.keys(g.it).map(function(n){return E(g.it[n]+'× '+n)}).join('<br>')+'</div><div class="it">'+g.n+' طلب · '+(Math.round(g.sum*100)/100)+' ر.س</div></div><span class="pill '+(g.open?'p1':'p2')+'">'+(g.open?'جديد':'تم')+'</span></div>'}).join(''):'<div class="empty">مفيش طاولات طلبت النهاردة</div>';
+})}
+function doLogin(){var pw=$('pw').value;if(!pw)return;$('lbtn').disabled=true;run('adminLogin',[pw],function(r){$('lbtn').disabled=false;
+ if(r&&r.ok){TOK=r.token;try{localStorage.setItem('ov_adm',TOK)}catch(e){}$('lerr').textContent='';load()}
+ else $('lerr').textContent=(r&&r.error==='locked')?'محاولات كتير غلط. استنى 5 دقايق وجرب تاني.':'كلمة السر غلط'})}
+$('lbtn').onclick=doLogin;$('pw').onkeydown=function(e){if(e.key==='Enter')doLogin()};
+$('refb').onclick=load;
+$('lout').onclick=function(){run('adminLogout',[TOK],function(){showLogin()})};
+$('devs').onclick=function(e){var b=e.target.closest('button');if(!b)return;var a=b.getAttribute('data-a');
+ if(a==='delete'&&b.getAttribute('data-c')!=='1'){b.setAttribute('data-c','1');b.textContent='تأكيد الحذف؟';return}
+ run('adminDevAction',[TOK,b.getAttribute('data-i'),a],function(){load()})};
+$('pbtn').onclick=function(){var o=$('op').value,n=$('np').value,n2=$('np2').value,pe=$('perr');pe.className='err';
+ if(!o||!n){pe.textContent='املا كل الخانات';return}if(n!==n2){pe.textContent='كلمتين السر الجديدتين مش زي بعض';return}
+ run('adminChangePw',[TOK,o,n],function(r){if(r&&r.ok){pe.className='err ok';pe.textContent='تم تغيير كلمة السر';$('op').value=$('np').value=$('np2').value=''}
+  else if(r&&r.error==='old')pe.textContent='كلمة السر الحالية غلط';else if(r&&r.error==='short')pe.textContent='كلمة السر لازم 8 حروف على الأقل';else{pe.textContent='الجلسة انتهت، سجل دخول تاني';showLogin()}})};
+$('spbtn').onclick=function(){var a=$('sp').value,b=$('sp2').value,e=$('sperr');e.className='err';
+ if(!/^\d{6,10}$/.test(a)){e.textContent='الرمز لازم 6 الى 10 ارقام';return}if(a!==b){e.textContent='الرمزين مش زي بعض';return}
+ run('adminChangePin',[TOK,a],function(r){if(r&&r.ok){e.className='err ok';e.textContent='تم تغيير الرمز';$('sp').value=$('sp2').value=''}else if(r&&r.error==='short')e.textContent='الرمز لازم 6 الى 10 ارقام';else{e.textContent='الجلسة انتهت، سجل دخول تاني';showLogin()}})};
+function fillSel(id,n,step){var s=$(id);if(s.options.length)return;for(var i=0;i<n;i+=step){var o=document.createElement('option');o.value=i;o.textContent=('0'+i).slice(-2);s.appendChild(o)}}
+fillSel('acH',24,1);fillSel('acM',60,5);
+$('acbtn').onclick=function(){var e=$('acerr');e.className='err';
+ run('adminSetAutoClose',[TOK,$('acOn').checked?'1':'0',$('acH').value,$('acM').value],function(r){
+  if(r&&r.ok){e.className='err ok';e.textContent='تم حفظ وقت الإغلاق';load()}else{e.textContent='الجلسة انتهت، سجل دخول تاني';showLogin()}})};
+$('tpbtn').onclick=function(){var e=$('tperr');e.className='err';e.textContent='بيبعت...';var tp=$('tp').textContent;
+ if(!tp){e.textContent='مفيش موضوع اشعارات';return}
+ fetch('https://ntfy.sh/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({topic:tp,title:'اختبار الاشعارات',message:'لو وصلتك الرسالة دي يبقى الاشعارات شغالة',priority:4,tags:['white_check_mark']})})
+  .then(function(r){ if(r&&r.ok){e.className='err ok';e.textContent='تم الإرسال — شوف موبايلك'} else {e.className='err';e.textContent='خدمة الاشعارات رفضت الارسال ('+(r&&r.status)+'). جرّب تاني بعد شوية.'} })
+  .catch(function(){e.className='err';e.textContent='الجهاز مش قادر يوصل لخدمة الاشعارات. الطلبات هتظهر على التابلت بصوت عادي.'})};
+$('tprot').onclick=function(){var e=$('tperr');e.className='err';
+ run('adminRotateTopic',[TOK],function(r){if(r&&r.ok){$('tp').textContent=r.topic;e.className='err ok';e.textContent='اتغير — حدّث الموضوع في تطبيق ntfy على موبايلك'}else{e.textContent='الجلسة انتهت، سجل دخول تاني';showLogin()}})};
+$('cbtn').onclick=function(){$('cstep').classList.remove('hidden');$('cin').value='';$('cerr').textContent='';$('cerr').className='err';$('cin').focus()};
+$('ccancel').onclick=function(){$('cstep').classList.add('hidden')};
+$('cbtn2').onclick=function(){var ce=$('cerr');ce.className='err';
+ if($('cin').value.replace(/\s/g,'')!=='مسح'){ce.textContent='اكتب كلمة مسح صح عشان تأكد';return}
+ $('cbtn2').disabled=true;
+ run('adminClearShift',[TOK],function(r){$('cbtn2').disabled=false;
+  if(r&&r.ok){$('cstep').classList.add('hidden');load()}
+  else{ce.textContent='الجلسة انتهت، سجل دخول تاني';showLogin()}})};
+if(TOK)load();else $('login').classList.remove('hidden');
+setInterval(function(){if(TOK&&!$('app').classList.contains('hidden'))load()},30000);
+</script>
+<script>
+window.OV_API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44uepsJlbVN0JCQSgDTYsULvgk_8A-K_szLF_GJKHx2K/exec';
+(function(){
+  var SLUG=(function(){var m=location.search.match(/[?&]c=([a-z0-9-]+)/i);var s=m?m[1].toLowerCase():'';try{if(s)localStorage.setItem('ov_slug',s);else s=localStorage.getItem('ov_slug')||'';}catch(e){}return s;})();
+  window.OV_SLUG=SLUG;
+  if(!SLUG){document.documentElement.innerHTML='<body style="font:16px Cairo,Tahoma,sans-serif;padding:40px;text-align:center;color:#333"><h2>الرابط ناقص</h2><p>افتح لينك الكافيه كامل، فيه <b>?c=</b> في الآخر.</p></body>';return;}
+  fetch('https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44uepsJlbVN0JCQSgDTYsULvgk_8A-K_szLF_GJKHx2K/exec?api=info&k='+encodeURIComponent(SLUG),{cache:'no-store'}).then(function(r){return r.json()}).then(function(i){
+    if(!i||!i.ok){document.title='كافيه غير معروف';var b=document.createElement('div');b.style.cssText='position:fixed;inset:0;z-index:99999;background:#111;color:#fff;font:16px Cairo,Tahoma,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px';b.textContent='الكافيه ده مش موجود أو اللينك غلط.';document.body.appendChild(b);return;}
+    var nm=i.name||'';
+    if(nm)document.title=nm;
+    ['apple-mobile-web-app-title','application-name'].forEach(function(k){var m=document.querySelector('meta[name="'+k+'"]');if(m&&nm)m.setAttribute('content',nm);});
+    var th=document.querySelector('meta[name="theme-color"]');if(th&&i.bg)th.setAttribute('content',i.bg);
+    var rs=document.documentElement.style;
+    if(i.accent){rs.setProperty('--accent',i.accent);rs.setProperty('--gold',i.accent);}
+    if(i.bg){rs.setProperty('--bg',i.bg);}
+    var ic=document.querySelector('link[rel="apple-touch-icon"]');
+    if(ic){var probe=new Image();probe.onload=function(){ic.setAttribute('href','../icons/'+SLUG+'.png');};probe.src='../icons/'+SLUG+'.png';}
+    if(nm){var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null),n,list=[];while((n=w.nextNode())){if(n.nodeValue&&n.nodeValue.indexOf('OV cafe')>=0)list.push(n);}for(var k=0;k<list.length;k++)list[k].nodeValue=list[k].nodeValue.split('OV cafe').join(nm);}
+    window.OV_CURRENCY=i.currency||'';window.OV_OFF=!!i.off;
+    if(i.off){var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:99998;background:rgba(8,10,9,.96);color:#fff;font:16px Cairo,Tahoma,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px';o.textContent='الخدمة متوقفة مؤقتًا. كلم الكافيه.';document.body.appendChild(o);}
+  }).catch(function(){});
+})();
+</script>
+</body></html>

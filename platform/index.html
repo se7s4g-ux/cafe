@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة الكافيهات</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a1a12;--card:#132b1e;--ink:#f7f0dd;--muted:#c6bea9;--accent:#d6ad47;--line:rgba(214,173,71,.28)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Cairo',Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink);padding:20px;min-height:100dvh}
+h1{font-size:20px;margin-bottom:14px}
+.box{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:18px;margin-bottom:16px;max-width:760px}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input,select{width:100%;padding:11px;border-radius:12px;border:1.5px solid var(--line);background:#0b1f14;color:var(--ink);font:inherit}
+input[type=color]{padding:2px;height:44px}
+button{border:none;border-radius:12px;padding:12px 18px;font:800 15px 'Cairo';background:var(--accent);color:#241a05;cursor:pointer;margin-top:12px}
+button.ghost{background:transparent;color:var(--accent);border:1.5px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:9px 6px;border-bottom:1px solid rgba(255,255,255,.08);text-align:right;vertical-align:middle}
+th{color:var(--muted);font-size:12px;font-weight:700}
+code{background:#0b1f14;padding:3px 7px;border-radius:7px;font-size:12px;direction:ltr;display:inline-block;word-break:break-all}
+.err{color:#ff9c8f;font-size:13px;margin-top:8px}
+.hide{display:none}
+.ok{color:#8ee6a8}
+.pill{font-size:11px;padding:2px 9px;border-radius:999px;background:rgba(214,173,71,.16);color:var(--accent)}
+.pill.off{background:rgba(255,120,100,.15);color:#ff9c8f}
+</style>
+</head>
+<body>
+<h1>لوحة الكافيهات</h1>
+
+<div class="box" id="login">
+  <label>كلمة سر المنصة</label>
+  <input id="pw" type="password" autocomplete="current-password">
+  <button id="lbtn">دخول</button>
+  <div class="err" id="lerr"></div>
+</div>
+
+<div id="app" class="hide">
+  <div class="box">
+    <h1 style="font-size:16px">الكافيهات</h1>
+    <table><thead><tr><th>الكافيه</th><th>اللينك</th><th>الحالة</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+  </div>
+
+  <div class="box">
+    <h1 style="font-size:16px">كافيه جديد</h1>
+    <label>اسم الكافيه (زي ما هيظهر للزبون)</label><input id="nm" placeholder="قهوة النخيل">
+    <label>كود اللينك (حروف انجليزي صغيرة وأرقام، من غير مسافات)</label><input id="sl" placeholder="nakheel" dir="ltr">
+    <label>لون الكافيه</label><input id="ac" type="color" value="#d6ad47">
+    <label>لون الخلفية</label><input id="bg" type="color" value="#0a1a12">
+    <label>العملة</label><input id="cu" value="ر.س">
+    <label>عدد الطاولات</label><input id="tb" type="number" value="20" min="1" max="200">
+    <button id="addbtn">إضافة وتجهيز</button>
+    <div id="addout" style="margin-top:12px"></div>
+  </div>
+</div>
+
+<script>
+var API = 'https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44uepsJlbVN0JCQSgDTYsULvgk_8A-K_szLF_GJKHx2K/exec';
+var TOK = '';
+try { TOK = localStorage.getItem('ov_plat') || ''; } catch (e) {}
+function $(i){ return document.getElementById(i); }
+function post(q){
+  return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:q}).then(function(r){ return r.json(); });
+}
+function base(){
+  var p = location.pathname.replace(/platform\/.*$/, '');
+  return location.origin + p;
+}
+function link(slug){ return base() + '?c=' + slug; }
+
+function showLogin(){ $('app').classList.add('hide'); $('login').classList.remove('hide'); }
+function showApp(){ $('login').classList.add('hide'); $('app').classList.remove('hide'); load(); }
+
+$('lbtn').onclick = function(){
+  var pw = $('pw').value; if(!pw) return;
+  post('api=platformLogin&pw=' + encodeURIComponent(pw)).then(function(r){
+    if(r && r.ok){ TOK = r.token; try{ localStorage.setItem('ov_plat', TOK); }catch(e){} $('lerr').textContent=''; showApp(); }
+    else if(r && r.error === 'locked'){ $('lerr').textContent = 'محاولات كتير غلط. استنى ٥ دقايق.'; }
+    else { $('lerr').textContent = 'كلمة السر غلط.'; }
+  }).catch(function(){ $('lerr').textContent = 'مشكلة في الاتصال.'; });
+};
+
+function load(){
+  post('api=platformList&tok=' + encodeURIComponent(TOK)).then(function(r){
+    if(!r || !r.ok){ showLogin(); return; }
+    var tb = $('rows'); tb.innerHTML = '';
+    r.cafes.forEach(function(c){
+      var tr = document.createElement('tr');
+      var on = c.status === 'active';
+      tr.innerHTML = '<td>' + c.name + '<br><span class="pill' + (on?'':' off') + '">' + (on?'شغال':'موقوف') + '</span></td>' +
+        '<td><code>' + c.slug + '</code></td>' +
+        '<td>' + c.tables + ' طاولة<br>' + c.currency + '</td>' +
+        '<td><button class="ghost" data-slug="' + c.slug + '" data-st="' + (on?'off':'active') + '">' + (on?'إيقاف':'تشغيل') + '</button>' +
+        '<button class="ghost" data-copy="' + link(c.slug) + '">نسخ اللينك</button></td>';
+      tb.appendChild(tr);
+    });
+    Array.prototype.forEach.call(tb.querySelectorAll('[data-slug]'), function(b){
+      b.onclick = function(){
+        post('api=platformSet&tok=' + encodeURIComponent(TOK) + '&slug=' + b.getAttribute('data-slug') + '&status=' + b.getAttribute('data-st'))
+          .then(function(){ load(); });
+      };
+    });
+    Array.prototype.forEach.call(tb.querySelectorAll('[data-copy]'), function(b){
+      b.onclick = function(){
+        var v = b.getAttribute('data-copy');
+        if(navigator.clipboard) navigator.clipboard.writeText(v);
+        b.textContent = 'اتنسخ';
+      };
+    });
+  }).catch(function(){});
+}
+
+$('addbtn').onclick = function(){
+  var nm = $('nm').value.trim(), sl = $('sl').value.trim().toLowerCase();
+  if(!nm || !sl){ $('addout').innerHTML = '<div class="err">اكتب الاسم والكود.</div>'; return; }
+  var q = 'api=platformAdd&tok=' + encodeURIComponent(TOK) +
+    '&name=' + encodeURIComponent(nm) + '&slug=' + encodeURIComponent(sl) +
+    '&accent=' + encodeURIComponent($('ac').value) + '&bg=' + encodeURIComponent($('bg').value) +
+    '&currency=' + encodeURIComponent($('cu').value) + '&tables=' + encodeURIComponent($('tb').value);
+  $('addout').innerHTML = 'بيتجهز...';
+  post(q).then(function(r){
+    if(r && r.ok){
+      $('addout').innerHTML =
+        '<div class="ok">اتجهز ✔</div>' +
+        '<div style="margin-top:8px">لينك الزبون:<br><code>' + link(r.slug) + '</code></div>' +
+        '<div style="margin-top:8px">رمز الموظفين: <code>' + r.pin + '</code></div>' +
+        '<div style="margin-top:4px">باسورد المدير: <code>' + r.password + '</code></div>' +
+        '<div style="margin-top:8px;color:#c6bea9;font-size:13px">دول موجودين كمان في تبويب Creds في شيت الإعدادات، وتبويب Setup في شيت طلبات الكافيه.</div>';
+      $('nm').value = ''; $('sl').value = '';
+      load();
+    } else {
+      var m = {exists:'الكود ده مستخدم قبل كده.', badslug:'الكود لازم حروف انجليزي صغيرة/أرقام، ٢ حرف على الأقل.', badname:'اكتب اسم الكافيه.', auth:'الجلسة خلصت، سجل دخول تاني.'};
+      $('addout').innerHTML = '<div class="err">' + (m[r && r.error] || 'حصلت مشكلة.') + '</div>';
+    }
+  }).catch(function(){ $('addout').innerHTML = '<div class="err">مشكلة في الاتصال.</div>'; });
+};
+
+if(TOK) showApp(); else showLogin();
+</script>
+</body>
+</html>
