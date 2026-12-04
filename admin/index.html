@@ -58,7 +58,8 @@ input{width:100%;font-family:inherit;font-size:16px;color:var(--ink);background:
 .dot.off{background:#7a8a80}
 .btn.danger{background:linear-gradient(135deg,#b3452f,#7c2a1c);color:#ffe9e4}
 .dangerbox{border:1px solid rgba(255,138,122,.45);background:rgba(255,138,122,.07);border-radius:14px;padding:12px;margin-top:10px}
-html{background:#030906}body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(40px + env(safe-area-inset-bottom))}</style></head><body><div class="wrap">
+html{background:#030906}body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(40px + env(safe-area-inset-bottom))}body.platmenu .card{display:none}body.platmenu #menuCard{display:block}body.platmenu #lout{display:none}body.platmenu #refb{display:none}
+</style></head><body><div class="wrap">
 <div id="login" class="login hidden"><div class="ring" id="ringL"></div><h1 style="font-size:20px;margin-bottom:6px">إدارة <span id="cnameL"></span></h1><p class="note">ادخل كلمة السر</p>
 <input type="password" id="pw" placeholder="كلمة السر" autocomplete="current-password"><div class="err" id="lerr"></div><button class="btn" id="lbtn">دخول</button></div>
 <div id="app" class="hidden">
@@ -70,7 +71,7 @@ html{background:#030906}body{padding-top:calc(16px + env(safe-area-inset-top));p
 <div class="card"><h2>الأصناف المباعة اليوم <span class="cnt" id="soldc"></span></h2><div id="sold"></div></div>
 <div class="card"><h2>طلبات اليوم <span class="cnt" id="ordn"></span></h2><div id="ords"></div></div>
 <div class="card"><h2>الطاولات <span class="cnt" id="tabn"></span></h2><div id="tabs"></div></div>
-<div class="card"><h2>المنيو <span class="cnt" id="mcnt"></span></h2>
+<div class="card" id="menuCard"><h2>المنيو <span class="cnt" id="mcnt"></span></h2>
 <p class="note">دي الأصناف اللي العميل بيشوفها. الإضافة والتعديل والسعر والإخفاء والحذف من هنا، والتغيير بيتحفظ في شيت الكافيه على طول.</p>
 <div id="mlist"></div>
 <div style="margin-top:14px;border-top:1px solid rgba(255,255,255,.12);padding-top:12px">
@@ -115,11 +116,13 @@ html{background:#030906}body{padding-top:calc(16px + env(safe-area-inset-top));p
 <button class="ref" id="lout" style="width:100%;margin-top:4px">تسجيل خروج</button>
 </div></div><script>
 var TOK=null;try{TOK=localStorage.getItem('ov_adm')}catch(e){}
+var PTOK=(function(){var m=location.search.match(/[?&]ptok=([^&]+)/);return m?decodeURIComponent(m[1]):'';})();
 function $(i){return document.getElementById(i)}
 function E(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 var EXEC='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44uepsJlbVN0JCQSgDTYsULvgk_8A-K_szLF_GJKHx2K/exec';
 var MAP={adminData:['tok'],adminLogin:['pw'],adminLogout:['tok'],adminDevAction:['tok','id','act'],adminChangePw:['tok','old','nw'],adminChangePin:['tok','pin'],adminClearShift:['tok'],adminSetAutoClose:['tok','on','hour','min'],adminRotateTopic:['tok'],adminTestNotify:['tok'],adminMenuGet:['tok'],adminMenuSave:['tok','json']};
-function run(fn,args,ok){var q='api='+fn,k=MAP[fn];for(var i=0;i<k.length;i++)q+='&'+k[i]+'='+encodeURIComponent(args[i]);
+MAP.platformMenuGet=['tok'];MAP.platformMenuSave=['tok','json'];
+function run(fn,args,ok){if(PTOK&&(fn==='adminMenuGet'||fn==='adminMenuSave')){args=[PTOK].concat(args.slice(1));fn=(fn==='adminMenuGet'?'platformMenuGet':'platformMenuSave');}var q='api='+fn,k=MAP[fn];for(var i=0;i<k.length;i++)q+='&'+k[i]+'='+encodeURIComponent(args[i]);
  fetch(EXEC,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:q+'&k='+encodeURIComponent(window.OV_SLUG||'')}).then(function(r){return r.json()}).then(ok).catch(function(){var e=document.getElementById('lerr');if(e&&!document.getElementById('login').classList.contains('hidden')){e.textContent='مشكلة في الاتصال، جرب تاني';var b=document.getElementById('lbtn');if(b)b.disabled=false}})}
 function showLogin(){TOK=null;try{localStorage.removeItem('ov_adm')}catch(e){}$('app').classList.add('hidden');$('login').classList.remove('hidden');$('pw').value=''}
 function ago(ms,now){var s=Math.max(0,Math.round((now-ms)/1000));if(s<90)return 'متصل الآن';var m=Math.round(s/60);if(m<60)return 'آخر ظهور منذ '+m+' د';var h=Math.round(m/60);if(h<24)return 'آخر ظهور منذ '+h+' س';return 'آخر ظهور منذ '+Math.round(h/24)+' يوم'}
@@ -277,7 +280,7 @@ $('cbtn2').onclick=function(){var ce=$('cerr');ce.className='err';
  run('adminClearShift',[TOK],function(r){$('cbtn2').disabled=false;
   if(r&&r.ok){$('cstep').classList.add('hidden');load()}
   else{ce.textContent='الجلسة انتهت، سجل دخول تاني';showLogin()}})};
-if(TOK)load();else $('login').classList.remove('hidden');
+if(PTOK){document.body.classList.add('platmenu');$('login').classList.add('hidden');$('app').classList.remove('hidden');loadMenu();}else if(TOK)load();else $('login').classList.remove('hidden');
 setInterval(function(){if(TOK&&!$('app').classList.contains('hidden'))load()},30000);
 </script>
 <script>
