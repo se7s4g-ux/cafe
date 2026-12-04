@@ -12,6 +12,7 @@ function cfgGet(k) { return cfgOpen().then(function (c) { return c.match('/' + k
 self.addEventListener('message', function (e) {
   var d = e.data || {};
   if (d.ntok && d.api) e.waitUntil(cfgPut('dev', String(d.ntok) + '\n' + String(d.api)));
+  if (typeof d.icon === 'string' && /^(data:image\/|https:\/\/)/.test(d.icon) && d.icon.length < 200000) e.waitUntil(cfgPut('icon', d.icon));
 });
 
 self.addEventListener('push', function (e) {
@@ -26,6 +27,9 @@ self.addEventListener('push', function (e) {
         if (j && j.ok && j.items) items = j.items;
       }
     } catch (err) {}
+    var icon = '';
+    try { icon = await cfgGet('icon'); } catch (err) {}
+    if (!icon) icon = self.registration.scope + 'icon-192.png';
     var shown = 0;
     for (var i = 0; i < items.length; i++) {
       var x = items[i], title, body = 'افتح شاشة الطلبات';
@@ -35,12 +39,12 @@ self.addEventListener('push', function (e) {
       if (x.type === 'order' && x.items && x.items.length) body = x.items.map(function (it) { return it.q + '× ' + it.n; }).join('، ') + ' — ' + x.total;
       else if (x.type === 'bill' && x.items && x.items[0]) body = 'الدفع: ' + x.items[0].n;
       try {
-        await self.registration.showNotification(title, { body: body, tag: 'r-' + x.id, renotify: true, requireInteraction: true, vibrate: [300, 120, 300, 120, 300], lang: 'ar', dir: 'rtl', data: { url: './' } });
+        await self.registration.showNotification(title, { body: body, icon: icon, tag: 'r-' + x.id, renotify: true, requireInteraction: true, vibrate: [300, 120, 300, 120, 300], lang: 'ar', dir: 'rtl', data: { url: './' } });
         shown++;
       } catch (err) {}
     }
     if (!shown) {
-      try { await self.registration.showNotification('طلب جديد', { body: 'افتح شاشة الطلبات', tag: 'r-new', renotify: true, requireInteraction: true, vibrate: [300, 120, 300], lang: 'ar', dir: 'rtl', data: { url: './' } }); } catch (err) {}
+      try { await self.registration.showNotification('طلب جديد', { body: 'افتح شاشة الطلبات', icon: icon, tag: 'r-new', renotify: true, requireInteraction: true, vibrate: [300, 120, 300], lang: 'ar', dir: 'rtl', data: { url: './' } }); } catch (err) {}
     }
     try { await cfgPut('last', String(Date.now()) + '|' + items.length + '|' + shown); } catch (err) {}
   })());
