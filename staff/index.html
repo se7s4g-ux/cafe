@@ -167,6 +167,7 @@ window.ovSetManifest=function(b){
     <button id="gateBtn" onclick="enableAlerts()">🔔 اضغط لتفعيل الصوت والتنبيهات</button>
     <div class="gate-sub">خطوة مطلوبة مرة واحدة كل ما تفتح الصفحة<br>بعد التفعيل هتسمع صوت وتشوف وميض مع كل طلب جديد</div>
     <div class="gate-sub" style="font-size:12px;opacity:.8;margin-top:8px">عشان التنبيه يظهر باسم التطبيق وهو مقفول: متشيلش التطبيق من الشاشة الاخيرة بالسحب، وخلي البطارية للتطبيق وللمتصفح "غير مقيّد" (مسموح بالخلفية)</div>
+    <div class="gate-sub" style="font-size:12px;opacity:.85;margin-top:8px;text-align:right;line-height:1.9">اول مرة على التابلت:<br>١) وصّل الشاحن واتركه موصول طول الشيفت<br>٢) البطارية للتطبيق وللمتصفح: غير مقيّد<br>٣) متسحبش التطبيق من الشاشة الاخيرة<br>٤) سيب علامة ☀️ فوق شغالة عشان الشاشة تفضل صاحية<br>٥) اسمح بالإشعارات واتأكد انها مش صامتة في اعدادات الجهاز</div>
   </div>
 </div>
 <div id="bigAlert" class="hidden"></div>
@@ -174,6 +175,7 @@ window.ovSetManifest=function(b){
   <div class="logo-ring ov-ring"></div>
   <h1>شاشة الطلبات<span class="ov-suffix"></span></h1>
   <span class="stat"><span class="conn" id="conn"></span> <span id="connTxt">متصل</span></span>
+  <span class="stat" id="wlChip" role="button" style="cursor:pointer;user-select:none;white-space:nowrap">☀️ صاحية</span>
   <span class="stat">الطلبات المفتوحة: <span id="openCount">0</span></span>
 </header>
 <div class="tabs"><button class="tabbtn on" id="tabOrd" type="button">🛎 الطلبات</button><button class="tabbtn" id="tabAdm" type="button">⚙️ الإدارة</button></div>
@@ -451,15 +453,26 @@ if(DEMO || !LIVE){
 /* من غير كده التابلت بيقفل الشاشة، والمتصفح بيوقف الاتصال بالسيرفر،
    فمفيش صوت ولا اشعار على الموبايل. */
 var WAKE_MP4='data:video/mp4;base64,AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAMrbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAB9AAAQAAAQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAlV0cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAAB9AAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAABAAAAAQAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAAfQAAAAAAABAAAAAAHNbWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAABAAAAAgABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAABeG1pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAAThzdGJsAAAAuHN0c2QAAAAAAAAAAQAAAKhhdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAABAAEABIAAAASAAAAAAAAAABFUxhdmM2Mi4yOC4xMDMgbGlieDI2NAAAAAAAAAAAAAAAGP//AAAALmF2Y0MBQsAK/+EAFmdCwArZHsBEAAADAAQAAAMACDxImSABAAVoy4PLIAAAABBwYXNwAAAAAQAAAAEAAAAUYnRydAAAAAAAAAoIAAAAAAAAABhzdHRzAAAAAAAAAAEAAAACAABAAAAAABRzdHNzAAAAAAAAAAEAAAABAAAAHHN0c2MAAAAAAAAAAQAAAAEAAAACAAAAAQAAABxzdHN6AAAAAAAAAAAAAAACAAACeAAAAAoAAAAUc3RjbwAAAAAAAAABAAADWwAAAGJ1ZHRhAAAAWm1ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAG1kaXJhcHBsAAAAAAAAAAAAAAAALWlsc3QAAAAlqXRvbwAAAB1kYXRhAAAAAQAAAABMYXZmNjIuMTIuMTAzAAAACGZyZWUAAAKKbWRhdAAAAmIGBf//XtxF6b3m2Ui3lizYINkj7u94MjY0IC0gY29yZSAxNjUgLSBILjI2NC9NUEVHLTQgQVZDIGNvZGVjIC0gQ29weWxlZnQgMjAwMy0yMDI1IC0gaHR0cDovL3d3dy52aWRlb2xhbi5vcmcveDI2NC5odG1sIC0gb3B0aW9uczogY2FiYWM9MCByZWY9MyBkZWJsb2NrPTE6MDowIGFuYWx5c2U9MHgxOjB4MTExIG1lPWhleCBzdWJtZT03IHBzeT0xIHBzeV9yZD0xLjAwOjAuMDAgbWl4ZWRfcmVmPTEgbWVfcmFuZ2U9MTYgY2hyb21hX21lPTEgdHJlbGxpcz0xIDh4OGRjdD0wIGNxbT0wIGRlYWR6b25lPTIxLDExIGZhc3RfcHNraXA9MSBjaHJvbWFfcXBfb2Zmc2V0PS0yIHRocmVhZHM9MSBsb29rYWhlYWRfdGhyZWFkcz0xIHNsaWNlZF90aHJlYWRzPTAgbnI9MCBkZWNpbWF0ZT0xIGludGVybGFjZWQ9MCBibHVyYXlfY29tcGF0PTAgY29uc3RyYWluZWRfaW50cmE9MCBiZnJhbWVzPTAgd2VpZ2h0cD0wIGtleWludD0yNTAga2V5aW50X21pbj0xIHNjZW5lY3V0PTQwIGludHJhX3JlZnJlc2g9MCByY19sb29rYWhlYWQ9NDAgcmM9Y3JmIG1idHJlZT0xIGNyZj0yMy4wIHFjb21wPTAuNjAgcXBtaW49MCBxcG1heD02OSBxcHN0ZXA9NCBpcF9yYXRpbz0xLjQwIGFxPTE6MS4wMACAAAAADmWIhAW///8PRQABT3+AAAAABkGaOAr6gA==';
-var wakeLock=null, wakeVid=null;
+var wakeLock=null, wakeVid=null, wlWant=true, wlState='off', hiddenAt=0;
+try{ wlWant = localStorage.getItem('ov_keepawake')!=='0'; }catch(e){}
+function wlPaint(){
+  var c=document.getElementById('wlChip'); if(!c) return;
+  var t={on:'☀️ صاحية',video:'☀️ صاحية',off:'🌙 هتقفل',fail:'⚠️ هتقفل'}[wlState]||'';
+  c.textContent=t; c.style.opacity=(wlState==='on'||wlState==='video')?'1':'.75';
+  c.title=wlState==='fail'?'الجهاز رفض إبقاء الشاشة صاحية. وصّل الشاحن وطفّي وضع توفير الطاقة':'اضغط لتشغيل او ايقاف إبقاء الشاشة صاحية';
+}
 async function keepAwake(){
-  if(wakeLock && !wakeLock.released) return;
+  if(!wlWant){ wlState='off'; wlPaint(); return; }
+  if(document.visibilityState!=='visible') return;
+  if(wakeLock && !wakeLock.released){ wlState='on'; wlPaint(); return; }
   try{
     if(navigator.wakeLock && navigator.wakeLock.request){
       wakeLock=await navigator.wakeLock.request('screen');
+      wlState='on'; wlPaint();
+      wakeLock.addEventListener('release',function(){ wakeLock=null; if(wlWant && document.visibilityState==='visible') setTimeout(keepAwake,500); else { wlState='off'; wlPaint(); } });
       return;
     }
-  }catch(e){}
+  }catch(e){ wlState='fail'; wlPaint(); }
   try{
     if(!wakeVid){
       wakeVid=document.createElement('video');
@@ -468,10 +481,30 @@ async function keepAwake(){
       wakeVid.style.cssText='position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0.01;pointer-events:none';
       document.body.appendChild(wakeVid);
     }
-    await wakeVid.play();
-  }catch(e){}
+    await wakeVid.play(); wlState='video'; wlPaint();
+  }catch(e){ wlState='fail'; wlPaint(); }
 }
-document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible'){ keepAwake(); poll(); } });
+function wlToggle(){
+  wlWant=!wlWant; try{ localStorage.setItem('ov_keepawake',wlWant?'1':'0'); }catch(e){}
+  if(!wlWant){ try{ if(wakeLock) wakeLock.release(); }catch(e){} wakeLock=null; try{ if(wakeVid) wakeVid.pause(); }catch(e){} wlState='off'; wlPaint(); }
+  else keepAwake();
+}
+function missedBanner(sec){
+  var el=document.getElementById('missedBar');
+  if(!el){ el=document.createElement('div'); el.id='missedBar';
+    el.style.cssText='position:fixed;left:10px;right:10px;top:10px;z-index:2147483000;background:#b3261e;color:#fff;border-radius:14px;padding:12px 14px;font:800 14px Cairo,Tahoma,sans-serif;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.5)';
+    el.onclick=function(){ el.remove(); }; document.body.appendChild(el); }
+  var m=Math.max(1,Math.round(sec/60));
+  el.textContent='الشاشة كانت مقفولة نحو '+m+' دقيقة، راجع الطلبات المفتوحة تحت. (اضغط للإغلاق)';
+  setTimeout(function(){ try{ el.remove(); }catch(e){} },20000);
+}
+document.addEventListener('visibilitychange',function(){
+  if(document.visibilityState==='hidden'){ hiddenAt=Date.now(); return; }
+  keepAwake(); poll();
+  if(hiddenAt && Date.now()-hiddenAt>90000){ var g=(Date.now()-hiddenAt)/1000; setTimeout(function(){ try{ beep(); }catch(e){} missedBanner(g); },1500); }
+  hiddenAt=0;
+});
+(function(){ var c=document.getElementById('wlChip'); if(c) c.onclick=wlToggle; })();
 keepAwake();
 
 poll();
