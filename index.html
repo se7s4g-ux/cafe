@@ -285,7 +285,7 @@
   <div class="actions">
     <button class="action" onclick="openMenu()">
       <span class="icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5c3-1.5 6-1.5 8 0v14c-2-1.5-5-1.5-8 0z"/><path d="M22 5c-3-1.5-6-1.5-8 0v14c2-1.5 5-1.5 8 0z"/></svg></span>
-      <span class="txt"><span class="t" data-t="menu">قائمة الطعام</span><br><span class="s" data-t="menuSub">تصفح الأصناف واطلب</span></span>
+      <span class="txt"><span class="t" data-t="menu">المنيو</span><br><span class="s" data-t="menuSub">تصفح الأصناف واطلب</span></span>
       <span class="chev">‹</span>
     </button>
     <button class="action" onclick="ask('waiter')">
@@ -307,7 +307,7 @@
 <div class="screen" id="s-menu">
   <div class="menu-head">
     <button class="back-btn" onclick="menuBack()">›</button>
-    <h2 id="menuH" data-t="menuTitle">قائمة الطعام</h2>
+    <h2 id="menuH" data-t="menuTitle">المنيو</h2>
     <span class="table-pill"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 10h16M6 10v9M18 10v9M8 10V4h8v6"/></svg> <span id="menuTable"></span></span>
   </div>
   <div class="catgrid" id="cats"></div>
@@ -326,10 +326,7 @@
     <div class="big" id="modalIcon"><svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></div>
     <h3 id="modalTitle"></h3>
     <p id="modalText"></p>
-    <div class="payrow" id="payRow" style="display:none">
-      <button class="cattile" onclick="payPick('cash')"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 9v.01M18 15v.01"/></svg><span class="cn" data-t="cash">كاش</span><span class="cs" data-t="cashEn">Cash</span></button>
-      <button class="cattile" onclick="payPick('card')"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg><span class="cn" data-t="card">شبكة</span><span class="cs" data-t="cardEn">Card</span></button>
-    </div>
+    <div class="payrow" id="payRow" style="display:none"></div>
     <button class="yes" onclick="confirmAsk()" id="modalYes"></button>
     <button class="no" onclick="closeModal()" id="modalNo"></button>
   </div>
@@ -343,15 +340,15 @@ const T = {
     dir:'rtl', toggle:'EN',
     table:'طاولة', tagline:'اطلب من طاولتك بدون انتظار', tagline2:'اطلب أو نادِ النادل بضغطة واحدة',
     chooseLang:'اختر اللغة', welcome:'أهلاً بيك', heroHint:'كل اللي تحتاجه من مكانك',
-    rate:'تقييم', menu:'قائمة الطعام', menuSub:'تصفح الأصناف واطلب',
+    rate:'تقييم', menu:'المنيو', menuSub:'تصفح الأصناف واطلب',
     waiter:'نداء النادل', waiterSub:'نداء مباشر لطاولتك فوراً',
     bill:'طلب الفاتورة', billSub:'كاشير أو دفع إلكتروني',
-    menuTitle:'قائمة الطعام', sendOrder:'إرسال الطلب', sar:'ر.س',
+    menuTitle:'المنيو', sendOrder:'إرسال الطلب', sar:'ر.س',
     waiterQ:'نداء النادل؟', waiterD:'هيوصل النادل لطاولتك 23 في ثواني',
-    billQ:'طلب الفاتورة', billD:'اختار طريقة الدفع', cash:'كاش', cashEn:'Cash', card:'شبكة', cardEn:'Card',
+    billQ:'طلب الفاتورة', billD:'اختار طريقة الدفع', cash:'كاش', cashEn:'Cash', card:'شبكة', cardEn:'Card', online:'دفع إلكتروني', onlineEn:'Online',
     yes:'تأكيد', no:'رجوع',
     waiterOk:'تم نداء النادل ✓', billOk:'طلب الفاتورة اتسجل ✓',
-    orderOk:'طلبك اتبعت للكاشير ✓', empty:'السلة فاضية',
+    orderOk:'طلبك اتبعت للكاشير ✓', orderSending:'استلمنا طلبك، جاري الإرسال...', orderRetry:'الطلب لسه ما وصلش. اضغط للمحاولة تاني', orderRetryBtn:'إعادة الإرسال', empty:'السلة فاضية',
     cats:{hot:'مشروبات ساخنة', cold:'مشروبات باردة', shisha:'شيشة', dessert:'حلويات'}
   },
   en: {
@@ -363,10 +360,10 @@ const T = {
     bill:'Request Bill', billSub:'Cashier or e-payment',
     menuTitle:'Food Menu', sendOrder:'Send Order', sar:'SAR',
     waiterQ:'Call the waiter?', waiterD:'A waiter will reach table 23 in seconds',
-    billQ:'Request the bill', billD:'Choose how you want to pay', cash:'Cash', cashEn:'كاش', card:'Card', cardEn:'شبكة',
+    billQ:'Request the bill', billD:'Choose how you want to pay', cash:'Cash', cashEn:'كاش', card:'Card', cardEn:'شبكة', online:'Online payment', onlineEn:'دفع إلكتروني',
     yes:'Confirm', no:'Back',
     waiterOk:'Waiter called ✓', billOk:'Bill requested ✓',
-    orderOk:'Order sent to the cashier ✓', empty:'Cart is empty',
+    orderOk:'Order sent to the cashier ✓', orderSending:'Order received, sending...', orderRetry:'Order has not arrived yet. Tap to retry', orderRetryBtn:'Retry', empty:'Cart is empty',
     cats:{hot:'Hot Drinks', cold:'Cold Drinks', shisha:'Shisha', dessert:'Desserts'}
   }
 };
@@ -379,7 +376,10 @@ const CAT_EN = ["Coffee", "Pizza", "Iced Coffee", "Desserts", "Cold Drinks", "Br
 const CAT_AR = ["القهوة", "بيتزا", "قهوة باردة", "الحلويات", "المشروبات الباردة", "الفطور", "فواكه وتسالي", "الشيشة", "ساندوتشات", "الكوكتيلات", "العصائر الطازجة", "المقبلات", "المشروبات الساخنة", "القهوة التركي", "المشروبات الغازية", "شوربة", "سلطة", "الباستا", "الأطباق الرئيسية", "أعياد ميلاد", "مناقيش"];
 let inCat=false;
 /* رابط تقييم جوجل ماب: ضع رابط write-a-review هنا لتظهر النجمة */
-const REVIEW_URL = 'https://search.google.com/local/writereview?placeid=ChIJc1cRybTRwxURWh4mrWryJ0Q';
+window.OV_REVIEW=''; window.OV_PAY=['cash','card'];
+window.ovApplyReview=function(){ var b=document.getElementById('rateBtn'); if(!b) return; var u=String(window.OV_REVIEW||''); if(/^https:\/\/[^\s"'<>]+$/i.test(u)){ b.href=u; b.style.display='flex'; } else { b.style.display='none'; } };
+var PAY_DEF={cash:{ar:'كاش',k:'cash',svg:'<svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 9v.01M18 15v.01"/></svg>'},card:{ar:'شبكة',k:'card',svg:'<svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>'},online:{ar:'دفع إلكتروني',k:'online',svg:'<svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2M9.5 8.5a3.5 3.5 0 0 1 5 0M11 11a1.5 1.5 0 0 1 2 0"/></svg>'}};
+function renderPay(){ var el=document.getElementById('payRow'); if(!el) return; var m=(window.OV_PAY&&window.OV_PAY.length)?window.OV_PAY:['cash','card']; var h=''; m.forEach(function(k){ var d=PAY_DEF[k]; if(!d) return; h+='<button class="cattile" onclick="payPick(\''+k+'\')">'+d.svg+'<span class="cn" data-t="'+k+'"></span><span class="cs" data-t="'+k+'En"></span></button>'; }); el.innerHTML=h; try{ el.style.gridTemplateColumns='repeat('+Math.min(3,Math.max(1,m.length))+',1fr)'; }catch(e){} try{ var t=T[lang]; el.querySelectorAll('[data-t]').forEach(function(x){ if(t[x.dataset.t]) x.textContent=t[x.dataset.t]; }); }catch(e){} }
 
 let lang='ar', table=0, curCat=0, cart={}, pending=null;
 /* إرسال الطلب لشاشة الطاقم عن طريق Apps Script */
@@ -483,7 +483,7 @@ function loadMenu(){
     .then(function(){ MENU_LOADED=true; try{ applyLang(); }catch(e){} });
 }
 function applyLang(){
-  (function(){ const b=document.getElementById('rateBtn'); if(b){ if(REVIEW_URL){ b.href=REVIEW_URL; b.style.display='flex'; } else b.style.display='none'; } })();
+  try{ window.ovApplyReview(); }catch(e){}
   const t = T[lang];
   document.documentElement.lang = lang;
   document.documentElement.dir = t.dir;
@@ -586,6 +586,33 @@ function updateTotal(){
   document.getElementById('cartTotal').textContent = total;
 }
 let ORDERING=false, lastCk='', lastSig='', lastAt=0;
+/* The order is saved on the device first, the customer sees "received" at once, and the send retries in the
+   background with the same ck, so the server never creates it twice. A definite refusal gives the cart back;
+   a network failure keeps the order and shows a retry button. */
+var OBK='ov_outbox_'+(window.OV_SLUG||''), OB_DEFINITE={table:1,type:1,items:1,total:1,off:1,nocafe:1,demo:1,bad:1};
+function obSave(o){ try{ localStorage.setItem(OBK,JSON.stringify(o)); }catch(e){} }
+function obClear(){ try{ localStorage.removeItem(OBK); }catch(e){} var b=document.getElementById('obBar'); if(b) b.remove(); }
+function obBar(show){
+  var b=document.getElementById('obBar');
+  if(!show){ if(b) b.remove(); return; }
+  var t=T[lang];
+  if(!b){ b=document.createElement('div'); b.id='obBar'; b.style.cssText='position:fixed;left:12px;right:12px;bottom:14px;z-index:2147483640;background:var(--card);color:var(--ink);border:1.5px solid var(--accent);border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:10px;font:700 14px Cairo,Tahoma,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.35)'; document.body.appendChild(b); }
+  b.innerHTML='<span style="flex:1">'+t.orderRetry+'</span><button style="border:0;border-radius:999px;padding:9px 16px;background:var(--accent);color:var(--on-accent);font:800 13px Cairo,Tahoma,sans-serif;cursor:pointer">'+t.orderRetryBtn+'</button>';
+  b.querySelector('button').onclick=function(){ obBar(false); var o=null; try{ o=JSON.parse(localStorage.getItem(OBK)||'null'); }catch(e){} if(o) obDeliver(o,0); };
+}
+function obDeliver(o,round){
+  const t=T[lang];
+  var payload={type:'order', table:o.table, items:o.items, total:o.total, ck:o.ck};
+  return cafePost('api=addRequest&p='+encodeURIComponent(JSON.stringify(payload))).then(function(r){
+    if(r&&r.ok){ obClear(); toast(t.orderOk); return; }
+    var e=r&&r.error;
+    if(e && OB_DEFINITE[e]){ obClear(); if(o.cart){ cart=o.cart; try{ renderItems(); }catch(x){} try{ go('s-menu'); }catch(x){} } toast(sendMsg(r)); return; }
+    throw new Error(e||'retry');
+  }).catch(function(){
+    if(round<2){ return new Promise(function(res){ setTimeout(res,4000+round*4000); }).then(function(){ return obDeliver(o,round+1); }); }
+    obBar(true);
+  });
+}
 function placeOrder(){
   const t=T[lang];
   if(total===0){ toast(t.empty); return; }
@@ -597,20 +624,20 @@ function placeOrder(){
   const now = Date.now();
   let ck = (sig===lastSig && (now-lastAt)<120000) ? lastCk : ('c'+now.toString(36)+Math.random().toString(36).slice(2,8));
   lastCk=ck; lastSig=sig; lastAt=now;
-  ORDERING=true;
-  sendToStaff({type:'order', table, items, total, ck}).then(function(r){
-    ORDERING=false;
-    if(r&&r.ok){ toast(t.orderOk); cart={}; renderItems(); setTimeout(()=>go('s-home'),900); }
-    else { toast(sendMsg(r)); }
-  }).catch(function(){ ORDERING=false; });
-  setTimeout(function(){ ORDERING=false; }, 12000);
+  var o={ck:ck, table:table, items:items, total:total, ts:now, cart:JSON.parse(JSON.stringify(cart))};
+  obSave(o); OBK='ov_outbox_'+(window.OV_SLUG||'');
+  ORDERING=true; setTimeout(function(){ ORDERING=false; }, 3000);
+  toast(t.orderSending); cart={}; renderItems(); setTimeout(()=>go('s-home'),500);
+  obDeliver(o,0);
 }
+/* an order saved a moment ago that never got its answer (page closed mid-send): send it again, same ck */
+(function(){ try{ OBK='ov_outbox_'+(window.OV_SLUG||''); var o=JSON.parse(localStorage.getItem(OBK)||'null'); if(!o) return; if(Date.now()-o.ts>180000){ localStorage.removeItem(OBK); return; } o.cart=null; setTimeout(function(){ obDeliver(o,0); },1200); }catch(e){} })();
 
 /* ---------- نداء / فاتورة ---------- */
 function ask(kind){
   const t=T[lang]; pending=kind;
   document.getElementById('modalIcon').innerHTML = kind==='waiter' ? '<svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>' : '<svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18l-2.5-1.5L14 21l-2-1.5L10 21l-2.5-1.5L5 21z"/><path d="M9 8h6M9 12h6"/></svg>';
-  document.getElementById('payRow').style.display = kind==='bill' ? 'grid' : 'none';
+  if(kind==='bill') renderPay(); document.getElementById('payRow').style.display = kind==='bill' ? 'grid' : 'none';
   document.getElementById('modalYes').style.display = kind==='bill' ? 'none' : 'block';
   document.getElementById('modalTitle').textContent = kind==='waiter'?t.waiterQ:t.billQ;
   document.getElementById('modalText').textContent = (kind==='waiter'?t.waiterD:t.billD).replace('23', table || '—');
@@ -622,17 +649,15 @@ function closeModal(){ document.getElementById('modalWrap').classList.remove('sh
 function payPick(m){
   const t=T[lang];
   closeModal();
-  sendToStaff({type:'bill', table, items:[{n: m==='cash'?'كاش':'شبكة', q:1}]});
+  sendToStaff({type:'bill', table, items:[{n:(PAY_DEF[m]||PAY_DEF.card).ar, q:1}]});
   toast(t.billOk);
 }
 function confirmAsk(){
   const t=T[lang];
   closeModal();
   if(!table){ toast('حدد رقم الطاولة الأول'); askTable(function(){ confirmAsk(); }); return; }
-  sendToStaff({type:pending, table}).then(function(r){
-    if(r&&r.ok) toast(pending==='waiter'?t.waiterOk:t.billOk);
-    else toast(sendMsg(r));
-  }).catch(function(){ toast('تعذر الاتصال، جرب تاني'); });
+  toast(pending==='waiter'?t.waiterOk:t.billOk);
+  sendToStaff({type:pending, table}).catch(function(){ toast('تعذر الاتصال، جرب تاني'); });
 }
 function toast(msg){
   const el=document.getElementById('toast');
@@ -677,7 +702,7 @@ window.OV_API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44
     else if(ic||fi){var probe=new Image();probe.onload=function(){if(ic)ic.setAttribute('href',SLUG+'.png');if(fi)fi.setAttribute('href',SLUG+'.png');};probe.src=SLUG+'.png';}
     var _fts=document.querySelectorAll('.footer');
     for(var _q2=0;_q2<_fts.length;_q2++){ _fts[_q2].innerHTML=(nm?'<b>'+nm+'</b> ':'')+''; }
-    window.OV_CURRENCY=i.currency||'';window.OV_OFF=!!i.off;
+    window.OV_CURRENCY=i.currency||'';window.OV_OFF=!!i.off; window.OV_REVIEW=String(i.review||''); if(i.pay){ var _pm=String(i.pay).split(',').filter(function(x){return x==='cash'||x==='card'||x==='online';}); if(_pm.length) window.OV_PAY=_pm; } try{ window.ovApplyReview(); }catch(e){}
     try{ if(window.ovRefresh) window.ovRefresh(); }catch(e){}
     if(i.off){var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:99998;background:rgba(8,10,9,.96);color:#fff;font:16px Cairo,Tahoma,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px';o.textContent='الخدمة متوقفة مؤقتًا. كلم الكافيه.';document.body.appendChild(o);}
   }).catch(function(){});
