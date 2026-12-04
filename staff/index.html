@@ -493,7 +493,7 @@ window.OV_API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44
     if(i.accent){rs.setProperty('--accent',i.accent);rs.setProperty('--gold',i.accent);}
     if(i.bg){rs.setProperty('--bg',i.bg);}
     var ic=document.querySelector('link[rel="apple-touch-icon"]');
-    if(ic){var probe=new Image();probe.onload=function(){ic.setAttribute('href','../icons/'+SLUG+'.png');};probe.src='../icons/'+SLUG+'.png';}
+    if(ic){var probe=new Image();probe.onload=function(){ic.setAttribute('href','../'+SLUG+'.png');};probe.src='../'+SLUG+'.png';}
     if(nm){var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null),n,list=[];while((n=w.nextNode())){if(n.nodeValue&&n.nodeValue.indexOf('OV cafe')>=0)list.push(n);}for(var k=0;k<list.length;k++)list[k].nodeValue=list[k].nodeValue.split('OV cafe').join(nm);}
     var _ims=document.querySelectorAll('.logo-ring img');
     for(var _q=0;_q<_ims.length;_q++){ var _im=_ims[_q], _d=document.createElement('div');

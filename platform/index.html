@@ -3,7 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>لوحة الكافيهات</title>
+<title>cafe</title>
+<meta name="apple-mobile-web-app-title" content="cafe">
+<meta name="application-name" content="cafe">
+<meta name="theme-color" content="#0a1a12">
+<link rel="apple-touch-icon" href="../cafe-180.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0a1a12;--card:#132b1e;--ink:#f7f0dd;--muted:#c6bea9;--accent:#d6ad47;--line:rgba(214,173,71,.28)}
@@ -53,6 +58,16 @@ code{background:#0b1f14;padding:3px 7px;border-radius:7px;font-size:12px;directi
     <label>عدد الطاولات</label><input id="tb" type="number" value="20" min="1" max="200">
     <button id="addbtn">إضافة وتجهيز</button>
     <div id="addout" style="margin-top:12px"></div>
+  </div>
+
+  <div class="box">
+    <h1 style="font-size:16px">تغيير كلمة سر المنصة</h1>
+    <label>كلمة السر الحالية</label><input id="opw" type="password" autocomplete="current-password">
+    <label>كلمة السر الجديدة (٨ حروف على الأقل)</label><input id="npw" type="password" autocomplete="new-password">
+    <label>تأكيد الجديدة</label><input id="npw2" type="password" autocomplete="new-password">
+    <button id="pwbtn">تغيير كلمة السر</button>
+    <div class="err" id="pwerr"></div>
+    <div style="font-size:12px;color:#c6bea9;margin-top:10px">بعد التغيير كل الأجهزة اللي داخلة تخرج، وتدخل بكلمة السر الجديدة. الكلمة الجديدة بتتسجل لوحدها في شيت الإعدادات، تبويب Platform، جنب كلمة "Platform password".</div>
   </div>
 </div>
 
@@ -139,6 +154,25 @@ $('addbtn').onclick = function(){
       $('addout').innerHTML = '<div class="err">' + (m[r && r.error] || 'حصلت مشكلة.') + '</div>';
     }
   }).catch(function(){ $('addout').innerHTML = '<div class="err">مشكلة في الاتصال.</div>'; });
+};
+
+$('pwbtn').onclick = function(){
+  var o=$('opw').value, n=$('npw').value, n2=$('npw2').value;
+  $('pwerr').textContent='';
+  if(!o){ $('pwerr').textContent='اكتب كلمة السر الحالية.'; return; }
+  if(n.length<8){ $('pwerr').textContent='الجديدة ٨ حروف على الأقل.'; return; }
+  if(n!==n2){ $('pwerr').textContent='التأكيد مش مطابق.'; return; }
+  post('api=platformChangePw&tok='+encodeURIComponent(TOK)+'&old='+encodeURIComponent(o)+'&nw='+encodeURIComponent(n)).then(function(r){
+    if(r && r.ok){
+      TOK=''; try{ localStorage.removeItem('ov_plat'); }catch(e){}
+      $('opw').value=''; $('npw').value=''; $('npw2').value=''; $('pw').value='';
+      showLogin();
+      $('lerr').textContent='كلمة السر اتغيرت. ادخل بيها دلوقتي.';
+    } else {
+      var m={old:'كلمة السر الحالية غلط.',short:'الجديدة ٨ حروف على الأقل.',same:'الجديدة لازم تختلف عن القديمة.',auth:'الجلسة خلصت، سجل دخول تاني.'};
+      $('pwerr').textContent=m[r && r.error] || 'حصلت مشكلة، جرب تاني.';
+    }
+  }).catch(function(){ $('pwerr').textContent='مشكلة في الاتصال.'; });
 };
 
 if(TOK) showApp(); else showLogin();

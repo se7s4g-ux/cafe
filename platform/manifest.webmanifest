@@ -1,0 +1,26 @@
+{
+ "name": "cafe",
+ "short_name": "cafe",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#0a1a12",
+ "theme_color": "#0a1a12",
+ "lang": "ar",
+ "dir": "rtl",
+ "icons": [
+  {
+   "src": "../cafe-180.png",
+   "sizes": "180x180",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "../cafe-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  }
+ ]
+}
