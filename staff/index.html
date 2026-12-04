@@ -234,7 +234,7 @@ window.OVK=function(k){ var m=location.search.match(/[?&]c=([a-z0-9-]+)/i), s=m?
 try{ localStorage.removeItem('ov_stok'); localStorage.removeItem('ov_ntok'); }catch(e){}
 let STOK=''; try{STOK=localStorage.getItem(OVK('ov_stok'))||''}catch(e){}
 async function rawApi(q){ const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:q+'&k='+encodeURIComponent(window.OV_SLUG||'')}); return r.json(); }
-async function api(q){ const j=await rawApi(q+'&tok='+encodeURIComponent(STOK)); if(j&&j.error==='auth'){ try{localStorage.removeItem(OVK('ov_stok'))}catch(e){} STOK=''; showPin(); throw new Error('auth'); } return j; }
+async function api(q){ const used=STOK; if(!used){ if(!document.getElementById('pinGate')) showPin(); throw new Error('auth'); } const j=await rawApi(q+'&tok='+encodeURIComponent(used)); if(j&&j.error==='auth'){ /* a reply for an OLD token (e.g. a poll sent before login) must not wipe the fresh one */ if(used!==STOK) throw new Error('auth-stale'); try{localStorage.removeItem(OVK('ov_stok'))}catch(e){} STOK=''; showPin(); throw new Error('auth'); } return j; }
 function showPin(){
   if(document.getElementById('pinGate')) return;
   var g=document.createElement('div'); g.id='pinGate';
