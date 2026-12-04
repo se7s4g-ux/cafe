@@ -149,14 +149,37 @@ function load(){run('adminData',[TOK],function(D){
 var MITEMS=[], MEDIT=-1;
 function CUR(){return (window.OV_CURRENCY||'')||'ر.س'}
 function loadMenu(){run('adminMenuGet',[TOK],function(r){if(!r||!r.ok)return;MITEMS=(r.items||[]).slice();if(r.currency)window.OV_CURRENCY=r.currency;renderMenu();})}
+var MRENAME=-1;
+function menuGroups(){
+  var cats={},order=[];
+  MITEMS.forEach(function(it,i){var k=it.category||'';if(!cats[k]){cats[k]=[];order.push(k);}cats[k].push(i);});
+  return {cats:cats,order:order};
+}
+function catStyle(){return 'display:flex;align-items:center;gap:6px;margin:14px 0 6px;padding:8px 10px;border:1px dashed rgba(255,255,255,.18);border-radius:10px;background:rgba(255,255,255,.03)';}
 function renderMenu(){
   var cnt=$('mcnt'); if(cnt)cnt.textContent=MITEMS.length?('('+MITEMS.length+')'):'';
   var el=$('mlist'); if(!el)return;
   if(!MITEMS.length){el.innerHTML='<div class="empty">المنيو فاضي. ضيف أول صنف من تحت.</div>';return;}
-  var cats={},order=[];
-  MITEMS.forEach(function(it,i){var k=it.category||'بدون قسم';if(!cats[k]){cats[k]=[];order.push(k);}cats[k].push(i);});
-  el.innerHTML=order.map(function(k){
-    return '<div style="margin:12px 0 6px;font-weight:800;color:#d6ad47">'+E(k)+'</div>'+cats[k].map(function(i){
+  var g=menuGroups(),cats=g.cats,order=g.order;
+  el.innerHTML=order.map(function(k,ci){
+    var label=k||'بدون قسم';
+    var head;
+    if(ci===MRENAME){
+      head='<div style="'+catStyle()+'">'+
+        '<input id="crn" value="'+E(k)+'" placeholder="اسم القسم" style="flex:1;min-width:90px;padding:8px;border-radius:8px;background:rgba(255,255,255,.06);color:#f7f0dd;border:1px solid rgba(255,255,255,.12)">'+
+        '<button class="sm" data-crok="'+ci+'">تأكيد</button><button class="sm" data-crno="1">إلغاء</button></div>'+
+        '<div class="note" style="margin:0 0 6px">هيتغير على '+cats[k].length+' صنف</div>';
+    }else{
+      head='<div class="cathd" draggable="true" data-ci="'+ci+'" style="'+catStyle()+'">'+
+        '<span style="cursor:grab;opacity:.55;font-size:16px">\u283f</span>'+
+        '<span style="font-weight:800;color:#d6ad47;flex:1">'+E(label)+'</span>'+
+        '<span style="opacity:.6;font-size:11px">'+cats[k].length+' صنف</span>'+
+        (ci>0?'<button class="sm" data-cup="'+ci+'">\u2b06</button>':'')+
+        (ci<order.length-1?'<button class="sm" data-cdn="'+ci+'">\u2b07</button>':'')+
+        '<button class="sm" data-crename="'+ci+'">تغيير الاسم</button>'+
+        '</div>';
+    }
+    return head+cats[k].map(function(i){
       var it=MITEMS[i];
       if(i===MEDIT){
         return '<div class="dev" style="display:block">'+
@@ -173,6 +196,31 @@ function renderMenu(){
   }).join('');
   bindMenu();
 }
+function bindCats(){
+  var el=$('mlist'); if(!el)return;
+  function applyOrder(order,cats){var out=[];order.forEach(function(k){cats[k].forEach(function(i){out.push(MITEMS[i]);});});MITEMS=out;MRENAME=-1;saveMenu();}
+  function move(from,to){var g=menuGroups(),order=g.order.slice();if(to<0||to>=order.length||from===to)return;var k=order.splice(from,1)[0];order.splice(to,0,k);applyOrder(order,g.cats);}
+  Array.prototype.forEach.call(el.querySelectorAll('[data-cup]'),function(b){b.onclick=function(){var c=+b.getAttribute('data-cup');move(c,c-1);};});
+  Array.prototype.forEach.call(el.querySelectorAll('[data-cdn]'),function(b){b.onclick=function(){var c=+b.getAttribute('data-cdn');move(c,c+1);};});
+  Array.prototype.forEach.call(el.querySelectorAll('[data-crename]'),function(b){b.onclick=function(){MRENAME=+b.getAttribute('data-crename');renderMenu();};});
+  Array.prototype.forEach.call(el.querySelectorAll('[data-crno]'),function(b){b.onclick=function(){MRENAME=-1;renderMenu();};});
+  Array.prototype.forEach.call(el.querySelectorAll('[data-crok]'),function(b){b.onclick=function(){
+    var ci=+b.getAttribute('data-crok'),g=menuGroups(),oldk=g.order[ci]||'',nw=($('crn').value||'').trim();
+    var n=g.cats[oldk].length;
+    if(nw===oldk){MRENAME=-1;renderMenu();return;}
+    if(!confirm('هيتغير اسم القسم على '+n+' صنف. تأكيد؟'))return;
+    g.cats[oldk].forEach(function(i){MITEMS[i].category=nw;});
+    MRENAME=-1;saveMenu();
+  };});
+  var drag=null;
+  Array.prototype.forEach.call(el.querySelectorAll('.cathd'),function(h){
+    h.addEventListener('dragstart',function(e){drag=+h.getAttribute('data-ci');try{e.dataTransfer.setData('text/plain',String(drag));e.dataTransfer.effectAllowed='move';}catch(x){}});
+    h.addEventListener('dragover',function(e){e.preventDefault();h.style.borderColor='#d6ad47';});
+    h.addEventListener('dragleave',function(){h.style.borderColor='rgba(255,255,255,.18)';});
+    h.addEventListener('drop',function(e){e.preventDefault();h.style.borderColor='rgba(255,255,255,.18)';var to=+h.getAttribute('data-ci');if(drag===null)return;move(drag,to);drag=null;});
+    h.addEventListener('dragend',function(){drag=null;});
+  });
+}
 function bindMenu(){
   var el=$('mlist');
   Array.prototype.forEach.call(el.querySelectorAll('[data-medit]'),function(b){b.onclick=function(){MEDIT=+b.getAttribute('data-medit');renderMenu();};});
@@ -184,6 +232,7 @@ function bindMenu(){
     MEDIT=-1;$('merr').textContent='';saveMenu();};});
   Array.prototype.forEach.call(el.querySelectorAll('[data-mhide]'),function(b){b.onclick=function(){var i=+b.getAttribute('data-mhide');MITEMS[i].hide=!MITEMS[i].hide;saveMenu();};});
   Array.prototype.forEach.call(el.querySelectorAll('[data-mdel]'),function(b){b.onclick=function(){var i=+b.getAttribute('data-mdel');if(!confirm('تحذف "'+MITEMS[i].name+'"؟'))return;MITEMS.splice(i,1);saveMenu();};});
+  bindCats();
 }
 function addItem(){
   var n=$('mName').value.trim();
