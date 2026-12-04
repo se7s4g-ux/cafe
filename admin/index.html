@@ -11,55 +11,56 @@
 <meta name="robots" content="noindex,nofollow">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#f7f0dd;--muted:#c6bea9;--gold:#d6ad47;--line:rgba(214,173,71,.28)}
+:root{--ink:#f7f0dd;--muted:#c6bea9;--gold:#d6ad47;--line:rgba(var(--accent-rgb),.28);--bg:#0a1a12;--bg-top:#234d35;--bg-bot:#030906;--card:#132b1e;--card2:#0b1f14;--accent:#d6ad47;--accent-soft:rgba(var(--accent-rgb),.15);--accent-dark:#9c7c2c;--on-accent:#241a05;--accent-rgb:214,173,71;--accent-wash:rgba(var(--accent-rgb),.30);--danger:#ff6a52;--danger-rgb:255,106,82;--danger-dark:#a8452f;--on-danger:#1a0a06;--st-new:#6fb4ff;--st-prog:#b98cff;--st-done:#5fd08a;--st-warn:#e8a33a;--st-warn-soft:rgba(232,163,58,.18);--st-new-soft:rgba(111,180,255,.18);--st-prog-soft:rgba(111,180,255,.18);--st-done-soft:rgba(95,208,138,.18);--input-bg:rgba(255,255,255,.06);--input-line:rgba(255,255,255,.14)}
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{font-family:'Cairo','Segoe UI',Tahoma,Arial,sans-serif;background:radial-gradient(circle at top,#234d35 0,#07160f 55%,#030906 100%);background-attachment:fixed;color:var(--ink);min-height:100dvh;padding:16px 14px 40px}
+body{font-family:'Cairo','Segoe UI',Tahoma,Arial,sans-serif;background:radial-gradient(circle at top,var(--bg-top) 0,var(--bg) 55%,var(--bg-bot) 100%);background-attachment:fixed;color:var(--ink);min-height:100dvh;padding:16px 14px 40px}
 .wrap{max-width:720px;margin:0 auto}
 .hidden{display:none!important}
 .head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
-.ring{width:44px;height:44px;border-radius:50%;border:2px solid var(--gold);display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--gold);background:radial-gradient(circle at 35% 30%,#1d4530,#0b1f14)}
+.ring{width:44px;height:44px;border-radius:50%;border:2px solid var(--gold);display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--gold);background:radial-gradient(circle at 35% 30%,var(--bg-top),var(--bg-bot))}
 .head h1{font-size:19px;font-weight:800;flex:1}
 .head small{display:block;color:var(--muted);font-weight:400;font-size:12px}
 button{font-family:inherit;cursor:pointer}
-.ref{background:rgba(214,173,71,.15);color:var(--gold);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-weight:800;font-size:13px}
-.card{background:linear-gradient(160deg,#17382a,#0f2419);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 8px 28px rgba(0,0,0,.35)}
+.ref{background:rgba(var(--accent-rgb),.15);color:var(--gold);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-weight:800;font-size:13px}
+.card{background:linear-gradient(160deg,var(--card),var(--card2));border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 8px 28px rgba(0,0,0,.35)}
 .card h2{font-size:16px;font-weight:800;color:var(--gold);margin-bottom:12px;display:flex;align-items:center;gap:8px}
-.cnt{background:rgba(214,173,71,.18);border-radius:999px;padding:1px 10px;font-size:13px;color:var(--ink)}
+.cnt{background:rgba(var(--accent-rgb),.18);border-radius:999px;padding:1px 10px;font-size:13px;color:var(--ink)}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .st{border-radius:14px;padding:14px 8px;text-align:center;background:rgba(0,0,0,.22);border:1px solid var(--line)}
 .st b{display:block;font-size:34px;font-weight:800;line-height:1.2}
 .st span{font-size:13px;color:var(--muted)}
-.st.a b{color:#6fb4ff}.st.f b{color:#5fd08a}.st.g b{color:var(--gold)}
+.st.a b{color:var(--st-new)}.st.f b{color:var(--st-done)}.st.g b{color:var(--accent)}
 .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:10px}
 .row3 .st b{font-size:24px}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th{color:var(--muted);font-weight:700;text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);font-size:12px}
-td{padding:9px 8px;border-bottom:1px solid rgba(214,173,71,.12);vertical-align:top}
+td{padding:9px 8px;border-bottom:1px solid rgba(var(--accent-rgb),.12);vertical-align:top}
 tr:last-child td{border-bottom:0}
 .q{color:var(--gold);font-weight:800;white-space:nowrap}
 .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800}
-.p1{background:rgba(111,180,255,.18);color:#6fb4ff}.p2{background:rgba(95,208,138,.18);color:#5fd08a}.p3{background:rgba(224,160,60,.2);color:#e0a03c}
+.p1{background:var(--st-new-soft);color:var(--st-new)}.p2{background:var(--st-done-soft);color:var(--st-done)}.p3{background:var(--st-warn-soft);color:var(--st-warn)}
 .empty{color:var(--muted);text-align:center;padding:14px;font-size:14px}
 .note{color:var(--muted);font-size:12.5px;line-height:1.7;margin-bottom:10px}
 .it{font-size:13px;color:var(--muted)}
-input{width:100%;font-family:inherit;font-size:16px;color:var(--ink);background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;direction:ltr;text-align:center}
-.btn{width:100%;background:linear-gradient(135deg,#d6ad47,#9c7c2c);color:#241a05;border:0;border-radius:12px;padding:12px;font-weight:800;font-size:15px}
-.err{color:#ff8a7a;font-size:13px;min-height:20px;margin-bottom:6px;text-align:center}
-.ok{color:#5fd08a}
+input{width:100%;font-family:inherit;font-size:16px;color:var(--ink);background:var(--input-bg);border:1px solid var(--input-line);border-radius:12px;padding:12px 14px;margin-bottom:10px;direction:ltr;text-align:center}
+.btn{width:100%;background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:var(--on-accent);border:0;border-radius:12px;padding:12px;font-weight:800;font-size:15px}
+.err{color:var(--danger);font-size:13px;min-height:20px;margin-bottom:6px;text-align:center}
+.ok{color:var(--st-done)}
 .login{max-width:360px;margin:12vh auto 0;text-align:center}
 .login .ring{margin:0 auto 14px;width:72px;height:72px;font-size:24px}
-.dev{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid rgba(214,173,71,.12);flex-wrap:wrap}
+.dev{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid rgba(var(--accent-rgb),.12);flex-wrap:wrap}
 .dev:last-child{border-bottom:0}
 .dev .nm{flex:1;min-width:150px}.dev .nm b{font-size:15px}
 .dev .acts{display:flex;gap:6px}
-.sm{background:rgba(214,173,71,.15);color:var(--gold);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:800;font-size:12.5px}
-.sm.del{color:#ff8a7a;border-color:rgba(255,138,122,.4);background:rgba(255,138,122,.1)}
-.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#5fd08a;margin-left:6px}
-.dot.off{background:#7a8a80}
-.btn.danger{background:linear-gradient(135deg,#b3452f,#7c2a1c);color:#ffe9e4}
-.dangerbox{border:1px solid rgba(255,138,122,.45);background:rgba(255,138,122,.07);border-radius:14px;padding:12px;margin-top:10px}
-html{background:#030906}body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(40px + env(safe-area-inset-bottom))}body.platmenu .card{display:none}body.platmenu #menuCard{display:block}body.platmenu #lout{display:none}body.platmenu #refb{display:none}
-</style></head><body><div class="wrap">
+.sm{background:rgba(var(--accent-rgb),.15);color:var(--gold);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:800;font-size:12.5px}
+.sm.del{color:var(--danger);border-color:rgba(var(--danger-rgb),.4);background:rgba(var(--danger-rgb),.1)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--st-done);margin-left:6px}
+.dot.off{background:var(--muted)}
+.btn.danger{background:linear-gradient(135deg,var(--danger),var(--danger-dark));color:var(--on-danger)}
+.dangerbox{border:1px solid rgba(var(--danger-rgb),.45);background:rgba(var(--danger-rgb),.07);border-radius:14px;padding:12px;margin-top:10px}
+html{background:var(--bg-bot)}body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(40px + env(safe-area-inset-bottom))}body.platmenu .card{display:none}body.platmenu #menuCard{display:block}body.platmenu #lout{display:none}body.platmenu #refb{display:none}
+</style><script src="../theme.js?v=2"></script>
+</head><body><div class="wrap">
 <div id="login" class="login hidden"><div class="ring" id="ringL"></div><h1 style="font-size:20px;margin-bottom:6px">إدارة <span id="cnameL"></span></h1><p class="note">ادخل كلمة السر</p>
 <input type="password" id="pw" placeholder="كلمة السر" autocomplete="current-password"><div class="err" id="lerr"></div><button class="btn" id="lbtn">دخول</button></div>
 <div id="app" class="hidden">
@@ -76,13 +77,13 @@ html{background:#030906}body{padding-top:calc(16px + env(safe-area-inset-top));p
 <div id="mlist"></div>
 <div style="margin-top:14px;border-top:1px solid rgba(255,255,255,.12);padding-top:12px">
 <div style="display:flex;gap:8px;flex-wrap:wrap">
-<input id="mName" placeholder="اسم الصنف" style="flex:2;min-width:130px;padding:10px;border-radius:10px;background:rgba(255,255,255,.06);color:#f7f0dd;border:1px solid rgba(255,255,255,.12);width:100%">
-<input id="mPrice" placeholder="السعر" inputmode="decimal" style="flex:1;min-width:80px;padding:10px;border-radius:10px;background:rgba(255,255,255,.06);color:#f7f0dd;border:1px solid rgba(255,255,255,.12);width:100%">
-<input id="mCat" placeholder="القسم (اختياري)" style="flex:1;min-width:110px;padding:10px;border-radius:10px;background:rgba(255,255,255,.06);color:#f7f0dd;border:1px solid rgba(255,255,255,.12);width:100%">
+<input id="mName" placeholder="اسم الصنف" style="flex:2;min-width:130px;padding:10px;border-radius:10px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line);width:100%">
+<input id="mPrice" placeholder="السعر" inputmode="decimal" style="flex:1;min-width:80px;padding:10px;border-radius:10px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line);width:100%">
+<input id="mCat" placeholder="القسم (اختياري)" style="flex:1;min-width:110px;padding:10px;border-radius:10px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line);width:100%">
 </div>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-<input id="mDesc" placeholder="وصف قصير (اختياري)" style="flex:2;min-width:130px;padding:10px;border-radius:10px;background:rgba(255,255,255,.06);color:#f7f0dd;border:1px solid rgba(255,255,255,.12);width:100%">
-<input id="mImg" placeholder="لينك صورة (اختياري)" style="flex:2;min-width:130px;padding:10px;border-radius:10px;background:rgba(255,255,255,.06);color:#f7f0dd;border:1px solid rgba(255,255,255,.12);width:100%">
+<input id="mDesc" placeholder="وصف قصير (اختياري)" style="flex:2;min-width:130px;padding:10px;border-radius:10px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line);width:100%">
+<input id="mImg" placeholder="لينك صورة (اختياري)" style="flex:2;min-width:130px;padding:10px;border-radius:10px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line);width:100%">
 </div>
 <div class="err" id="merr"></div>
 <button class="btn" id="mAdd">إضافة صنف للمنيو</button>
@@ -104,10 +105,10 @@ html{background:#030906}body{padding-top:calc(16px + env(safe-area-inset-top));p
 <div class="err" id="acerr"></div><button class="btn" id="acbtn">حفظ وقت الإغلاق</button>
 <p class="note" id="aclast"></p></div>
 <div class="card"><h2>مسح بيانات الشيفت</h2>
-<p class="note">المسح بيأثر على بيانات النهاردة بس (الشيفت الحالي): بيحذف كل طلبات النهاردة ونداءات النادل وطلبات الفاتورة من شيت الطلبات، وبتصفر إحصائيات اليوم كلها. <b style="color:#ff8a7a">المنيو والأصناف والأسعار مش بتتمس خالص</b>، والأجهزة المتصلة بتفضل زي ما هي، وطلبات الأيام اللي فاتت بتفضل محفوظة.</p>
+<p class="note">المسح بيأثر على بيانات النهاردة بس (الشيفت الحالي): بيحذف كل طلبات النهاردة ونداءات النادل وطلبات الفاتورة من شيت الطلبات، وبتصفر إحصائيات اليوم كلها. <b style="color:var(--danger)">المنيو والأصناف والأسعار مش بتتمس خالص</b>، والأجهزة المتصلة بتفضل زي ما هي، وطلبات الأيام اللي فاتت بتفضل محفوظة.</p>
 <button class="btn danger" id="cbtn">مسح بيانات النهاردة</button>
 <div id="cstep" class="dangerbox hidden">
-<p class="note" style="color:#ff8a7a;margin-bottom:8px">متأكد؟ الخطوة دي مش بتتراجع. اكتب كلمة <b>مسح</b> في الخانة تحت عشان تأكد.</p>
+<p class="note" style="color:var(--danger);margin-bottom:8px">متأكد؟ الخطوة دي مش بتتراجع. اكتب كلمة <b>مسح</b> في الخانة تحت عشان تأكد.</p>
 <input type="text" id="cin" placeholder="اكتب: مسح" autocomplete="off">
 <div class="err" id="cerr"></div>
 <button class="btn danger" id="cbtn2">تأكيد المسح النهائي</button>
@@ -163,13 +164,13 @@ function renderMenu(){
     var head;
     if(ci===MRENAME){
       head='<div style="'+catStyle()+'">'+
-        '<input id="crn" value="'+E(k)+'" placeholder="اسم القسم" style="flex:1;min-width:90px;padding:8px;border-radius:8px;background:rgba(255,255,255,.06);color:#f7f0dd;border:1px solid rgba(255,255,255,.12)">'+
+        '<input id="crn" value="'+E(k)+'" placeholder="اسم القسم" style="flex:1;min-width:90px;padding:8px;border-radius:8px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line)">'+
         '<button class="sm" data-crok="'+ci+'">تأكيد</button><button class="sm" data-crno="1">إلغاء</button></div>'+
         '<div class="note" style="margin:0 0 6px">هيتغير على '+cats[k].length+' صنف</div>';
     }else{
       head='<div class="cathd" draggable="true" data-ci="'+ci+'" style="'+catStyle()+'">'+
         '<span style="cursor:grab;opacity:.55;font-size:16px">\u283f</span>'+
-        '<span style="font-weight:800;color:#d6ad47;flex:1">'+E(label)+'</span>'+
+        '<span style="font-weight:800;color:var(--accent);flex:1">'+E(label)+'</span>'+
         '<span style="opacity:.6;font-size:11px">'+cats[k].length+' صنف</span>'+
         (ci>0?'<button class="sm" data-cup="'+ci+'">\u2b06</button>':'')+
         (ci<order.length-1?'<button class="sm" data-cdn="'+ci+'">\u2b07</button>':'')+
@@ -180,11 +181,11 @@ function renderMenu(){
       var it=MITEMS[i];
       if(i===MEDIT){
         return '<div class="dev" style="display:block">'+
-          '<input id="eN'+i+'" value="'+E(it.name)+'" placeholder="اسم الصنف" style="padding:10px;border-radius:10px;background:rgba(255,255,255,.06);color:#f7f0dd;border:1px solid rgba(255,255,255,.12);width:100%;margin-bottom:6px">'+
-          '<input id="eP'+i+'" value="'+E(String(it.price))+'" inputmode="decimal" placeholder="السعر" style="padding:10px;border-radius:10px;background:rgba(255,255,255,.06);color:#f7f0dd;border:1px solid rgba(255,255,255,.12);width:100%;margin-bottom:6px">'+
-          '<input id="eC'+i+'" value="'+E(it.category||'')+'" placeholder="القسم" style="padding:10px;border-radius:10px;background:rgba(255,255,255,.06);color:#f7f0dd;border:1px solid rgba(255,255,255,.12);width:100%;margin-bottom:6px">'+
-          '<input id="eD'+i+'" value="'+E(it.desc||'')+'" placeholder="وصف قصير" style="padding:10px;border-radius:10px;background:rgba(255,255,255,.06);color:#f7f0dd;border:1px solid rgba(255,255,255,.12);width:100%;margin-bottom:6px">'+
-          '<input id="eI'+i+'" value="'+E(it.img||'')+'" placeholder="لينك صورة" style="padding:10px;border-radius:10px;background:rgba(255,255,255,.06);color:#f7f0dd;border:1px solid rgba(255,255,255,.12);width:100%;margin-bottom:8px">'+
+          '<input id="eN'+i+'" value="'+E(it.name)+'" placeholder="اسم الصنف" style="padding:10px;border-radius:10px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line);width:100%;margin-bottom:6px">'+
+          '<input id="eP'+i+'" value="'+E(String(it.price))+'" inputmode="decimal" placeholder="السعر" style="padding:10px;border-radius:10px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line);width:100%;margin-bottom:6px">'+
+          '<input id="eC'+i+'" value="'+E(it.category||'')+'" placeholder="القسم" style="padding:10px;border-radius:10px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line);width:100%;margin-bottom:6px">'+
+          '<input id="eD'+i+'" value="'+E(it.desc||'')+'" placeholder="وصف قصير" style="padding:10px;border-radius:10px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line);width:100%;margin-bottom:6px">'+
+          '<input id="eI'+i+'" value="'+E(it.img||'')+'" placeholder="لينك صورة" style="padding:10px;border-radius:10px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line);width:100%;margin-bottom:8px">'+
           '<div class="acts" style="width:100%"><button class="sm" data-msave="'+i+'">حفظ</button><button class="sm" data-mcancel="1">إلغاء</button></div></div>';
       }
       return '<div class="dev"><div class="nm"><b>'+E(it.name)+(it.hide?' <span class="pill p3">مخفي</span>':'')+'</b><div class="it">'+it.price+' '+E(CUR())+(it.desc?' — '+E(it.desc):'')+'</div></div>'+
@@ -212,7 +213,7 @@ function bindCats(){
   var drag=null;
   Array.prototype.forEach.call(el.querySelectorAll('.cathd'),function(h){
     h.addEventListener('dragstart',function(e){drag=+h.getAttribute('data-ci');try{e.dataTransfer.setData('text/plain',String(drag));e.dataTransfer.effectAllowed='move';}catch(x){}});
-    h.addEventListener('dragover',function(e){e.preventDefault();h.style.borderColor='#d6ad47';});
+    h.addEventListener('dragover',function(e){e.preventDefault();h.style.borderColor='var(--accent)';});
     h.addEventListener('dragleave',function(){h.style.borderColor='rgba(255,255,255,.18)';});
     h.addEventListener('drop',function(e){e.preventDefault();h.style.borderColor='rgba(255,255,255,.18)';var to=+h.getAttribute('data-ci');if(drag===null)return;move(drag,to);drag=null;});
     h.addEventListener('dragend',function(){drag=null;});
@@ -248,7 +249,7 @@ function saveMenu(){
 if(document.getElementById('mAdd'))document.getElementById('mAdd').onclick=addItem;
 function doLogin(){var pw=$('pw').value;if(!pw)return;$('lbtn').disabled=true;run('adminLogin',[pw],function(r){$('lbtn').disabled=false;
  if(r&&r.ok){TOK=r.token;try{localStorage.setItem('ov_adm',TOK)}catch(e){}$('lerr').textContent='';load()}
- else if(r&&r.error==='off'){$('lerr').style.color='#d6ad47';$('lerr').innerHTML='الكافيه موقوف دلوقتي.<br><span style="font-weight:400;font-size:13px;color:#c6bea9">رجع التشغيل من لوحة الكافيهات وبعدين حدّث الصفحة.</span>'} else $('lerr').textContent=(r&&r.error==='locked')?'محاولات كتير غلط. استنى 5 دقايق وجرب تاني.':'كلمة السر غلط'})}
+ else if(r&&r.error==='off'){$('lerr').style.color='var(--accent)';$('lerr').innerHTML='الكافيه موقوف دلوقتي.<br><span style="font-weight:400;font-size:13px;color:#c6bea9">رجع التشغيل من لوحة الكافيهات وبعدين حدّث الصفحة.</span>'} else $('lerr').textContent=(r&&r.error==='locked')?'محاولات كتير غلط. استنى 5 دقايق وجرب تاني.':'كلمة السر غلط'})}
 $('lbtn').onclick=doLogin;$('pw').onkeydown=function(e){if(e.key==='Enter')doLogin()};
 $('refb').onclick=load;
 $('lout').onclick=function(){run('adminLogout',[TOK],function(){showLogin()})};
@@ -300,14 +301,13 @@ window.OV_API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44
     ['apple-mobile-web-app-title','application-name'].forEach(function(k){var m=document.querySelector('meta[name="'+k+'"]');if(m&&nm)m.setAttribute('content',nm);});
     var th=document.querySelector('meta[name="theme-color"]');if(th&&i.bg)th.setAttribute('content',i.bg);
     var rs=document.documentElement.style;
-    if(i.accent){rs.setProperty('--accent',i.accent);rs.setProperty('--gold',i.accent);}
-    if(i.bg){rs.setProperty('--bg',i.bg);}
+    if(i.accent || i.bg){ try{ window.ovTheme(i.bg, i.accent); }catch(e){} }
     var ic=document.querySelector('link[rel="apple-touch-icon"]');
     if(ic){var probe=new Image();probe.onload=function(){ic.setAttribute('href','../'+SLUG+'.png');};probe.src='../'+SLUG+'.png';}
     var _rs=document.querySelectorAll('.ov-ring');
     for(var _q=0;_q<_rs.length;_q++){ var _rr=_rs[_q];
       _rr.textContent=((nm||'?').trim().charAt(0)||'?');
-      _rr.style.cssText='width:76%;height:76%;border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 40px Cairo,Tahoma,sans-serif;color:'+(i.accent||'#d6ad47'); }
+      _rr.style.cssText='width:76%;height:76%;border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 40px Cairo,Tahoma,sans-serif;color:'+'var(--accent)'; }
     var _fts=document.querySelectorAll('.footer');
     for(var _q2=0;_q2<_fts.length;_q2++){ _fts[_q2].innerHTML=(nm?'<b>'+nm+'</b> ':'')+''; }
     window.OV_CURRENCY=i.currency||'';window.OV_OFF=!!i.off;
