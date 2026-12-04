@@ -54,7 +54,7 @@ window.ovTheme = function(bg, accent){
     st.setProperty('--accent-soft', rgba(a, .15));
     st.setProperty('--accent-wash', rgba(a, .30));
     st.setProperty('--accent-dark', h2(mix(a, 0x000000, 0.35)));
-    st.setProperty('--on-accent', lum(a) > 0.32 ? '#1a1408' : '#ffffff');
+    st.setProperty('--on-accent', ratio(0x1a1408, a) >= ratio(0xffffff, a) ? '#1a1408' : '#ffffff');
     /* status colours keep their own hues so they stay distinct from the accent */
     /* new = blue, done = green, warn = amber, in progress = violet: none of them share the accent's hue */
     var stNew = tune(0x6fb4ff, card, 3.0), stDone = tune(0x5fd08a, card, 3.0), stWarn = tune(0xe8a33a, card, 3.0), stProg = tune(0xb98cff, card, 3.0);
@@ -72,7 +72,7 @@ window.ovTheme = function(bg, accent){
     st.setProperty('--st-done-soft', rgba(stDone, .18));
     st.setProperty('--danger-soft', rgba(danger, .16));
     st.setProperty('--danger-dark', h2(mix(danger, 0x000000, 0.35)));
-    st.setProperty('--on-danger', lum(danger) > 0.32 ? '#1a0a06' : '#ffffff');
+    st.setProperty('--on-danger', ratio(0x1a0a06, danger) >= ratio(0xffffff, danger) ? '#1a0a06' : '#ffffff');
     st.setProperty('--input-bg', lum(card) > 0.42 ? 'rgba(0,0,0,.05)' : 'rgba(255,255,255,.06)');
     st.setProperty('--input-line', lum(card) > 0.42 ? 'rgba(0,0,0,.16)' : 'rgba(255,255,255,.14)');
     window.ovThemeInfo = {
