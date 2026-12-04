@@ -51,13 +51,24 @@ code{background:#0b1f14;padding:3px 7px;border-radius:7px;font-size:12px;directi
   <div class="box">
     <h1 style="font-size:16px">كافيه جديد</h1>
     <label>اسم الكافيه (زي ما هيظهر للزبون)</label><input id="nm" placeholder="cafe name">
-    <label>كود اللينك (حروف انجليزي صغيرة وأرقام، من غير مسافات)</label><input id="sl" placeholder="cafename" dir="ltr">
+    <label>كود اللينك (حروف انجليزي صغيرة وأرقام وشرطة -، من غير مسافات)</label><input id="sl" placeholder="cafename" dir="ltr">
     <label>لون الكافيه</label><input id="ac" type="color" value="#d6ad47">
     <label>لون الخلفية</label><input id="bg" type="color" value="#0a1a12">
     <label>العملة</label><input id="cu" value="ج.م">
     <label>عدد الطاولات</label><input id="tb" type="number" value="20" min="1" max="200">
     <button id="addbtn">إضافة وتجهيز</button>
     <div id="addout" style="margin-top:12px"></div>
+  </div>
+
+  <div class="box hide" id="qrbox">
+    <h1 style="font-size:16px">QR الطاولات — <span id="qrn2"></span></h1>
+    <div style="font-size:13px;color:#c6bea9;margin-bottom:6px">كل كود بيفتح صفحة الكافيه على رقم الطاولة. حمّل الـ PDF واطبعه واقصصه.</div>
+    <label>عدد الطاولات</label><input id="qrn" type="number" min="1" max="200" value="20">
+    <button id="qrall">تحميل PDF لكل الطاولات</button>
+    <label>أو طاولة واحدة (لإعادة طباعة ستيكر)</label><input id="qrone" type="number" min="1" max="200" placeholder="3">
+    <button class="ghost" id="qr1">تحميل PDF لطاولة واحدة</button>
+    <div id="qrmsg" style="margin-top:10px;font-size:13px;color:#8ee6a8"></div>
+    <canvas id="qrprev" width="150" height="150" style="margin-top:12px;border-radius:10px;background:#fff"></canvas>
   </div>
 
   <div class="box">
@@ -71,6 +82,8 @@ code{background:#0b1f14;padding:3px 7px;border-radius:7px;font-size:12px;directi
   </div>
 </div>
 
+<script src="qrlib.js"></script>
+<script src="qr.js"></script>
 <script>
 var API = 'https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44uepsJlbVN0JCQSgDTYsULvgk_8A-K_szLF_GJKHx2K/exec';
 var TOK = '';
@@ -109,11 +122,14 @@ function load(){
       tr.innerHTML = '<td>' + c.name + '<br><span class="pill' + (on?'':' off') + '">' + (on?'شغال':'موقوف') + '</span></td>' +
         '<td><code>' + c.slug + '</code></td>' +
         '<td>' + c.tables + ' طاولة<br>' + c.currency + '</td>' +
-        '<td><button class="ghost" data-slug="' + c.slug + '" data-st="' + (on?'off':'active') + '">' + (on?'إيقاف':'تشغيل') + '</button>' +
+        '<td><button class="ghost" data-qr="' + c.slug + '" data-nm="' + c.name + '" data-tb="' + c.tables + '">QR الطاولات</button><button class="ghost" data-slug="' + c.slug + '" data-st="' + (on?'off':'active') + '">' + (on?'إيقاف':'تشغيل') + '</button>' +
         '<button class="ghost" data-copy="' + link(c.slug) + '">نسخ لينك العميل</button>' +
         '<button class="ghost" data-copy="' + staffLink(c.slug) + '">نسخ لينك الطاقم</button>' +
         '<button class="ghost" data-copy="' + adminLink(c.slug) + '">نسخ لينك المدير</button></td>';
       tb.appendChild(tr);
+    });
+    Array.prototype.forEach.call(tb.querySelectorAll('[data-qr]'), function(b){
+      b.onclick = function(){ openQr(b.getAttribute('data-qr'), b.getAttribute('data-nm'), b.getAttribute('data-tb')); };
     });
     Array.prototype.forEach.call(tb.querySelectorAll('[data-slug]'), function(b){
       b.onclick = function(){
@@ -173,6 +189,40 @@ $('pwbtn').onclick = function(){
       $('pwerr').textContent=m[r && r.error] || 'حصلت مشكلة، جرب تاني.';
     }
   }).catch(function(){ $('pwerr').textContent='مشكلة في الاتصال.'; });
+};
+
+var QRC = {slug:'', name:'', tables:0};
+function openQr(slug, name, tables){
+  QRC = {slug:slug, name:name||slug, tables:Number(tables)||20};
+  $('qrn2').textContent = QRC.name;
+  $('qrn').value = QRC.tables;
+  $('qrbox').classList.remove('hide');
+  $('qrmsg').textContent = '';
+  try{ CafeQr.preview($('qrprev'), CafeQr.link(slug,1), 150); }catch(e){}
+  $('qrbox').scrollIntoView({behavior:'smooth', block:'start'});
+}
+function qrGo(tables){
+  if(!QRC.slug) return;
+  var m = $('qrmsg'); m.style.color = '#c6bea9'; m.textContent = 'بيتجهز...';
+  CafeQr.build({name:QRC.name, slug:QRC.slug, tables:tables}).then(function(blob){
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'qr-' + QRC.slug + (tables.length === 1 ? ('-' + tables[0]) : '') + '.pdf';
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 6000);
+    m.style.color = '#8ee6a8'; m.textContent = 'اتنزل ✔';
+  }).catch(function(){ m.style.color = '#ff9c8f'; m.textContent = 'حصلت مشكلة في التجهيز، جرب تاني.'; });
+}
+$('qrall').onclick = function(){
+  var n = Number($('qrn').value || QRC.tables);
+  if(!(n >= 1 && n <= 200)){ $('qrmsg').textContent = 'اكتب عدد طاولات من ١ لـ ٢٠٠.'; return; }
+  var t = []; for(var i=1;i<=n;i++) t.push(i);
+  qrGo(t);
+};
+$('qr1').onclick = function(){
+  var n = Number($('qrone').value);
+  if(!(n >= 1 && n <= 200)){ $('qrmsg').textContent = 'اكتب رقم طاولة من ١ لـ ٢٠٠.'; return; }
+  qrGo([n]);
 };
 
 if(TOK) showApp(); else showLogin();
