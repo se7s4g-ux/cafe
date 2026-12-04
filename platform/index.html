@@ -197,6 +197,7 @@ function load(){
           '<button class="ghost mini" data-cp="pw" data-s="' + c.slug + '">نسخ</button></div></td>' +
         '<td><button class="ghost" data-qr="' + c.slug + '" data-nm="' + c.name + '" data-tb="' + c.tables + '">QR الطاولات</button><button class="ghost" data-slug="' + c.slug + '" data-st="' + (on?'off':'active') + '">' + (on?'إيقاف':'تشغيل') + '</button>' +
         '<button class="ghost" data-del="' + c.slug + '" data-nm="' + c.name + '">مسح</button>' +
+        '<button class="ghost" data-menu="' + c.slug + '">منيو</button>' +
         '<button class="ghost" data-copy="' + link(c.slug) + '">نسخ لينك العميل</button>' +
         '<button class="ghost" data-copy="' + staffLink(c.slug) + '">نسخ لينك الطاقم (فيه الإدارة)</button></td>';
       tb.appendChild(tr);
@@ -228,6 +229,9 @@ function load(){
         post('api=platformSet&tok=' + encodeURIComponent(TOK) + '&slug=' + b.getAttribute('data-slug') + '&status=' + b.getAttribute('data-st'))
           .then(function(){ load(); });
       };
+    });
+    Array.prototype.forEach.call(tb.querySelectorAll('[data-menu]'), function(b){
+      b.onclick = function(){ window.open('../admin/?c=' + encodeURIComponent(b.getAttribute('data-menu')) + '&embed=1&ptok=' + encodeURIComponent(TOK), '_blank'); };
     });
     Array.prototype.forEach.call(tb.querySelectorAll('[data-del]'), function(b){
       b.onclick = function(){ openDel(b.getAttribute('data-del'), b.getAttribute('data-nm')); };
