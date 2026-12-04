@@ -387,9 +387,37 @@ const EXEC_URL='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE4
 var OV_SLUG_EARLY=(function(){var m=location.search.match(/[?&]c=([a-z0-9-]+)/i);var s=m?m[1].toLowerCase():'';if(!s){try{s=localStorage.getItem('ov_slug')||'';}catch(e){}}if(s)window.OV_SLUG=s;return s;})();
 let CAFE_DEMO=false;
 fetch(EXEC_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:'api=info&k='+encodeURIComponent(window.OV_SLUG||'')}).then(function(r){return r.json()}).then(function(i){ if(i&&i.ok){ CAFE_DEMO=!!i.demo; if(i.maxTables) window.OV_TABLES=+i.maxTables||0; if(i.demo){ var b=document.createElement('div'); b.textContent='نسخة تجريبية - Demo'; b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;background:#b3261e;color:#fff;text-align:center;font:700 13px Cairo,Tahoma,sans-serif;padding:4px'; document.body.appendChild(b);} } }).catch(function(){});
-function cafePost(q){ var s=window.OV_SLUG||''; return fetch(EXEC_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:q+'&k='+encodeURIComponent(s),keepalive:true}).then(function(r){return r.json()}); }
+function cafePost(q){
+  /* Apps Script can drop the first request (cold start, stale mobile connection, an HTML
+     error page). Retry on a network error or a non-JSON reply. Every order carries a ck,
+     and the server answers a repeated ck with the same order, so a retry never duplicates. */
+  var s=window.OV_SLUG||'', body=q+'&k='+encodeURIComponent(s), tries=0, waited=false, delays=[0,500,1500,3000];
+  function attempt(){
+    var ctl=(typeof AbortController!=='undefined')?new AbortController():null, to=ctl?setTimeout(function(){ try{ctl.abort();}catch(e){} },25000):0;
+    var opt={method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:body,keepalive:tries===0};
+    if(ctl) opt.signal=ctl.signal;
+    return fetch(EXEC_URL,opt).then(function(r){ return r.json(); }).then(function(j){
+      if(to) clearTimeout(to);
+      /* 'wait' on a retry means our own earlier attempt already reached the server (it sets
+         the rate limit). A waiter or bill call is then already registered. An order is sent
+         again once the 5 s limit has passed: the server returns the same order for the same ck. */
+      if(tries>0 && j && j.error==='wait'){
+        if(q.indexOf('%22type%22%3A%22order%22')<0) return {ok:true,dup:true};
+        if(!waited){ waited=true; return new Promise(function(res){ setTimeout(res,5600); }).then(attempt); }
+      }
+      return j;
+    },function(e){
+      if(to) clearTimeout(to);
+      tries++;
+      if(tries>=delays.length) throw e;
+      return new Promise(function(res){ setTimeout(res,delays[tries]); }).then(attempt);
+    });
+  }
+  return attempt();
+}
 function sendToStaff(payload){
   try{
+    if(payload && !payload.ck) payload.ck='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
     return cafePost('api=addRequest&p='+encodeURIComponent(JSON.stringify(payload))).then(function(r){
       if(r&&r.ok){ return r; }
       try{ toast(r&&r.error==='demo'?'نسخة تجريبية: الطاولة خارج الحد':(r&&r.error==='wait'?'استنى ثواني وجرب تاني':'تعذر إرسال الطلب، نادي الموظف')); }catch(e){}
