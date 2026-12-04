@@ -317,29 +317,6 @@ function markDone(id){
 
 /* ---------- استقبال ---------- */
 /* ---------- إشعار الموبايل: التابلت هو اللي يبعته ---------- */
-/* صفحة العميل مش بتشوف قناة الإشعارات. التابلت بيسأل السيرفر ياخد تصريح
-   إرسال لكل طلب جديد (مرة واحدة بس لكل طلب) وبعدين يبعته من نت الكافيه. */
-function announce(list){
-  if(!list || !list.length) return;
-  var ids = list.map(function(r){ return r.id; }).filter(Boolean);
-  if(!ids.length) return;
-  api('api=claimNotify&ids=' + encodeURIComponent(ids.join(','))).then(function(r){
-    if(!r || !r.ok || !r.topic || !r.ids || !r.ids.length) return;
-    var byId = {}; list.forEach(function(x){ byId[x.id] = x; });
-    var titles = { order: 'طلب جديد', waiter: 'نداء نادل', bill: 'طلب فاتورة' };
-    r.ids.forEach(function(id){
-      var o = byId[id]; if(!o) return;
-      var msg = o.type === 'order' ? ('الإجمالي: ' + (o.total || 0))
-        : (o.type === 'bill' && o.items && o.items[0] ? ('الدفع: ' + o.items[0].n) : 'افتح شاشة الطلبات');
-      try{
-        fetch('https://ntfy.sh/', { method:'POST', headers:{'Content-Type':'application/json'}, keepalive:true,
-          body: JSON.stringify({ topic: r.topic, title: (titles[o.type] || 'طلب') + ' — طاولة ' + o.table, message: msg, priority: 4, tags: ['bell'] })
-        }).catch(function(){});
-      }catch(e){}
-    });
-  }).catch(function(){});
-}
-
 function ingest(list){
   let fresh=false; const freshItems=[];
   (list||[]).forEach(r=>{
@@ -353,7 +330,6 @@ function ingest(list){
       freshItems.push(r);
     }
   });
-  if(freshItems.length) announce(freshItems);
   if(fresh){
     beep();
     setTimeout(beep, 1400);
