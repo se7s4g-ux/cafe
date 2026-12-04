@@ -317,6 +317,7 @@ function setStatus(id,s){
   if(!r) return;
   const before = stOf(r);
   r.status = s;
+  r.localAt = Date.now();
   if(s==='delivered') r.done=true;
   render();
   api('api=status&id='+encodeURIComponent(id)+'&s='+s).then(function(res){
@@ -382,7 +383,13 @@ function ingest(list){
   (list||[]).forEach(r=>{
     if(!r || !r.id) return;
     const cur = requests.find(x=>x.id===r.id);
-    if(cur){ cur.status=r.status; cur.items=r.items; cur.total=r.total; cur.table=r.table; cur.type=r.type; return; }
+    if(cur){
+      var rank={new:0,accepted:1,preparing:2,ready:3,delivered:4};
+      var srv=r.status||'new', mine=cur.status||'new';
+      var fresh = cur.localAt && (Date.now()-cur.localAt) < 20000;
+      if(!fresh || (rank[srv]||0) >= (rank[mine]||0)) cur.status=srv;
+      cur.items=r.items; cur.total=r.total; cur.table=r.table; cur.type=r.type; return;
+    }
     if(!knownIds.has(r.id)){
       r.isNew = true;
       requests.push(r);
