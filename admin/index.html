@@ -103,7 +103,8 @@ html,body{max-width:100%;overflow-x:clip}</style><script src="../theme.js?v=3"><
 <div id="mlist"></div>
 <div style="margin-top:14px;border-top:1px solid rgba(255,255,255,.12);padding-top:12px">
 <div style="display:flex;gap:8px;flex-wrap:wrap">
-<input id="mName" placeholder="اسم الصنف" style="flex:2;min-width:130px;padding:10px;border-radius:10px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line);width:100%">
+<input id="mNameAr" placeholder="اسم الصنف بالعربي" dir="rtl" style="flex:1;min-width:120px;padding:10px;border-radius:10px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line);width:100%">
+<input id="mNameEn" placeholder="English name (اختياري)" dir="ltr" style="flex:1;min-width:120px;padding:10px;border-radius:10px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line);width:100%">
 <input id="mPrice" placeholder="السعر" inputmode="decimal" style="flex:1;min-width:80px;padding:10px;border-radius:10px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line);width:100%">
 <input id="mCat" placeholder="القسم (اختياري)" style="flex:1;min-width:110px;padding:10px;border-radius:10px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line);width:100%">
 </div>
@@ -178,6 +179,9 @@ var MITEMS=[], MEDIT=-1;
 function CUR(){return (window.OV_CURRENCY||'')||'ر.س'}
 function loadMenu(){run('adminMenuGet',[TOK],function(r){if(!r||!r.ok)return;MITEMS=(r.items||[]).slice();if(r.currency)window.OV_CURRENCY=r.currency;renderMenu();})}
 var MRENAME=-1;
+/* One stored name field holds both languages as "AR | EN", which is what the customer and staff pages already show. */
+function splitName(s){var t=String(s||''),i=t.indexOf('|');if(i<0)return{t:t.trim(),e:''};return{t:t.slice(0,i).trim(),e:t.slice(i+1).trim()};}
+function joinName(a,b){a=String(a||'').trim();b=String(b||'').trim();return b?(a?a+' | '+b:b):a;}
 function menuGroups(){
   var cats={},order=[];
   MITEMS.forEach(function(it,i){var k=it.category||'';if(!cats[k]){cats[k]=[];order.push(k);}cats[k].push(i);});
@@ -211,14 +215,15 @@ function renderMenu(){
       var it=MITEMS[i];
       if(i===MEDIT){
         return '<div class="dev" style="display:block">'+
-          '<input id="eN'+i+'" value="'+E(it.name)+'" placeholder="اسم الصنف" style="padding:10px;border-radius:10px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line);width:100%;margin-bottom:6px">'+
+          '<input id="eNA'+i+'" value="'+E(splitName(it.name).t)+'" placeholder="اسم الصنف بالعربي" dir="rtl" style="padding:10px;border-radius:10px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line);width:100%;margin-bottom:6px">'+
+          '<input id="eNE'+i+'" value="'+E(splitName(it.name).e)+'" placeholder="English name (اختياري)" dir="ltr" style="padding:10px;border-radius:10px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line);width:100%;margin-bottom:6px">'+
           '<input id="eP'+i+'" value="'+E(String(it.price))+'" inputmode="decimal" placeholder="السعر" style="padding:10px;border-radius:10px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line);width:100%;margin-bottom:6px">'+
           '<input id="eC'+i+'" value="'+E(it.category||'')+'" placeholder="القسم" style="padding:10px;border-radius:10px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line);width:100%;margin-bottom:6px">'+
           '<input id="eD'+i+'" value="'+E(it.desc||'')+'" placeholder="وصف قصير" style="padding:10px;border-radius:10px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line);width:100%;margin-bottom:6px">'+
           '<input id="eI'+i+'" value="'+E(it.img||'')+'" placeholder="لينك صورة" style="padding:10px;border-radius:10px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line);width:100%;margin-bottom:8px">'+
           '<div class="acts" style="width:100%"><button class="sm" data-msave="'+i+'">حفظ</button><button class="sm" data-mcancel="1">إلغاء</button></div></div>';
       }
-      return '<div class="dev"><div class="nm"><b>'+E(it.name)+(it.hide?' <span class="pill p3">مخفي</span>':'')+'</b><div class="it">'+it.price+' '+E(CUR())+(it.desc?' — '+E(it.desc):'')+'</div></div>'+
+      return '<div class="dev"><div class="nm"><b>'+E(it.name)+(it.hide?' <span class="pill p3">مخفي</span>':'')+'</b><div class="it">'+it.price+' '+E(CUR())+(it.desc?' — '+E(it.desc):'')+(splitName(it.name).e?'<br><span dir="ltr">'+E(splitName(it.name).e)+'</span>':'')+'</div></div>'+
         '<div class="acts"><button class="sm" data-medit="'+i+'">تعديل</button><button class="sm" data-mhide="'+i+'">'+(it.hide?'إظهار':'إخفاء')+'</button><button class="sm" data-mdel="'+i+'">حذف</button></div></div>';
     }).join('');
   }).join('');
@@ -254,7 +259,7 @@ function bindMenu(){
   Array.prototype.forEach.call(el.querySelectorAll('[data-medit]'),function(b){b.onclick=function(){MEDIT=+b.getAttribute('data-medit');renderMenu();};});
   Array.prototype.forEach.call(el.querySelectorAll('[data-mcancel]'),function(b){b.onclick=function(){MEDIT=-1;renderMenu();};});
   Array.prototype.forEach.call(el.querySelectorAll('[data-msave]'),function(b){b.onclick=function(){
-    var i=+b.getAttribute('data-msave'),n=$('eN'+i).value.trim();
+    var i=+b.getAttribute('data-msave'),n=joinName($('eNA'+i).value,$('eNE'+i).value);
     if(!n){$('merr').textContent='اسم الصنف مطلوب';return;}
     MITEMS[i]={category:$('eC'+i).value.trim(),name:n,price:Number($('eP'+i).value)||0,desc:$('eD'+i).value.trim(),img:$('eI'+i).value.trim(),hide:!!MITEMS[i].hide};
     MEDIT=-1;$('merr').textContent='';saveMenu();};});
@@ -263,10 +268,10 @@ function bindMenu(){
   bindCats();
 }
 function addItem(){
-  var n=$('mName').value.trim();
+  var n=joinName($('mNameAr').value,$('mNameEn').value);
   if(!n){$('merr').textContent='اكتب اسم الصنف';return;}
   MITEMS.push({category:$('mCat').value.trim(),name:n,price:Number($('mPrice').value)||0,desc:$('mDesc').value.trim(),img:$('mImg').value.trim(),hide:false});
-  $('mName').value='';$('mPrice').value='';$('mDesc').value='';$('mImg').value='';$('merr').textContent='';
+  $('mNameAr').value='';$('mNameEn').value='';$('mPrice').value='';$('mDesc').value='';$('mImg').value='';$('merr').textContent='';
   saveMenu();
 }
 function saveMenu(){
