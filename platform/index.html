@@ -445,18 +445,18 @@ function iconData(src, size, bg, letter){
         g.drawImage(im, Math.round((size - w) / 2), Math.round((size - h) / 2), w, h);
         /* keep the PNG small enough to travel inside the create-cafe request */
         var out = c.toDataURL('image/png');
-        var cap = 150000, sm = 128;
-        while(out.length > cap && sm >= 32){
+        var cap = 120000, steps = [256, 192, 128, 96, 64], k;
+        for(k = 0; k < steps.length && out.length > cap; k++){
+          var sm = steps[k];
           var t = document.createElement('canvas'); t.width = sm; t.height = sm;
           var tg = t.getContext('2d');
           tg.fillStyle = bg || '#0a1a12'; tg.fillRect(0, 0, sm, sm);
           var s2 = Math.min(sm / im.width, sm / im.height);
           tg.drawImage(im, Math.round((sm - im.width * s2) / 2), Math.round((sm - im.height * s2) / 2), Math.round(im.width * s2), Math.round(im.height * s2));
-          g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+          g.imageSmoothingEnabled = false;
           g.fillStyle = bg || '#0a1a12'; g.fillRect(0, 0, size, size);
           g.drawImage(t, 0, 0, size, size);
           out = c.toDataURL('image/png');
-          sm = Math.round(sm / 2);
         }
         try { res(out); return; } catch(e){}
       } catch(e){}
