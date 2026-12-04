@@ -233,7 +233,7 @@ const API = 'https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44ue
 window.OVK=function(k){ var m=location.search.match(/[?&]c=([a-z0-9-]+)/i), s=m?m[1].toLowerCase():''; if(!s){try{s=localStorage.getItem('ov_slug')||'';}catch(e){}} return k+'_'+s; };
 try{ localStorage.removeItem('ov_stok'); localStorage.removeItem('ov_ntok'); }catch(e){}
 let STOK=''; try{STOK=localStorage.getItem(OVK('ov_stok'))||''}catch(e){}
-async function rawApi(q){ const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:q+'&k='+encodeURIComponent(window.OV_SLUG||'')}); return r.json(); }
+async function rawApi(q){ var ac=new AbortController(), tm=setTimeout(function(){ ac.abort(); },25000); try{ const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:q+'&k='+encodeURIComponent(window.OV_SLUG||''),signal:ac.signal}); return await r.json(); } finally{ clearTimeout(tm); } }
 async function api(q){ const used=STOK; if(!used){ if(!document.getElementById('pinGate')) showPin(); throw new Error('auth'); } const j=await rawApi(q+'&tok='+encodeURIComponent(used)); if(j&&j.error==='auth'){ /* a reply for an OLD token (e.g. a poll sent before login) must not wipe the fresh one */ if(used!==STOK) throw new Error('auth-stale'); try{localStorage.removeItem(OVK('ov_stok'))}catch(e){} STOK=''; showPin(); throw new Error('auth'); } return j; }
 function showPin(){
   if(document.getElementById('pinGate')) return;
@@ -242,9 +242,9 @@ function showPin(){
   g.innerHTML='<div style="font-size:22px;font-weight:800;color:var(--ink)">ادخل رمز الموظفين</div><input id="pinIn" type="password" inputmode="numeric" autocomplete="off" style="font-family:inherit;font-size:26px;text-align:center;padding:12px;border-radius:12px;border:2px solid var(--accent);background:var(--card);color:var(--ink);width:230px;max-width:100%"><button id="pinGo" style="font-family:inherit;font-size:18px;font-weight:800;padding:12px 40px;border-radius:12px;border:0;background:var(--accent);color:var(--on-accent);cursor:pointer">دخول</button><div id="pinErr" style="min-height:22px;color:var(--danger);font-weight:700"></div>';
   document.body.appendChild(g);
   var go=async function(){ var v=document.getElementById('pinIn').value; if(!v) return; var e=document.getElementById('pinErr'); e.textContent='';
-    try{ var r=await rawApi('api=staffLogin&pin='+encodeURIComponent(v)); if(r&&r.ok){ STOK=r.token; try{localStorage.setItem(OVK('ov_stok'),STOK)}catch(x){} g.remove(); try{ ovPush(false); }catch(x){} try{ if(r.boot&&Array.isArray(r.boot.list)){ ingest(r.boot.list); if(Array.isArray(r.boot.tables)){ openTables=r.boot.tables; renderTables(); } var _c=document.getElementById('conn'); if(_c)_c.classList.remove('off'); var _ct=document.getElementById('connTxt'); if(_ct)_ct.textContent='متصل'; } }catch(x){} if(typeof poll==='function') poll(); }
+    try{ var r=null; for(var _t=0;_t<3;_t++){ try{ r=await rawApi('api=staffLogin&pin='+encodeURIComponent(v)); }catch(_e){ r=null; } if(r&&r.error!=='busy'&&r.error!=='server') break; e.textContent='السيرفر مشغول، بحاول تاني...'; await new Promise(function(z){ setTimeout(z,1500); }); } if(!r) throw new Error('net'); e.textContent='';  if(r&&r.ok){ STOK=r.token; try{localStorage.setItem(OVK('ov_stok'),STOK)}catch(x){} g.remove(); try{ ovPush(false); }catch(x){} try{ if(r.boot&&Array.isArray(r.boot.list)){ ingest(r.boot.list); if(Array.isArray(r.boot.tables)){ openTables=r.boot.tables; renderTables(); } var _c=document.getElementById('conn'); if(_c)_c.classList.remove('off'); var _ct=document.getElementById('connTxt'); if(_ct)_ct.textContent='متصل'; } }catch(x){} if(typeof poll==='function') poll(); }
       else if(r&&r.error==='off'){ e.style.color='var(--ink)'; e.innerHTML='الكافيه موقوف دلوقتي.<br><span style="font-weight:400;font-size:13px;color:var(--muted)">رجع التشغيل من لوحة الكافيهات وبعدين حدّث الصفحة.</span>'; }
-      else e.textContent=(r&&r.error==='locked')?'محاولات كتير. استنى 5 دقايق':'الرمز غلط'; }catch(x){ e.textContent='مشكلة في الاتصال'; } };
+      else if(r&&(r.error==='busy'||r.error==='server')) e.textContent='السيرفر مشغول، جرب تاني بعد شوية'; else e.textContent=(r&&r.error==='locked')?'محاولات كتير. استنى 5 دقايق':'الرمز غلط'; }catch(x){ e.textContent='مشكلة في الاتصال'; } };
   document.getElementById('pinGo').onclick=go; document.getElementById('pinIn').onkeydown=function(ev){ if(ev.key==='Enter') go(); };
   setTimeout(function(){ document.getElementById('pinIn').focus(); },100);
 }
@@ -433,21 +433,31 @@ function ingest(list){
   }
   render();
 }
+var __pi=false,__pf=0,__pn=0,__pt=null;
+function pollNext(ms){ clearTimeout(__pt); __pt=setTimeout(poll,ms); }
 function poll(){
-  devPing(); if(window.__blocked) return;
+  if(window.__blocked) return;
   if(!LIVE) return;
+  if(__pi) return;
+  __pi=true; clearTimeout(__pt); devPing();
   api('api=list').then(list=>{
       if(!Array.isArray(list)) throw new Error('bad');
       const srvIds=new Set(list.map(function(r){return r.id;}));
       requests.forEach(function(r){ if(!r.done && !srvIds.has(r.id)){ r.done=true; r.isNew=false; } });
       ingest(list);
-      api('api=tables').then(function(ts){ if(Array.isArray(ts)){ openTables=ts; if(!document.querySelector('.tchip[data-c="1"]') && !document.querySelector('.tchip:disabled')) renderTables(); } }).catch(function(){});
+      __pf=0;
       document.getElementById('conn').classList.remove('off');
       document.getElementById('connTxt').textContent='متصل';
-    }).catch(()=>{
-      document.getElementById('conn').classList.add('off');
-      document.getElementById('connTxt').textContent='انقطع الاتصال';
-    });
+      if((__pn++)%2===0) return api('api=tables').then(function(ts){ if(Array.isArray(ts)){ openTables=ts; if(!document.querySelector('.tchip[data-c="1"]') && !document.querySelector('.tchip:disabled')) renderTables(); } }).catch(function(){});
+    }).catch(function(e){
+      if(e&&(e.message==='auth'||e.message==='auth-stale')) return;
+      /* one slow or busy reply is normal on the shared server: only show offline after 3 failures in a row, and keep retrying with backoff */
+      __pf++;
+      if(__pf>=3){
+        document.getElementById('conn').classList.add('off');
+        document.getElementById('connTxt').textContent='انقطع الاتصال';
+      } else { document.getElementById('connTxt').textContent='متصل'; }
+    }).then(function(){ __pi=false; pollNext(__pf? Math.min(POLL_SECONDS*1000*Math.pow(1.6,__pf),20000) : POLL_SECONDS*1000); });
 }
 
 /* ---------- وضع تجريبي ---------- */
@@ -494,10 +504,10 @@ async function keepAwake(){
     await wakeVid.play();
   }catch(e){}
 }
-document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible') keepAwake(); });
+document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible'){ keepAwake(); poll(); } });
 keepAwake();
 
-poll(); setInterval(poll, POLL_SECONDS*1000);
+poll();
 }
 render();
 if('serviceWorker' in navigator){
