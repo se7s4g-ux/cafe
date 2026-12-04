@@ -4,6 +4,41 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title></title>
+<script>
+/* slug survives a home-screen shortcut that drops ?c= : localStorage + a cookie (iOS standalone apps
+   have their own storage, cookies are shared with Safari), and a code entry instead of a dead end */
+window.ovCookie=function(n){ try{ var m=document.cookie.match(new RegExp('(^|; )'+n+'=([^;]*)')); return m?decodeURIComponent(m[2]):''; }catch(e){ return ''; } };
+window.ovSetCookie=function(n,v){ try{ document.cookie=n+'='+encodeURIComponent(v)+';path=/;max-age=31536000;SameSite=Lax'; }catch(e){} };
+window.ovSlugResolve=function(){
+  var m=location.search.match(/[?&]c=([a-z0-9-]+)/i), s=m?m[1].toLowerCase():'';
+  if(s){ try{localStorage.setItem('ov_slug',s);}catch(e){} ovSetCookie('ov_slug',s); return s; }
+  try{ s=localStorage.getItem('ov_slug')||''; }catch(e){ s=''; }
+  if(!s) s=ovCookie('ov_slug');
+  if(s){ try{localStorage.setItem('ov_slug',s);}catch(e){} ovSetCookie('ov_slug',s); }
+  return s;
+};
+window.ovStampUrl=function(slug){
+  try{
+    if(!slug || /[?&]c=/.test(location.search)) return;
+    var q=location.search?location.search.slice(1):'';
+    var u=location.pathname+'?'+(q?q+'&':'')+'c='+encodeURIComponent(slug)+location.hash;
+    history.replaceState(null,'',u);
+  }catch(e){}
+};
+window.ovAskSlug=function(msg){
+  var d=document.createElement('div');
+  d.style.cssText='position:fixed;inset:0;z-index:2147483650;background:#111;color:#fff;font:16px Cairo,Tahoma,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;text-align:center;gap:14px;direction:rtl';
+  var h=document.createElement('div'); h.style.cssText='font-weight:800;font-size:20px'; h.textContent=msg||'\u0627\u0643\u062a\u0628 \u0643\u0648\u062f \u0627\u0644\u0643\u0627\u0641\u064a\u0647'; d.appendChild(h);
+  var t=document.createElement('div'); t.style.cssText='opacity:.75;font-size:13px;max-width:320px'; t.textContent='\u0645\u062b\u0627\u0644: ovcafe \u0623\u0648 faridacafe'; d.appendChild(t);
+  var inp=document.createElement('input'); inp.type='text'; inp.placeholder='cafe-code'; inp.autocapitalize='none'; inp.autocorrect='off'; inp.spellcheck=false;
+  inp.style.cssText='width:100%;max-width:320px;box-sizing:border-box;font:700 18px Cairo,Tahoma,sans-serif;text-align:center;padding:14px;border-radius:14px;border:1.5px solid #444;background:#1b1b1b;color:#fff';
+  var b=document.createElement('button'); b.textContent='\u062f\u062e\u0648\u0644';
+  b.style.cssText='width:100%;max-width:320px;border:0;border-radius:999px;padding:14px;font:800 16px Cairo,Tahoma,sans-serif;background:#d6ad47;color:#111';
+  function go(){ var v=(inp.value||'').trim().toLowerCase().replace(/[^a-z0-9-]/g,''); if(!v) return; try{localStorage.setItem('ov_slug',v);}catch(e){} ovSetCookie('ov_slug',v); location.replace('?c='+encodeURIComponent(v)); }
+  b.onclick=go; inp.addEventListener('keydown',function(e){ if(e.key==='Enter') go(); });
+  d.appendChild(inp); d.appendChild(b); document.body.appendChild(d); setTimeout(function(){ try{inp.focus();}catch(e){} },200);
+};
+</script>
 <script src="theme.js?v=3"></script>
 <script>
 /* paint the cached brand before anything renders; the live config corrects it */
@@ -398,7 +433,7 @@ function renderPay(){ var el=document.getElementById('payRow'); if(!el) return; 
 let lang='ar', table=0, curCat=0, cart={}, pending=null;
 /* إرسال الطلب لشاشة الطاقم عن طريق Apps Script */
 const EXEC_URL='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44uepsJlbVN0JCQSgDTYsULvgk_8A-K_szLF_GJKHx2K/exec';
-var OV_SLUG_EARLY=(function(){var m=location.search.match(/[?&]c=([a-z0-9-]+)/i);var s=m?m[1].toLowerCase():'';if(!s){try{s=localStorage.getItem('ov_slug')||'';}catch(e){}}if(s)window.OV_SLUG=s;return s;})();
+var OV_SLUG_EARLY=(function(){var s=ovSlugResolve();if(s){window.OV_SLUG=s;ovStampUrl(s);}return s;})();
 let CAFE_DEMO=false;
 fetch(EXEC_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:'api=info&k='+encodeURIComponent(window.OV_SLUG||'')}).then(function(r){return r.json()}).then(function(i){ if(i&&i.ok){ CAFE_DEMO=!!i.demo; if(i.maxTables) window.OV_TABLES=+i.maxTables||0; if(i.demo){ var b=document.createElement('div'); b.textContent='نسخة تجريبية - Demo'; b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;background:#b3261e;color:#fff;text-align:center;font:700 13px Cairo,Tahoma,sans-serif;padding:4px'; document.body.appendChild(b);} } }).catch(function(){});
 function cafePost(q){
@@ -696,9 +731,9 @@ else { go('s-lang'); }
 <script>
 window.OV_API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44uepsJlbVN0JCQSgDTYsULvgk_8A-K_szLF_GJKHx2K/exec';
 (function(){
-  var SLUG=(function(){var m=location.search.match(/[?&]c=([a-z0-9-]+)/i);var s=m?m[1].toLowerCase():'';try{if(s)localStorage.setItem('ov_slug',s);else s=localStorage.getItem('ov_slug')||'';}catch(e){}return s;})();
+  var SLUG=ovSlugResolve();
   window.OV_SLUG=SLUG;
-  if(!SLUG){document.documentElement.innerHTML='<body style="font:16px Cairo,Tahoma,sans-serif;padding:40px;text-align:center;color:#333"><h2>الرابط ناقص</h2><p>افتح لينك الكافيه كامل، فيه <b>?c=</b> في الآخر.</p></body>';return;}
+  if(!SLUG){ovAskSlug();return;}
   fetch('https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44uepsJlbVN0JCQSgDTYsULvgk_8A-K_szLF_GJKHx2K/exec?api=info&k='+encodeURIComponent(SLUG),{cache:'no-store'}).then(function(r){return r.json()}).then(function(i){
     if(!i||!i.ok){document.title='كافيه غير معروف';var b=document.createElement('div');b.style.cssText='position:fixed;inset:0;z-index:99999;background:#111;color:#fff;font:16px Cairo,Tahoma,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px';b.textContent='الكافيه ده مش موجود أو اللينك غلط.';document.body.appendChild(b);return;}
     var nm=i.name||'';
