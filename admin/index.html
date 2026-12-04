@@ -429,4 +429,28 @@ window.OV_API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44
   b.onclick=function(){f=!f;try{localStorage.setItem(KEY,f?'1':'0');}catch(e){}apply(f);};
 })();
 </script>
+<script>
+(function(){
+  if(document.body.classList.contains('platmenu'))return;
+  var OPEN={'إحصائيات اليوم':1};
+  var cards=document.querySelectorAll('.card');
+  Array.prototype.forEach.call(cards,function(card){
+    if(card.closest('#login'))return;
+    var h=null;for(var i=0;i<card.children.length;i++){if(card.children[i].tagName==='H2'){h=card.children[i];break;}}
+    if(!h||h.querySelector('button'))return;
+    var title=h.textContent.replace(/\s+/g,' ').trim();
+    var body=document.createElement('div');body.className='foldBody';
+    while(h.nextSibling)body.appendChild(h.nextSibling);
+    card.appendChild(body);
+    var b=document.createElement('button');b.type='button';b.className='sm';b.style.cssText='margin-inline-start:10px;padding:2px 10px;cursor:pointer';
+    h.appendChild(b);h.style.cursor='pointer';
+    var KEY='ov_admin_fold_'+(card.id||title.replace(/[^\u0600-\u06FFa-z]/gi,'').slice(0,18)),f=!OPEN[title];try{var v=localStorage.getItem(KEY);if(v!==null)f=v==='1';}catch(e){}
+    function apply(){body.style.display=f?'none':'';b.textContent=f?'\u25BE':'\u25B4';b.setAttribute('aria-expanded',f?'false':'true');b.title=(f?'فتح ':'طي ')+title;}
+    apply();
+    function tog(){f=!f;try{localStorage.setItem(KEY,f?'1':'0');}catch(e){}apply();}
+    b.onclick=function(e){e.stopPropagation();tog();};
+    h.onclick=function(e){if(e.target&&e.target.closest&&e.target.closest('button'))return;tog();};
+  });
+})();
+</script>
 </body></html>
