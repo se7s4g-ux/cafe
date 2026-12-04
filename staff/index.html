@@ -140,7 +140,7 @@ window.ovSetManifest=function(b){
     if(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)) return;
     var sm=location.search.match(/[?&]c=([a-z0-9-]+)/i), slug=sm?sm[1].toLowerCase():''; try{ if(!slug) slug=localStorage.getItem('ov_slug')||''; }catch(e){}
     if(!slug) return;
-    var u='m/'+slug+'.webmanifest?v=1';
+    var u='m/'+slug+'.webmanifest?v=2';
     fetch(u,{method:'HEAD',cache:'no-cache'}).then(function(r){
       if(!r.ok) return;
       var l=document.querySelector('link[rel="manifest"]'); if(!l){ l=document.createElement('link'); l.rel='manifest'; document.head.appendChild(l); }
