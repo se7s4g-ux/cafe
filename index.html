@@ -485,7 +485,8 @@ if(SERVER_TABLE) table = SERVER_TABLE;
 const qp = new URLSearchParams(location.search);
 if(qp.get('t')) table = +qp.get('t') || table;
 
-function CUR(){ var c=(window.OV_CURRENCY||'').trim(); if(lang==='en' && (!c || /[\u0600-\u06FF]/.test(c))) return T.en.sar; return c || T[lang].sar; }
+var CUR_EN={'\u0631.\u0633':'SAR','\u062c.\u0645':'EGP','\u062f.\u0625':'AED','\u062f.\u0643':'KWD','\u0631.\u0642':'QAR','\u062f.\u0628':'BHD','\u0631.\u0639':'OMR','\u062f.\u0623':'JOD','\u0644.\u0633':'SYP','\u062f.\u0644':'LYD','\u062f.\u062a':'TND','\u062f.\u062c':'DZD','\u062f.\u0645':'MAD'};
+function CUR(){ var c=(window.OV_CURRENCY||'').trim(); if(lang==='en'){ if(!c) return T.en.sar; if(CUR_EN[c]) return CUR_EN[c]; } return c || T[lang].sar; }
 window.ovRefresh=function(){ try{ applyLang(); }catch(e){} };
 function loadMenu(){
   var s = window.OV_SLUG || OV_SLUG_EARLY || '';
