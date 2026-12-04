@@ -184,6 +184,7 @@ function showPin(){
   document.body.appendChild(g);
   var go=async function(){ var v=document.getElementById('pinIn').value; if(!v) return; var e=document.getElementById('pinErr'); e.textContent='';
     try{ var r=await rawApi('api=staffLogin&pin='+encodeURIComponent(v)); if(r&&r.ok){ STOK=r.token; try{localStorage.setItem('ov_stok',STOK)}catch(x){} g.remove(); if(typeof poll==='function') poll(); }
+      else if(r&&r.error==='off'){ e.style.color='#d6ad47'; e.innerHTML='الكافيه موقوف دلوقتي.<br><span style="font-weight:400;font-size:13px;color:#c6bea9">رجع التشغيل من لوحة الكافيهات وبعدين حدّث الصفحة.</span>'; }
       else e.textContent=(r&&r.error==='locked')?'محاولات كتير. استنى 5 دقايق':'الرمز غلط'; }catch(x){ e.textContent='مشكلة في الاتصال'; } };
   document.getElementById('pinGo').onclick=go; document.getElementById('pinIn').onkeydown=function(ev){ if(ev.key==='Enter') go(); };
   setTimeout(function(){ document.getElementById('pinIn').focus(); },100);
