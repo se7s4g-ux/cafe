@@ -4,62 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title></title>
-<script>
-/* Derive the whole theme from the cafe's own background and accent.
-   Dark backgrounds get a lighter top, light backgrounds get a darker card,
-   and the text and accent are pushed until they are readable on the cards. */
-window.ovTheme = function(bg, accent){
-  try{
-    var st = document.documentElement.style;
-    function hx(h){ var m = /^#?([0-9a-f]{6})$/i.exec(String(h || '').trim()); return m ? parseInt(m[1], 16) : null; }
-    function h2(n){ var out = '', i, v, t; for(i = 16; i >= 0; i -= 8){ v = (n >> i) & 255; t = v.toString(16); out += (t.length < 2 ? '0' : '') + t; } return '#' + out; }
-    function mix(n, t, p){
-      var r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
-      var tr = (t >> 16) & 255, tg = (t >> 8) & 255, tb = t & 255;
-      return (Math.round(r + (tr - r) * p) << 16) | (Math.round(g + (tg - g) * p) << 8) | Math.round(b + (tb - b) * p);
-    }
-    function lum(n){ var r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
-      function f(c){ return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
-      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); }
-    function ratio(a, b){ var la = lum(a), lb = lum(b), hi = Math.max(la, lb), lo = Math.min(la, lb); return (hi + 0.05) / (lo + 0.05); }
-    var bgN = hx(bg); if(bgN == null) bgN = 0x0a1a12;
-    var card, card2;
-    if(lum(bgN) > 0.42){
-      st.setProperty('--bg-top', h2(mix(bgN, 0xffffff, 0.55)));
-      st.setProperty('--bg-bot', h2(mix(bgN, 0x000000, 0.16)));
-      card = mix(bgN, 0x000000, 0.08); card2 = mix(bgN, 0x000000, 0.18);
-    } else {
-      st.setProperty('--bg-top', h2(mix(bgN, 0xffffff, 0.18)));
-      st.setProperty('--bg-bot', h2(mix(bgN, 0x000000, 0.55)));
-      card = mix(bgN, 0xffffff, 0.09); card2 = mix(bgN, 0x000000, 0.30);
-    }
-    /* text: pick whichever ink reads better on the card, then push it until it is clear */
-    var ink = ratio(0xf7f0dd, card) >= ratio(0x171310, card) ? 0xf7f0dd : 0x171310;
-    var target = lum(card) > 0.42 ? 0x000000 : 0xffffff, guard = 0;
-    while(ratio(ink, card) < 5 && guard < 14){ ink = mix(ink, target, 0.12); guard++; }
-    var muted = mix(ink, card, 0.30);
-    st.setProperty('--bg', h2(bgN));
-    st.setProperty('--card', h2(card));
-    st.setProperty('--card2', h2(card2));
-    st.setProperty('--ink', h2(ink));
-    st.setProperty('--muted', h2(muted));
-    /* accent: keep the cafe's colour, but lift or deepen it until it reads on the cards */
-    var a = hx(accent); if(a == null) a = 0xd6ad47;
-    var guard2 = 0;
-    while(ratio(a, card) < 3.2 && guard2 < 14){ a = mix(a, lum(card) > 0.42 ? 0x000000 : 0xffffff, 0.10); guard2++; }
-    var hex = h2(a), rgb = ((a >> 16) & 255) + ',' + ((a >> 8) & 255) + ',' + (a & 255);
-    st.setProperty('--accent', hex);
-    st.setProperty('--gold', hex);
-    st.setProperty('--line', 'rgba(' + rgb + ',.45)');
-    st.setProperty('--accent-soft', 'rgba(' + rgb + ',.15)');
-    st.setProperty('--accent-dark', h2(mix(a, 0x000000, 0.35)));
-    st.setProperty('--on-accent', lum(a) > 0.32 ? '#1a1408' : '#ffffff');
-    window.ovThemeInfo = { bg: h2(bgN), card: h2(card), ink: h2(ink), muted: h2(muted), accent: hex,
-      inkRatio: Math.round(ratio(ink, card) * 100) / 100, mutedRatio: Math.round(ratio(muted, card) * 100) / 100,
-      accentRatio: Math.round(ratio(a, card) * 100) / 100 };
-  }catch(e){}
-};
-</script>
+<script src="theme.js?v=2"></script>
 <script>
 /* paint the cached brand before anything renders; the live config corrects it */
 (function(){
@@ -73,7 +18,7 @@ window.ovTheme = function(bg, accent){
     for(var i=0;i<cs.length;i++) cs[i].textContent = b.n || '';
     var rs=document.querySelectorAll('.ov-ring');
     for(var j=0;j<rs.length;j++){ var r=rs[j]; r.textContent=((b.n||'').trim().charAt(0)||'');
-      r.style.cssText='width:76%;height:76%;border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 40px Cairo,Tahoma,sans-serif;color:'+(b.a||'#d6ad47'); }
+      r.style.cssText='width:76%;height:76%;border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 40px Cairo,Tahoma,sans-serif;color:'+(b.a||'var(--accent)'); }
     if(b.a || b.g){ try{ window.ovTheme(b.g, b.a); }catch(e){} }
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',paint); else paint();
@@ -329,17 +274,17 @@ window.ovTheme = function(bg, accent){
 
   <div class="actions">
     <button class="action" onclick="openMenu()">
-      <span class="icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#d6ad47" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5c3-1.5 6-1.5 8 0v14c-2-1.5-5-1.5-8 0z"/><path d="M22 5c-3-1.5-6-1.5-8 0v14c2-1.5 5-1.5 8 0z"/></svg></span>
+      <span class="icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5c3-1.5 6-1.5 8 0v14c-2-1.5-5-1.5-8 0z"/><path d="M22 5c-3-1.5-6-1.5-8 0v14c2-1.5 5-1.5 8 0z"/></svg></span>
       <span class="txt"><span class="t" data-t="menu">قائمة الطعام</span><br><span class="s" data-t="menuSub">تصفح الأصناف واطلب</span></span>
       <span class="chev">‹</span>
     </button>
     <button class="action" onclick="ask('waiter')">
-      <span class="icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#d6ad47" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></span>
+      <span class="icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></span>
       <span class="txt"><span class="t" data-t="waiter">نداء النادل</span><br><span class="s" data-t="waiterSub">نداء مباشر لطاولتك فوراً</span></span>
       <span class="chev">‹</span>
     </button>
     <button class="action" onclick="ask('bill')">
-      <span class="icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#d6ad47" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18l-2.5-1.5L14 21l-2-1.5L10 21l-2.5-1.5L5 21z"/><path d="M9 8h6M9 12h6"/></svg></span>
+      <span class="icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18l-2.5-1.5L14 21l-2-1.5L10 21l-2.5-1.5L5 21z"/><path d="M9 8h6M9 12h6"/></svg></span>
       <span class="txt"><span class="t" data-t="bill">طلب الفاتورة</span><br><span class="s" data-t="billSub">كاشير أو دفع إلكتروني</span></span>
       <span class="chev">‹</span>
     </button>
@@ -368,7 +313,7 @@ window.ovTheme = function(bg, accent){
 <!-- ======== تأكيد ======== -->
 <div class="modal-wrap" id="modalWrap">
   <div class="modal">
-    <div class="big" id="modalIcon"><svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="#d6ad47" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></div>
+    <div class="big" id="modalIcon"><svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></div>
     <h3 id="modalTitle"></h3>
     <p id="modalText"></p>
     <div class="payrow" id="payRow" style="display:none">
@@ -573,7 +518,7 @@ function placeOrder(){
 /* ---------- نداء / فاتورة ---------- */
 function ask(kind){
   const t=T[lang]; pending=kind;
-  document.getElementById('modalIcon').innerHTML = kind==='waiter' ? '<svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="#d6ad47" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>' : '<svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="#d6ad47" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18l-2.5-1.5L14 21l-2-1.5L10 21l-2.5-1.5L5 21z"/><path d="M9 8h6M9 12h6"/></svg>';
+  document.getElementById('modalIcon').innerHTML = kind==='waiter' ? '<svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>' : '<svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18l-2.5-1.5L14 21l-2-1.5L10 21l-2.5-1.5L5 21z"/><path d="M9 8h6M9 12h6"/></svg>';
   document.getElementById('payRow').style.display = kind==='bill' ? 'grid' : 'none';
   document.getElementById('modalYes').style.display = kind==='bill' ? 'none' : 'block';
   document.getElementById('modalTitle').textContent = kind==='waiter'?t.waiterQ:t.billQ;
@@ -627,7 +572,7 @@ window.OV_API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44
     for(var _c1=0;_c1<_cs.length;_c1++) _cs[_c1].textContent=nm;
     var _rs=document.querySelectorAll('.ov-ring');
     for(var _r1=0;_r1<_rs.length;_r1++){ var _rr=_rs[_r1]; _rr.textContent=((nm||'?').trim().charAt(0)||'?');
-      _rr.style.cssText='width:76%;height:76%;border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 40px Cairo,Tahoma,sans-serif;color:'+(i.accent||'#d6ad47'); }
+      _rr.style.cssText='width:76%;height:76%;border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 40px Cairo,Tahoma,sans-serif;color:'+'var(--accent)'; }
     ['apple-mobile-web-app-title','application-name'].forEach(function(k){var m=document.querySelector('meta[name="'+k+'"]');if(m&&nm)m.setAttribute('content',nm);});
     var th=document.querySelector('meta[name="theme-color"]');if(th&&i.bg)th.setAttribute('content',i.bg);
     var rs=document.documentElement.style;
@@ -639,7 +584,7 @@ window.OV_API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44
     var _ims=document.querySelectorAll('.logo-ring img');
     for(var _q=0;_q<_ims.length;_q++){ var _im=_ims[_q], _d=document.createElement('div');
       _d.textContent=((nm||'?').trim().charAt(0)||'?');
-      _d.style.cssText='width:76%;height:76%;border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 40px Cairo,Tahoma,sans-serif;color:'+(i.accent||'#d6ad47');
+      _d.style.cssText='width:76%;height:76%;border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 40px Cairo,Tahoma,sans-serif;color:'+'var(--accent)';
       _im.parentNode.replaceChild(_d,_im); }
     var _fts=document.querySelectorAll('.footer');
     for(var _q2=0;_q2<_fts.length;_q2++){ _fts[_q2].innerHTML=(nm?'<b>'+nm+'</b> ':'')+''; }
