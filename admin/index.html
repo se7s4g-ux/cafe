@@ -59,10 +59,10 @@ input{width:100%;font-family:inherit;font-size:16px;color:var(--ink);background:
 .btn.danger{background:linear-gradient(135deg,#b3452f,#7c2a1c);color:#ffe9e4}
 .dangerbox{border:1px solid rgba(255,138,122,.45);background:rgba(255,138,122,.07);border-radius:14px;padding:12px;margin-top:10px}
 html{background:#030906}body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(40px + env(safe-area-inset-bottom))}</style></head><body><div class="wrap">
-<div id="login" class="login hidden"><div class="ring">OV</div><h1 style="font-size:20px;margin-bottom:6px">إدارة OV</h1><p class="note">ادخل كلمة السر</p>
+<div id="login" class="login hidden"><div class="ring" id="ringL"></div><h1 style="font-size:20px;margin-bottom:6px">إدارة <span id="cnameL"></span></h1><p class="note">ادخل كلمة السر</p>
 <input type="password" id="pw" placeholder="كلمة السر" autocomplete="current-password"><div class="err" id="lerr"></div><button class="btn" id="lbtn">دخول</button></div>
 <div id="app" class="hidden">
-<div class="head"><div class="ring">OV</div><h1>إدارة OV<small id="day"></small></h1><button class="ref" id="refb">⟳ تحديث</button></div>
+<div class="head"><div class="ring" id="ringH"></div><h1>إدارة <span id="cnameH"></span><small id="day"></small></h1><button class="ref" id="refb">⟳ تحديث</button></div>
 <div class="card"><h2>إحصائيات اليوم</h2>
 <div class="stats"><div class="st a"><b id="act">0</b><span>الطاولات النشطة</span></div><div class="st f"><b id="fin">0</b><span>الطاولات المنتهية</span></div></div>
 <div class="row3"><div class="st g"><b id="ordc">0</b><span>طلبات</span></div><div class="st g"><b id="rev">0</b><span>المبيعات <span id="curLbl">ر.س</span></span></div><div class="st g"><b id="calls">0</b><span>نداء / فاتورة</span></div></div></div>
@@ -248,7 +248,11 @@ window.OV_API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44
   fetch('https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44uepsJlbVN0JCQSgDTYsULvgk_8A-K_szLF_GJKHx2K/exec?api=info&k='+encodeURIComponent(SLUG),{cache:'no-store'}).then(function(r){return r.json()}).then(function(i){
     if(!i||!i.ok){document.title='كافيه غير معروف';var b=document.createElement('div');b.style.cssText='position:fixed;inset:0;z-index:99999;background:#111;color:#fff;font:16px Cairo,Tahoma,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px';b.textContent='الكافيه ده مش موجود أو اللينك غلط.';document.body.appendChild(b);return;}
     var nm=i.name||'';
-    if(nm)document.title=nm;
+    var _cl=document.getElementById('cnameL'),_ch=document.getElementById('cnameH'),_lt=((nm||'').trim().charAt(0)||'');
+    if(_cl)_cl.textContent=nm; if(_ch){_ch.textContent=nm; if(nm)document.title='إدارة '+nm;}
+    var _rl=document.getElementById('ringL'),_rh=document.getElementById('ringH');
+    if(_rl)_rl.textContent=_lt; if(_rh)_rh.textContent=_lt;
+    if(nm&&!_ch)document.title=nm;
     ['apple-mobile-web-app-title','application-name'].forEach(function(k){var m=document.querySelector('meta[name="'+k+'"]');if(m&&nm)m.setAttribute('content',nm);});
     var th=document.querySelector('meta[name="theme-color"]');if(th&&i.bg)th.setAttribute('content',i.bg);
     var rs=document.documentElement.style;
