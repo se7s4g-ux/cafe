@@ -48,6 +48,9 @@ code{background:#0b1f14;padding:3px 7px;border-radius:7px;font-size:12px;directi
 <div id="app" class="hide">
   <div class="box">
     <h1 style="font-size:16px">الكافيهات</h1>
+    <input id="q" placeholder="ابحث بالاسم أو الكود" style="margin:0 0 8px">
+    <div id="qcount" style="font-size:12px;color:#8ee6a8;margin-bottom:6px"></div>
+    <div id="qempty" style="display:none;font-size:13px;color:#c6bea9;padding:10px 0">مفيش كافيه بالاسم أو الكود ده.</div>
     <table><thead><tr><th>الكافيه</th><th>اللينك</th><th>الحالة</th><th>الدخول</th><th></th></tr></thead><tbody id="rows"></tbody></table>
   </div>
 
@@ -106,6 +109,7 @@ function adminLink(slug){ return base() + 'admin/?c=' + slug; }
 function showLogin(){ $('app').classList.add('hide'); $('login').classList.remove('hide'); }
 function showApp(){ $('login').classList.add('hide'); $('app').classList.remove('hide'); load(); }
 
+if($('q')) $('q').oninput = applyFilter;
 $('lbtn').onclick = function(){
   var pw = $('pw').value; if(!pw) return;
   post('api=platformLogin&pw=' + encodeURIComponent(pw)).then(function(r){
@@ -115,6 +119,17 @@ $('lbtn').onclick = function(){
   }).catch(function(){ $('lerr').textContent = 'مشكلة في الاتصال.'; });
 };
 
+function applyFilter(){
+  var q = ($('q') && $('q').value ? $('q').value : '').trim().toLowerCase();
+  var tb = $('rows'), rows = tb.querySelectorAll('tr'), shown = 0;
+  Array.prototype.forEach.call(rows, function(tr){
+    var hit = !q || (tr.getAttribute('data-q') || '').indexOf(q) >= 0;
+    tr.style.display = hit ? '' : 'none';
+    if(hit) shown++;
+  });
+  var cnt = $('qcount'); if(cnt) cnt.textContent = shown + ' من ' + rows.length + ' كافيه';
+  var emp = $('qempty'); if(emp) emp.style.display = (rows.length && !shown) ? '' : 'none';
+}
 function load(){
   post('api=platformList&tok=' + encodeURIComponent(TOK)).then(function(r){
     if(!r || !r.ok){ showLogin(); return; }
@@ -123,6 +138,7 @@ function load(){
     r.cafes.forEach(function(c){ window.OVCRED[c.slug] = { pin: c.pin || '', pw: c.password || '' }; });
     r.cafes.forEach(function(c){
       var tr = document.createElement('tr');
+      tr.setAttribute('data-q', ((c.name||'')+' '+(c.slug||'')).toLowerCase());
       var on = c.status === 'active';
       tr.innerHTML = '<td>' + c.name + '<br><span class="pill' + (on?'':' off') + '">' + (on?'شغال':'موقوف') + '</span></td>' +
         '<td><code>' + c.slug + '</code></td>' +
@@ -139,6 +155,7 @@ function load(){
         '<button class="ghost" data-copy="' + adminLink(c.slug) + '">نسخ لينك المدير</button></td>';
       tb.appendChild(tr);
     });
+    applyFilter();
     Array.prototype.forEach.call(tb.querySelectorAll('[data-rev]'), function(b){
       b.onclick = function(){
         var sl = b.getAttribute('data-s'), k = b.getAttribute('data-rev'), el = $(k + '-' + sl);
