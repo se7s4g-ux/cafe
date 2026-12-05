@@ -491,7 +491,9 @@ MAP.adminResOn=['tok','on'];
       return '<div style="display:flex;align-items:center;gap:7px;font-size:12.5px;margin:3px 0"><span style="width:56px;opacity:.8">'+E(r.k)+'</span><span style="flex:1;height:8px;background:rgba(255,255,255,.08);border-radius:5px;overflow:hidden"><span style="display:block;height:8px;width:'+w+'%;background:var(--accent)"></span></span><span style="width:64px;text-align:left">'+r.v+'</span></div>';
     }).join('');
   }
+  var OK={rep:0,res:0,cp:0,loy:0};
   function repRender(D){
+    if(D&&D.ok) OK.rep=1;
     if(!D||!D.ok){ $('repBody').innerHTML='<div class="empty">مقدرتش أجيب التقرير، جرب تاني.</div>'; return; }
     $('repTot').textContent=D.total+' '+(D.cur||'');
     $('repOrd').textContent=D.orders;
@@ -523,14 +525,16 @@ MAP.adminResOn=['tok','on'];
     +'<label style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><input type="checkbox" id="resOn" style="width:20px;height:20px"> <span>استقبال حجوزات جديدة</span></label>'
     +'<div id="resList"></div>');
   function resPaint(D){
+    if(D&&D.ok) OK.res=1;
     if(!D||!D.ok){ $('resList').innerHTML='<div class="empty">مقدرتش أجيب الحجوزات.</div>'; return; }
     $('resOn').checked=!!D.on;
     var list=(D.list||[]).slice().sort(function(a,b){ return (b.date+b.time)<(a.date+a.time)?-1:1; });
     if(!list.length){ $('resList').innerHTML='<div class="empty">مفيش حجوزات لسه</div>'; return; }
     $('resList').innerHTML=list.map(function(r){
       var chip=r.status==='new'?'p1':(r.status==='ok'?'p2':(r.status==='no'?'p3':'p2'));
+      var dd=new Date(r.date); var dstr=isNaN(dd.getTime())?String(r.date):(dd.getFullYear()+'-'+String(dd.getMonth()+1).padStart(2,'0')+'-'+String(dd.getDate()).padStart(2,'0'));
       var lbl={new:'جديد',ok:'مؤكد',no:'مرفوض',seat:'جالس',done:'خلص'}[r.status]||r.status;
-      return '<div class="dev"><div class="nm"><b>'+E(r.date)+' '+E(r.time)+' · '+r.party+' أشخاص</b><div class="it">'+E(r.name)+' · '+E(r.phone)+(r.note?' · '+E(r.note):'')+'</div></div><span class="pill '+chip+'">'+lbl+'</span>'
+      return '<div class="dev"><div class="nm"><b>'+E(dstr)+' '+E(r.time)+' · '+r.party+' أشخاص</b><div class="it">'+E(r.name)+' · '+E(r.phone)+(r.note?' · '+E(r.note):'')+'</div></div><span class="pill '+chip+'">'+lbl+'</span>'
         +'<div class="acts"><button class="sm" data-r="'+E(r.id)+'" data-s="ok">تأكيد</button><button class="sm" data-r="'+E(r.id)+'" data-s="no">رفض</button><button class="sm" data-r="'+E(r.id)+'" data-s="seat">جالس</button><button class="sm" data-r="'+E(r.id)+'" data-s="done">خلص</button></div></div>';
     }).join('');
     Array.prototype.forEach.call($('resList').querySelectorAll('button[data-r]'),function(b){
@@ -552,6 +556,7 @@ MAP.adminResOn=['tok','on'];
     +'<div class="err" id="cpMsg"></div><div id="cpList"></div>');
   var CPMAP={};
   function cpPaint(D){
+    if(D&&D.ok) OK.cp=1;
     if(!D||!D.ok){ $('cpList').innerHTML='<div class="empty">مقدرتش أجيب الكوبونات.</div>'; return; }
     var list=D.list||[];
     CPMAP={}; list.forEach(function(c){ CPMAP[c.code]=c; });
@@ -593,6 +598,7 @@ MAP.adminResOn=['tok','on'];
     +'<button class="btn" id="loySave">حفظ إعدادات النقاط</button><div class="err" id="loyMsg"></div>'
     +'<div class="it" id="loyCount" style="margin:8px 0"></div><div id="loyList"></div>');
   function loyPaint(D){
+    if(D&&D.ok) OK.loy=1;
     if(!D||!D.ok){ return; }
     $('loyOn').checked=!!D.on; $('loyRate').value=D.rate; $('loyMin').value=D.min; $('loyVal').value=D.val;
     $('loyCount').textContent='عدد العملاء المشتركين: '+(D.count||0);
@@ -619,19 +625,19 @@ MAP.adminResOn=['tok','on'];
   setTimeout(function(){ var a=$('kitLink'); if(a) a.href='../kitchen/?c='+encodeURIComponent(SLUG); },1000);
 
   /* the cards must load after a fresh login too, not only when the session was already open */
-  var BOOTED=false;
   function bootCards(){
-    if(BOOTED) return;
     try{
       if(typeof TOK==='undefined'||!TOK) return;
       var app=document.getElementById('app');
       if(!app||app.classList.contains('hidden')) return;
-      BOOTED=true;
-      repLoad(); resLoad(); cpLoad(); loyLoad();
+      if(!OK.rep) repLoad();
+      if(!OK.res) resLoad();
+      if(!OK.cp) cpLoad();
+      if(!OK.loy) loyLoad();
     }catch(e){}
   }
-  setInterval(bootCards,1500);
-  setTimeout(bootCards,1800);
+  setInterval(bootCards,4000);
+  setTimeout(bootCards,1500);
 })();
 </script>
 </body></html>
