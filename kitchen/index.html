@@ -120,7 +120,7 @@
       var st=r.status||'new';
       var nx=NEXT[st];
       var items=(r.items||[]).map(function(i){
-        if(i.d) return '<div class="note">'+esc(i.n)+'</div>';
+        if(i.d) return '';
         return '<div><b>'+i.q+'×</b> '+esc(i.n)+'</div>';
       }).join('');
       return '<div class="ord '+(st==='new'?'new':'')+'" data-id="'+esc(r.id)+'">'
@@ -145,6 +145,14 @@
     });
     clearTimeout(TIMER); TIMER=setTimeout(poll,5000);
   }
+
+  function loadName(){
+    if(!SLUG) return;
+    fetch(API+'?api=info&k='+encodeURIComponent(SLUG),{cache:'no-store'}).then(function(r){ return r.json(); }).then(function(i){
+      if(i&&i.ok&&i.name){ var n=String(i.name); var c=$('cname'); if(c) c.textContent=n; document.title='\u0634\u0627\u0634\u0629 \u0627\u0644\u0645\u0637\u0628\u062e \u2014 '+n; }
+    }).catch(function(){});
+  }
+  loadName();
 
   $('pinGo').onclick=login;
   $('pin').addEventListener('keydown',function(e){ if(e.key==='Enter') login(); });
