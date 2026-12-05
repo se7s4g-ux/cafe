@@ -151,7 +151,7 @@ try{ if(location.search.indexOf('ptok=')>=0){ var _u=location.href.replace(/([?&
 function $(i){return document.getElementById(i)}
 function E(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 var EXEC='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44uepsJlbVN0JCQSgDTYsULvgk_8A-K_szLF_GJKHx2K/exec';
-var MAP={adminData:['tok'],adminLogin:['pw'],adminLogout:['tok'],adminDevAction:['tok','id','act'],adminChangePw:['tok','old','nw'],adminChangePin:['tok','pin'],adminClearShift:['tok'],adminSetAutoClose:['tok','on','hour','min'],adminSetTimezone:['tok','tz'],adminSetPublic:['tok','review','pay'],adminRotateTopic:['tok'],adminTestNotify:['tok'],adminMenuGet:['tok'],adminMenuSave:['tok','json'],adminTax:['tok'],adminTaxSave:['tok','on','name','vat','addr','cr','rate','prefix','phone','email'],adminLegal:['tok'],adminLegalSave:['tok','terms','refund','privacy']};
+var MAP={adminData:['tok'],adminLogin:['pw'],adminLogout:['tok'],adminDevAction:['tok','id','act'],adminChangePw:['tok','old','nw'],adminChangePin:['tok','pin'],adminClearShift:['tok'],adminSetAutoClose:['tok','on','hour','min'],adminSetTimezone:['tok','tz'],adminSetPublic:['tok','review','pay'],adminRotateTopic:['tok'],adminTestNotify:['tok'],adminMenuGet:['tok'],adminMenuSave:['tok','json'],adminTax:['tok'],adminTaxSave:['tok','on','name','vat','addr','cr','rate','prefix','phone','email'],adminLegal:['tok'],adminLegalSave:['tok','terms','refund','privacy'],adminRoles:['tok'],adminRoleSet:['tok','r','pin']};
 MAP.platformMenuGet=['tok'];MAP.platformMenuSave=['tok','json'];
 function run(fn,args,ok){if(PTOK&&(fn==='adminMenuGet'||fn==='adminMenuSave')){args=[PTOK].concat(args.slice(1));fn=(fn==='adminMenuGet'?'platformMenuGet':'platformMenuSave');}var q='api='+fn,k=MAP[fn];for(var i=0;i<k.length;i++)q+='&'+k[i]+'='+encodeURIComponent(args[i]);
  fetch(EXEC,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:q+'&k='+encodeURIComponent(window.OV_SLUG||'')}).then(function(r){return r.json()}).then(ok).catch(function(){var e=document.getElementById('lerr');if(e&&!document.getElementById('login').classList.contains('hidden')){e.textContent='مشكلة في الاتصال، جرب تاني';var b=document.getElementById('lbtn');if(b)b.disabled=false}})}
@@ -676,6 +676,45 @@ MAP.adminResOn=['tok','on'];
     legalLoad();
   },1050);
 
+  /* ---- رموز الفريق ---- */
+  var RIN='style="flex:1;padding:11px;border-radius:11px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line);font-family:inherit;font-size:15px"';
+  var RB='style="padding:11px 16px"';
+  function roleRow(r,label,hint){
+    return '<div class="note" style="margin-top:10px">'+label+'</div>'
+      +'<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">'
+      +'<input id="rc_'+r+'" inputmode="numeric" autocomplete="off" placeholder="'+hint+'" '+RIN+'>'
+      +'<button class="btn" id="rs_'+r+'" '+RB+'>حفظ</button>'
+      +'<button class="btn" id="rx_'+r+'" '+RB+'>إيقاف</button>'
+      +'</div><div class="err" id="rm_'+r+'"></div>';
+  }
+  mk('rolesCard','<h2>رموز الفريق</h2><p class="note">كل واحد بيدخل بكوده من شاشته: الكاشير من شاشة الكاشير، المطبخ من شاشة المطبخ، والستاف من شاشة الستاف. الكود بيفتح شاشته بس ومش بيفتح شاشة حد تاني. عايز تقفل شاشة حد؟ اضغط إيقاف.</p>'
+    +roleRow('cashier','الكاشير','رمز من 4 لـ 8 أرقام')
+    +roleRow('kitchen','المطبخ','رمز من 4 لـ 8 أرقام')
+    +roleRow('staff','الستاف','رمز من 4 لـ 8 أرقام'));
+  var ROLE_NAME={cashier:'الكاشير',kitchen:'المطبخ',staff:'الستاف'};
+  function rolePaint(D){ if(D&&D.ok) OK.roles=1; if(!D||!D.ok) return;
+    ['cashier','kitchen','staff'].forEach(function(r){
+      var on = r==='cashier' ? D.cash : (r==='kitchen' ? D.kitchen : D.staff);
+      var m=$('rm_'+r); if(!m) return;
+      m.className='err '+(on?'ok':''); m.textContent = on?'مفعّل':'متوقف';
+    });
+  }
+  function rolesLoad(){ run('adminRoles',[TOK],rolePaint); }
+  function roleSet(r,pin){
+    run('adminRoleSet',[TOK,r,pin],function(res){
+      var m=$('rm_'+r); if(!m) return;
+      if(res&&res.ok){ m.className='err ok'; m.textContent = res.cleared?'اتوقف':'اتحفظ'; if(!res.cleared&&$('rc_'+r)) $('rc_'+r).value=''; rolesLoad(); }
+      else { m.className='err'; m.textContent = (res&&res.error==='pin')?'الرمز لازم من 4 لـ 8 أرقام':'مقدرتش أحفظ، جرب تاني.'; }
+    });
+  }
+  setTimeout(function(){
+    ['cashier','kitchen','staff'].forEach(function(r){
+      var b=$('rs_'+r); if(b) b.onclick=function(){ roleSet(r,String(($('rc_'+r)||{}).value||'').replace(/[^0-9]/g,'')); };
+      var x=$('rx_'+r); if(x) x.onclick=function(){ if(confirm('إيقاف رمز '+ROLE_NAME[r]+'؟ اللي داخل بيه هيخرج.')) roleSet(r,''); };
+    });
+    rolesLoad();
+  },1100);
+
   /* ---- kitchen screen link ---- */
   mk('kitCard','<h2>شاشة المطبخ</h2><p class="note">شاشة كبيرة للمطبخ: الطلبات بس، بدون أسعار، وتحديث تلقائي. بتفتح برمز الموظفين.</p>'
     +'<a class="btn" id="kitLink" href="#" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">فتح شاشة المطبخ</a>');
@@ -693,6 +732,7 @@ MAP.adminResOn=['tok','on'];
       if(!OK.loy) loyLoad();
       if(!OK.tax) taxLoad();
       if(!OK.legal) legalLoad();
+      if(!OK.roles) rolesLoad();
     }catch(e){}
   }
   setInterval(bootCards,4000);
