@@ -267,6 +267,25 @@ window.ovAskSlug=function(msg){
     font-size:14.5px;font-weight:700;opacity:0;transition:all .3s;z-index:20;white-space:nowrap
   }
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* ---- perks (coupon + points) ---- */
+  .perks{display:none;flex-direction:column;gap:8px;padding:10px 12px;margin-bottom:8px;background:var(--card);border:1.5px solid var(--accent-soft);border-radius:16px}
+  .perks.show{display:flex}
+  .perks .row{display:flex;gap:8px;align-items:center}
+  .perks input{flex:1;min-width:0;border:1.5px solid var(--accent-soft);background:transparent;color:var(--ink);border-radius:12px;padding:10px 12px;font:700 14px Cairo,Tahoma,sans-serif;text-align:center}
+  .perks button{border:0;border-radius:12px;padding:10px 14px;background:var(--accent);color:var(--on-accent);font:800 13px Cairo,Tahoma,sans-serif;cursor:pointer;white-space:nowrap}
+  .perks .sum{font:700 13px Cairo,Tahoma,sans-serif;color:var(--accent);display:none;line-height:1.6}
+  .perks .sum.show{display:block}
+  .perks .consent{display:flex;gap:6px;align-items:flex-start;font:600 11.5px Cairo,Tahoma,sans-serif;opacity:.8;line-height:1.5}
+  .perks .consent input{margin-top:2px;flex:0 0 auto}
+  .res-wrap{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.62);display:none;align-items:flex-end;justify-content:center}
+  .res-wrap.show{display:flex}
+  .res-box{width:100%;max-width:520px;background:var(--card);color:var(--ink);border-radius:22px 22px 0 0;padding:20px 18px 26px;display:flex;flex-direction:column;gap:10px;max-height:92vh;overflow:auto}
+  .res-box h3{margin:0 0 4px;font-size:17px}
+  .res-box input,.res-box textarea{width:100%;box-sizing:border-box;border:1.5px solid var(--accent-soft);background:transparent;color:var(--ink);border-radius:12px;padding:12px;font:700 14px Cairo,Tahoma,sans-serif}
+  .res-box .r2{display:flex;gap:8px}
+  .res-box .send{border:0;border-radius:999px;padding:14px;background:var(--accent);color:var(--on-accent);font:800 15px Cairo,Tahoma,sans-serif;cursor:pointer}
+  .res-box .close{border:0;background:transparent;color:var(--ink);opacity:.6;font:700 13px Cairo,Tahoma,sans-serif;padding:6px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -328,6 +347,11 @@ window.ovAskSlug=function(msg){
       <span class="txt"><span class="t" data-t="waiter">نداء النادل</span><br><span class="s" data-t="waiterSub">نداء مباشر لطاولتك فوراً</span></span>
       <span class="chev">‹</span>
     </button>
+    <button class="action" onclick="resOpen()">
+      <span class="icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/></svg></span>
+      <span class="txt"><span class="t">حجز طاولة</span><br><span class="s">اختار اليوم والوقت</span></span>
+      <span class="chev">‹</span>
+    </button>
     <button class="action" onclick="ask('bill')">
       <span class="icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18l-2.5-1.5L14 21l-2-1.5L10 21l-2.5-1.5L5 21z"/><path d="M9 8h6M9 12h6"/></svg></span>
       <span class="txt"><span class="t" data-t="bill">طلب الفاتورة</span><br><span class="s" data-t="billSub">كاشير أو دفع إلكتروني</span></span>
@@ -348,6 +372,13 @@ window.ovAskSlug=function(msg){
   <div class="catgrid" id="cats"></div>
   <div id="items" style="display:none"></div>
   <div class="cart-bar">
+    <div class="perks" id="perks">
+      <div class="row"><input id="cpIn" placeholder="كود الخصم" autocomplete="off" autocapitalize="characters"><button onclick="cpApply()">تطبيق</button></div>
+      <div class="row" id="phRow"><input id="phIn" inputmode="tel" placeholder="رقم الجوال للنقاط" autocomplete="off"><button onclick="loyCheck()">نقاطي</button></div>
+      <label class="consent" id="loyUseRow" style="display:none"><input type="checkbox" id="loyUse"><span id="loyUseTxt"></span></label>
+      <label class="consent" id="loyOkRow"><input type="checkbox" id="loyOk"><span>أوافق على حفظ رقم الجوال في نقاط الكافيه (اختياري)</span></label>
+      <div class="sum" id="perkSum"></div>
+    </div>
     <button class="cart-btn" onclick="placeOrder()">
       <span data-t="sendOrder">إرسال الطلب</span>
       <span class="total"><span id="cartTotal">0</span> <span data-t="sar">ر.س</span></span>
@@ -364,6 +395,17 @@ window.ovAskSlug=function(msg){
     <div class="payrow" id="payRow" style="display:none"></div>
     <button class="yes" onclick="confirmAsk()" id="modalYes"></button>
     <button class="no" onclick="closeModal()" id="modalNo"></button>
+  </div>
+</div>
+<div class="res-wrap" id="resWrap">
+  <div class="res-box">
+    <h3 id="resTitle">حجز طاولة</h3>
+    <input id="resName" placeholder="الاسم" autocomplete="name">
+    <input id="resPhone" inputmode="tel" placeholder="رقم الجوال" autocomplete="tel">
+    <div class="r2"><input id="resDate" type="date"><input id="resTime" type="time"></div>
+    <div class="r2"><input id="resParty" inputmode="numeric" placeholder="عدد الأشخاص"><input id="resNote" placeholder="ملاحظة (اختياري)"></div>
+    <button class="send" onclick="resSend()" id="resSendBtn">إرسال الحجز</button>
+    <button class="close" onclick="resClose()" id="resCloseBtn">إغلاق</button>
   </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -641,7 +683,7 @@ let ORDERING=false, lastCk='', lastSig='', lastAt=0;
 /* The order is saved on the device first, the customer sees "received" at once, and the send retries in the
    background with the same ck, so the server never creates it twice. A definite refusal gives the cart back;
    a network failure keeps the order and shows a retry button. */
-var OBK='ov_outbox_'+(window.OV_SLUG||''), OB_DEFINITE={table:1,type:1,items:1,total:1,off:1,nocafe:1,demo:1,bad:1};
+var OBK='ov_outbox_'+(window.OV_SLUG||''), OB_DEFINITE={table:1,type:1,items:1,total:1,off:1,nocafe:1,demo:1,bad:1,coupon:1};
 function obSave(o){ try{ localStorage.setItem(OBK,JSON.stringify(o)); }catch(e){} }
 function obClear(){ try{ localStorage.removeItem(OBK); }catch(e){} var b=document.getElementById('obBar'); if(b) b.remove(); }
 function obBar(show){
@@ -655,8 +697,9 @@ function obBar(show){
 function obDeliver(o,round){
   const t=T[lang];
   var payload={type:'order', table:o.table, items:o.items, total:o.total, ck:o.ck};
+  if(o.extra){ for(var ek in o.extra){ if(Object.prototype.hasOwnProperty.call(o.extra,ek)) payload[ek]=o.extra[ek]; } }
   return cafePost('api=addRequest&p='+encodeURIComponent(JSON.stringify(payload))).then(function(r){
-    if(r&&r.ok){ obClear(); toast(t.orderOk); return; }
+    if(r&&r.ok){ obClear(); try{ perkReset(); }catch(eP){} toast(t.orderOk+(r.total!=null?(' - '+r.total):'')); return; }
     var e=r&&r.error;
     if(e && OB_DEFINITE[e]){ obClear(); if(o.cart){ cart=o.cart; try{ renderItems(); }catch(x){} try{ go('s-menu'); }catch(x){} } toast(sendMsg(r)); return; }
     throw new Error(e||'retry');
@@ -676,7 +719,13 @@ function placeOrder(){
   const now = Date.now();
   let ck = (sig===lastSig && (now-lastAt)<120000) ? lastCk : ('c'+now.toString(36)+Math.random().toString(36).slice(2,8));
   lastCk=ck; lastSig=sig; lastAt=now;
-  var o={ck:ck, table:table, items:items, total:total, ts:now, cart:JSON.parse(JSON.stringify(cart))};
+  var extra={};
+  try{
+    if(typeof PERK!=='undefined'&&PERK.code) extra.code=PERK.code;
+    var cbP=document.getElementById('loyOk'), cuP=document.getElementById('loyUse'), piP=document.getElementById('phIn');
+    if(cbP&&cbP.checked&&piP){ var phP=String(piP.value||'').replace(/[^0-9]/g,''); if(phP.length>=8){ extra.phone=phP; extra.loy=1; if(cuP&&cuP.checked&&PERK.bal>0) extra.redeem=PERK.bal; } }
+  }catch(eX){}
+  var o={ck:ck, table:table, items:items, total:total, ts:now, cart:JSON.parse(JSON.stringify(cart)), extra:extra};
   obSave(o); OBK='ov_outbox_'+(window.OV_SLUG||'');
   ORDERING=true; setTimeout(function(){ ORDERING=false; }, 3000);
   toast(t.orderSending); cart={}; renderItems(); setTimeout(()=>go('s-home'),500);
@@ -758,6 +807,120 @@ window.OV_API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44
     try{ if(window.ovRefresh) window.ovRefresh(); }catch(e){}
     if(i.off){var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:99998;background:rgba(8,10,9,.96);color:#fff;font:16px Cairo,Tahoma,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px';o.textContent='الخدمة متوقفة مؤقتًا. كلم الكافيه.';document.body.appendChild(o);}
   }).catch(function(){});
+})();
+</script>
+<script>
+/* ---------- perks: coupon, points, reservation (added) ---------- */
+var L_ = function (a, e) { return (typeof lang !== 'undefined' && lang === 'en') ? e : a; };
+var PERK = { code: '', disc: 0, use: false, val: 0, bal: 0, pv: 0, min: 100, ready: false, on: true };
+function perkEl(id) { return document.getElementById(id); }
+function perkMoney(x) { return Math.max(0, Math.round((x) * 100) / 100); }
+function perkRefresh() {
+  var b = perkEl('perks'); if (!b) return;
+  var has = (typeof cart !== 'undefined') && Object.keys(cart).length > 0;
+  b.classList.toggle('show', !!has);
+  var ct = perkEl('cartTotal');
+  if (!has) { if (ct && typeof total !== 'undefined') ct.textContent = total; return; }
+  if (!PERK.ready) { PERK.ready = true; perkProbe(); }
+  var t0 = (typeof total === 'number') ? total : 0;
+  var net = perkMoney(t0 - PERK.disc - (PERK.use ? PERK.val : 0));
+  var sm = perkEl('perkSum');
+  if (sm) {
+    var lines = [];
+    if (PERK.disc > 0) lines.push(L_('خصم الكوبون ', 'Coupon ') + PERK.code + ': -' + PERK.disc);
+    if (PERK.use && PERK.val > 0) lines.push(L_('خصم النقاط: -', 'Points: -') + PERK.val);
+    if (lines.length) { sm.innerHTML = lines.join('<br>') + '<br>' + L_('الإجمالي بعد الخصم: ', 'After discount: ') + net; sm.classList.add('show'); }
+    else sm.classList.remove('show');
+  }
+  if (ct) ct.textContent = net;
+}
+function perkProbe() {
+  cafePost('api=loy&phone=00000000').then(function (r) {
+    if (r && r.ok && r.on === false) {
+      PERK.on = false;
+      var a = perkEl('phRow'), c = perkEl('loyOkRow');
+      if (a) a.style.display = 'none';
+      if (c) c.style.display = 'none';
+    } else if (r && r.ok) { PERK.min = +r.min || 100; }
+  }).catch(function () {});
+}
+function cpApply() {
+  var el = perkEl('cpIn'), v = el ? (el.value || '').trim().toUpperCase() : '';
+  if (!v) { PERK.code = ''; PERK.disc = 0; perkRefresh(); return; }
+  cafePost('api=coupon&code=' + encodeURIComponent(v) + '&total=' + ((typeof total === 'number') ? total : 0)).then(function (r) {
+    if (r && r.ok) { PERK.code = r.code; PERK.disc = +r.discount || 0; toast(L_('تم تطبيق الكوبون', 'Coupon applied')); }
+    else { PERK.code = ''; PERK.disc = 0; toast(L_('الكود غير صالح', 'Invalid code')); }
+    perkRefresh();
+  }).catch(function () { toast(L_('تعذر الاتصال', 'Connection error')); });
+}
+function loyCheck() {
+  var el = perkEl('phIn'), ph = el ? (el.value || '').replace(/[^0-9]/g, '') : '';
+  if (ph.length < 8) { toast(L_('اكتب رقم جوال صحيح', 'Enter a valid phone')); return; }
+  cafePost('api=loy&phone=' + ph).then(function (r) {
+    if (!r || !r.ok) { toast(L_('تعذر التحقق', 'Could not check')); return; }
+    if (r.on === false) { toast(L_('النقاط غير مفعلة', 'Loyalty is off')); return; }
+    PERK.min = +r.min || 100;
+    PERK.bal = +r.points || 0;
+    PERK.pv = (+r.value || 0) / (PERK.bal || 1);
+    var row = perkEl('loyUseRow'), txt = perkEl('loyUseTxt'), cb = perkEl('loyUse');
+    PERK.use = false; PERK.val = 0;
+    if (cb) cb.checked = false;
+    if (PERK.bal >= PERK.min && row && txt) {
+      txt.textContent = L_('استخدم نقاطي (' + PERK.bal + ' نقطة)', 'Use my points (' + PERK.bal + ')');
+      row.style.display = 'flex';
+    } else if (row) { row.style.display = 'none'; }
+    toast(L_('رصيدك ' + PERK.bal + ' نقطة', 'Your balance: ' + PERK.bal));
+    perkRefresh();
+  }).catch(function () {});
+}
+function perkReset() {
+  PERK.code = ''; PERK.disc = 0; PERK.use = false; PERK.val = 0; PERK.bal = 0;
+  ['cpIn', 'phIn'].forEach(function (i) { var e = perkEl(i); if (e) e.value = ''; });
+  var a = perkEl('loyOk'); if (a) a.checked = false;
+  var u = perkEl('loyUse'); if (u) u.checked = false;
+  var rw = perkEl('loyUseRow'); if (rw) rw.style.display = 'none';
+  perkRefresh();
+}
+function perkPointsToggle() {
+  var cb = perkEl('loyUse');
+  PERK.use = !!(cb && cb.checked);
+  var t0 = (typeof total === 'number') ? total : 0;
+  PERK.val = PERK.use ? perkMoney(Math.min(PERK.bal * PERK.pv, Math.max(0, t0 - PERK.disc))) : 0;
+  perkRefresh();
+}
+/* reservation */
+function resOpen() {
+  var w = perkEl('resWrap'); if (!w) return;
+  var d = perkEl('resDate');
+  if (d && !d.value) { var t = new Date(Date.now() + 86400000); d.value = t.toISOString().slice(0, 10); }
+  var tm = perkEl('resTime');
+  if (tm && !tm.value) tm.value = '20:00';
+  w.classList.add('show');
+}
+function resClose() { var w = perkEl('resWrap'); if (w) w.classList.remove('show'); }
+function resSend() {
+  var g = function (id) { var e = perkEl(id); return e ? String(e.value || '').trim() : ''; };
+  var nm = g('resName'), ph = g('resPhone').replace(/[^0-9]/g, ''), dt = g('resDate'), tm = g('resTime');
+  var pt = parseInt(g('resParty'), 10) || 0, nt = g('resNote');
+  if (!nm) { toast(L_('اكتب الاسم', 'Enter your name')); return; }
+  if (ph.length < 8) { toast(L_('اكتب رقم جوال صحيح', 'Enter a valid phone')); return; }
+  if (!dt || !tm) { toast(L_('اختار التاريخ والوقت', 'Pick a date and time')); return; }
+  if (pt < 1) { toast(L_('عدد الأشخاص', 'Party size')); return; }
+  var btn = perkEl('resSendBtn'); if (btn) btn.disabled = true;
+  cafePost('api=reserve&name=' + encodeURIComponent(nm) + '&phone=' + ph + '&date=' + encodeURIComponent(dt) + '&time=' + encodeURIComponent(tm) + '&party=' + pt + '&note=' + encodeURIComponent(nt)).then(function (r) {
+    if (btn) btn.disabled = false;
+    if (r && r.ok) { resClose(); toast(L_('تم إرسال الحجز، هنأكدلك قريباً', 'Request sent, we will confirm')); }
+    else if (r && r.error === 'off') { resClose(); toast(L_('الحجز غير متاح حالياً', 'Reservations are off')); }
+    else if (r && r.error === 'wait') { toast(L_('استنى شوية وحاول تاني', 'Wait a moment and try again')); }
+    else { toast(L_('تعذر إرسال الحجز', 'Could not send the request')); }
+  }).catch(function () { if (btn) btn.disabled = false; toast(L_('تعذر الاتصال', 'Connection error')); });
+}
+(function () {
+  var u = perkEl('loyUse'); if (u) u.onchange = perkPointsToggle;
+  if (typeof updateTotal === 'function') {
+    var base = updateTotal;
+    updateTotal = function () { base.apply(null, arguments); try { perkRefresh(); } catch (e) {} };
+  }
 })();
 </script>
 </body>
