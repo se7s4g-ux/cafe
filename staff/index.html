@@ -223,6 +223,7 @@ window.ovSetManifest=function(b){
   <span class="stat">الطلبات المفتوحة: <span id="openCount">0</span></span>
 </header>
 <div class="tabs"><button class="tabbtn on" id="tabOrd" type="button">🛎 الطلبات</button><button class="tabbtn" id="tabAdm" type="button">⚙️ الإدارة</button></div>
+<div style="padding:10px 14px 0"><button id="addOrdBtn" type="button" style="font-family:inherit;font-size:16px;font-weight:800;padding:12px 18px;border-radius:14px;border:0;background:var(--accent);color:var(--on-accent);cursor:pointer">➕ إضافة طلب</button></div>
 <div id="viewOrders">
 <div id="resStrip" class="hidden"></div>
 <div id="tblBar" class="tblbar hidden"><span class="tbtitle">الطاولات النشطة:</span><span id="tblChips" style="display:contents"></span></div>
@@ -777,5 +778,98 @@ setInterval(function(){ try{ if(STOK) loadRes(); }catch(e){} }, 20000);
 setTimeout(function(){ try{ loadTax(); }catch(e){} }, 600);
 setTimeout(function(){ try{ if(STOK) loadRes(); }catch(e){} }, 2500);
 </script>
+
+<div id="aoModal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:80;overflow:auto;padding:16px">
+  <div style="max-width:720px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+      <div style="flex:1;font-size:18px;font-weight:800" id="aoTitle">إضافة طلب</div>
+      <button id="aoClose" type="button" style="font-family:inherit;font-size:16px;font-weight:800;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer">✕</button>
+    </div>
+    <div id="aoStep1">
+      <div style="opacity:.75;font-size:14px;margin-bottom:8px">اختار الطاولة</div>
+      <div id="aoTables" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px"></div>
+    </div>
+    <div id="aoStep2" class="hidden">
+      <div style="opacity:.75;font-size:14px;margin-bottom:8px">طاولة <span id="aoT"></span></div>
+      <div id="aoMenu"></div>
+    </div>
+    <div id="aoBar" class="hidden" style="display:flex;gap:10px;align-items:center;margin-top:14px">
+      <div style="flex:1;font-weight:800">الإجمالي: <span id="aoTot">0</span></div>
+      <button id="aoSend" type="button" style="font-family:inherit;font-size:16px;font-weight:800;padding:12px 22px;border-radius:14px;border:0;background:var(--accent);color:var(--on-accent);cursor:pointer">إرسال للمطبخ</button>
+    </div>
+    <div id="aoMsg" style="min-height:22px;font-weight:800;margin-top:8px"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var modal=document.getElementById('aoModal'), btn=document.getElementById('addOrdBtn');
+  if(!modal||!btn) return;
+  var CURT=0, CART={}, MENU=null;
+  function E(i){ return document.getElementById(i); }
+  function money(n){ var v=Math.round(Number(n||0)*100)/100; return v.toFixed(2).replace(/\.00$/,''); }
+  function msg(t){ E('aoMsg').textContent=t||''; }
+  function open(){
+    modal.classList.remove('hidden');
+    E('aoStep1').classList.remove('hidden'); E('aoStep2').classList.add('hidden'); E('aoBar').classList.add('hidden');
+    msg(''); loadTables();
+  }
+  function close(){ modal.classList.add('hidden'); }
+  function loadTables(){
+    api('api=cashTables').then(function(j){
+      var open={}, max=Number((j&&j.max)||0), h='';
+      ((j&&j.tables)||[]).forEach(function(x){ open[x.t]=x; });
+      for(var t=1;t<=max;t++){
+        var o=open[t];
+        h+='<button type="button" data-t="'+t+'" style="font-family:inherit;padding:14px 8px;border-radius:14px;border:2px solid '+(o?'var(--accent)':'var(--line)')+';background:transparent;color:var(--ink);font-weight:800;font-size:20px;cursor:pointer">'+t+(o?'<div style="font-size:12px;font-weight:700;opacity:.8">'+money(o.total)+'</div>':'')+'</button>';
+      }
+      E('aoTables').innerHTML = h || '<div style="opacity:.7">عدد الطاولات مش متحدد في الإعدادات</div>';
+      Array.prototype.forEach.call(E('aoTables').children,function(b){ b.onclick=function(){ pick(Number(b.getAttribute('data-t'))); }; });
+    }).catch(function(){ msg('مش قادر أجيب الطاولات'); });
+  }
+  function pick(t){
+    CURT=t; CART={}; E('aoT').textContent=t;
+    E('aoStep1').classList.add('hidden'); E('aoStep2').classList.remove('hidden'); E('aoBar').classList.remove('hidden');
+    msg('');
+    if(MENU){ paint(); return; }
+    api('api=cashMenu').then(function(j){ MENU=(j&&j.cats)||[]; paint(); }).catch(function(){ msg('مش قادر أجيب المنيو'); });
+  }
+  function paint(){
+    var h='';
+    (MENU||[]).forEach(function(c){
+      h+='<div style="font-weight:800;color:var(--accent);margin:12px 0 6px">'+esc(c.ar)+'</div>';
+      (c.items||[]).forEach(function(it){
+        var q=CART[it.n]||0;
+        h+='<div style="display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px">'
+          +'<div style="flex:1">'+esc(it.n)+'</div><div style="font-weight:800">'+money(it.p)+'</div>'
+          +(q?'<button type="button" data-m="'+esc(it.n)+'" style="font-family:inherit;width:38px;height:38px;border-radius:10px;border:0;background:rgba(255,255,255,.12);color:var(--ink);font-size:20px;font-weight:800;cursor:pointer">−</button><div style="min-width:24px;text-align:center;font-weight:800">'+q+'</div>':'')
+          +'<button type="button" data-p="'+esc(it.n)+'" style="font-family:inherit;width:38px;height:38px;border-radius:10px;border:0;background:var(--accent);color:var(--on-accent);font-size:20px;font-weight:800;cursor:pointer">+</button>'
+          +'</div>';
+      });
+    });
+    E('aoMenu').innerHTML = h || '<div style="opacity:.7">المنيو فاضي</div>';
+    Array.prototype.forEach.call(E('aoMenu').querySelectorAll('[data-p]'),function(b){ b.onclick=function(){ plus(b.getAttribute('data-p')); }; });
+    Array.prototype.forEach.call(E('aoMenu').querySelectorAll('[data-m]'),function(b){ b.onclick=function(){ minus(b.getAttribute('data-m')); }; });
+    paintCart();
+  }
+  function esc(t){ return String(t==null?'':t).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function priceOf(n){ (MENU||[]).forEach(function(c){ (c.items||[]).forEach(function(it){ if(it.n===n) CART[n]=CART[n]||{q:0,p:it.p}; }); }); }
+  function plus(n){ CART[n]=CART[n]||{q:0,p:0}; if(!CART[n].q) priceOf(n); CART[n].q++; paint(); }
+  function minus(n){ if(!CART[n]) return; CART[n].q--; if(CART[n].q<=0) delete CART[n]; paint(); }
+  function paintCart(){ var t=0; for(var k in CART) t+=CART[k].q*CART[k].p; E('aoTot').textContent=money(t); }
+  function send(){
+    var items=[]; for(var k in CART) items.push({n:k,q:CART[k].q});
+    if(!items.length){ msg('مفيش أصناف'); return; }
+    msg('بيبعت...');
+    api('api=cashOrder&t='+CURT+'&p='+encodeURIComponent(JSON.stringify({items:items}))).then(function(j){
+      if(j&&j.ok){ msg('تم إرسال الطلب — '+money(j.total)); CART={}; close(); try{ if(typeof poll==='function') poll(); }catch(e){} }
+      else msg('مقدرتش أرسل الطلب');
+    }).catch(function(){ msg('مشكلة في الاتصال'); });
+  }
+  btn.onclick=open;
+  E('aoClose').onclick=close;
+  E('aoSend').onclick=send;
+})();
+</script>
+
 </body>
 </html>
