@@ -359,6 +359,23 @@ window.ovAskSlug=function(msg){
     </button>
   </div>
 
+  <div class="ov-foot" id="ovFoot" dir="rtl">
+    <style>
+      .ov-foot{margin:22px 18px 34px;text-align:center;font:400 12.5px/1.95 Cairo,Tahoma,sans-serif;opacity:.82}
+      .ov-foot .b{margin-bottom:8px}
+      .ov-foot .b b{font-weight:800}
+      .ov-foot .b a{color:inherit;text-decoration:none}
+      .ov-foot .lk{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;margin-top:4px}
+      .ov-foot .lk a{color:inherit;text-decoration:none;border-bottom:1px solid currentColor;padding-bottom:1px;opacity:.92}
+    </style>
+    <div class="b" id="ovBiz" style="display:none"></div>
+    <div class="lk">
+      <a data-lg="terms" href="#">الشروط والأحكام</a>
+      <a data-lg="refund" href="#">سياسة الاستبدال والإلغاء</a>
+      <a data-lg="privacy" href="#">سياسة الخصوصية</a>
+    </div>
+  </div>
+
   <div class="footer"></div>
 </div>
 
@@ -921,6 +938,45 @@ function resSend() {
     var base = updateTotal;
     updateTotal = function () { base.apply(null, arguments); try { perkRefresh(); } catch (e) {} };
   }
+})();
+</script>
+<script>
+/* footer: policy links for the payment-gateway review + business identifiers when the admin set them */
+(function(){
+  var LG={terms:['\u0627\u0644\u0634\u0631\u0648\u0637 \u0648\u0627\u0644\u0623\u062d\u0643\u0627\u0645','Terms'],refund:['\u0633\u064a\u0627\u0633\u0629 \u0627\u0644\u0627\u0633\u062a\u0628\u062f\u0627\u0644 \u0648\u0627\u0644\u0625\u0644\u063a\u0627\u0621','Refund and cancellation'],privacy:['\u0633\u064a\u0627\u0633\u0629 \u0627\u0644\u062e\u0635\u0648\u0635\u064a\u0629','Privacy']};
+  var slug=window.OV_SLUG||'';
+  function esc(x){ return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+  function paintLg(){
+    var ar=true; try{ ar=(typeof lang==='undefined')?true:(lang==='ar'); }catch(e){}
+    var as=document.querySelectorAll('.ov-foot .lk a');
+    for(var i=0;i<as.length;i++){ var k=as[i].getAttribute('data-lg'); if(LG[k]) as[i].textContent=ar?LG[k][0]:LG[k][1]; }
+  }
+  try{
+    var base=location.pathname.replace(/[^\/]*$/,'');
+    var as=document.querySelectorAll('.ov-foot .lk a');
+    for(var i=0;i<as.length;i++){ as[i].href=base+'legal/'+as[i].getAttribute('data-lg')+'.html?c='+encodeURIComponent(slug); }
+    paintLg();
+    if(typeof toggleLang==='function'){ var _tl=toggleLang; toggleLang=function(){ var r=_tl.apply(null,arguments); try{paintLg();}catch(e){} return r; }; }
+  }catch(e){}
+  try{
+    fetch(EXEC_URL+'?api=tax&k='+encodeURIComponent(slug)+'&t='+Date.now(),{cache:'no-store'})
+      .then(function(r){ return r.json(); }).then(function(j){
+        if(!j||!j.ok) return;
+        var bits=[];
+        if(j.name) bits.push('<b>'+esc(j.name)+'</b>');
+        var ids=[];
+        if(j.cr) ids.push('\u0633.\u062a '+esc(j.cr));
+        if(j.vat) ids.push('\u0627\u0644\u0631\u0642\u0645 \u0627\u0644\u0636\u0631\u064a\u0628\u064a '+esc(j.vat));
+        if(ids.length) bits.push(ids.join(' \u00b7 '));
+        if(j.addr) bits.push(esc(j.addr));
+        var cont=[];
+        if(j.phone) cont.push('<a href="tel:'+esc(String(j.phone).replace(/[^0-9+]/g,''))+'">'+esc(j.phone)+'</a>');
+        if(j.email) cont.push('<a href="mailto:'+esc(j.email)+'">'+esc(j.email)+'</a>');
+        if(cont.length) bits.push(cont.join(' \u00b7 '));
+        var el=document.getElementById('ovBiz');
+        if(el && bits.length){ el.innerHTML=bits.join('<br>'); el.style.display=''; }
+      }).catch(function(){});
+  }catch(e){}
 })();
 </script>
 </body>
