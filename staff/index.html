@@ -641,7 +641,7 @@ window.OV_API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44
     var nm=arOnly(i.name||'');
     try{ localStorage.setItem('ov_brand_'+SLUG, JSON.stringify({n:nm,a:i.accent||'',g:i.bg||'',l:i.logo||''})); }catch(e){}
     try{ if(window.ovSendIcon) window.ovSendIcon(); }catch(e){}
-    if(nm)document.title=nm;
+    if(nm){document.title=nm; window.OV_NAME=nm;}
     try{ window.ovSetManifest({n:nm,g:i.bg||'',l:i.logo||''}); }catch(e){}
     ['apple-mobile-web-app-title','application-name'].forEach(function(k){var m=document.querySelector('meta[name="'+k+'"]');if(m&&nm)m.setAttribute('content',nm);});
     var th=document.querySelector('meta[name="theme-color"]');if(th&&i.bg)th.setAttribute('content',i.bg);
@@ -695,8 +695,8 @@ function resSet(id,st){
 }
 function printSlip(id){
   var r=(requests||[]).find(function(x){ return x.id===id; }); if(!r) return;
-  var name='';
-  try{ var hd=document.querySelector('header'); var c=hd&&hd.querySelector('.cafe, .cname, h1'); name=c?c.textContent.trim():''; }catch(e){}
+  var name=String(window.OV_NAME||'').trim();
+  if(!name){ try{ var pt=String(document.title||'').split('—'); name=pt[pt.length-1].trim(); }catch(e){ name=''; } }
   if(!name) name=document.title||'';
   var d=new Date(r.ts||Date.now());
   var when=d.toLocaleDateString('ar-EG')+' '+d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
