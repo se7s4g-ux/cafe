@@ -112,6 +112,15 @@
 #viewAdmin iframe{width:100%;height:calc(100dvh - 135px);min-height:480px;border:0;display:block}
 body.adm #viewOrders{display:none}
 body.adm #viewAdmin{display:block}
+
+  #resStrip{margin:0 0 10px;padding:10px 12px;border-radius:14px;background:var(--card);border:1.5px solid var(--accent);display:flex;flex-direction:column;gap:8px}
+  #resStrip.hidden{display:none}
+  #resStrip .rt{font-weight:800;font-size:13px;color:var(--accent)}
+  #resStrip .rr{display:flex;align-items:center;gap:8px;font-size:13.5px;flex-wrap:wrap}
+  #resStrip .rr b{font-weight:800}
+  #resStrip .rr button{border:0;border-radius:10px;padding:7px 12px;font:800 12px Cairo,Tahoma,sans-serif;cursor:pointer}
+  #resStrip .ok{background:var(--accent);color:var(--on-accent)}
+  #resStrip .no{background:rgba(255,255,255,.12);color:var(--ink)}
 </style>
 <script>
 /* slug survives a home-screen shortcut that drops ?c= : localStorage + a cookie (iOS standalone apps
@@ -215,6 +224,7 @@ window.ovSetManifest=function(b){
 </header>
 <div class="tabs"><button class="tabbtn on" id="tabOrd" type="button">🛎 الطلبات</button><button class="tabbtn" id="tabAdm" type="button">⚙️ الإدارة</button></div>
 <div id="viewOrders">
+<div id="resStrip" class="hidden"></div>
 <div id="tblBar" class="tblbar hidden"><span class="tbtitle">الطاولات النشطة:</span><span id="tblChips" style="display:contents"></span></div>
 
 <div class="cols">
@@ -355,12 +365,13 @@ function render(){
         '<div class="top"><span class="tbl">طاولة '+r.table+'</span><span class="time">'+fmtTime(r.ts)+'</span>'+
         (st==='new'?'':'<span class="st-chip '+st+'">'+(STATUS_LABEL[st]||'')+'</span>')+'</div>';
       if(r.type==='order' && r.items && r.items.length){
-        inner += '<div class="items">' + r.items.map(i=>'<b>'+i.q+'×</b> '+arOnly(i.n)).join('<br>') + '</div>';
+        inner += '<div class="items">' + r.items.map(i=>i.d?('<b>'+arOnly(i.n)+'</b> -'+Math.abs(i.d)):('<b>'+i.q+'×</b> '+arOnly(i.n))).join('<br>') + '</div>';
         inner += '<div class="total">الإجمالي: '+r.total+' ر.س</div>';
       } else {
         inner += '<div class="note">'+TYPE_LABEL[r.type]+'</div>';
         if(r.type==='bill' && r.items && r.items[0]){ inner += '<div class="total">الدفع: '+r.items[0].n+'</div>'; }
       }
+      if(r.type==='order'){ inner += '<button class="step-btn" onclick="printSlip(\''+r.id+'\')">🖨 طباعة الإيصال</button>'; }
       const nx = NEXT[st];
       if(nx){ inner += '<button class="step-btn'+(st==='preparing'?' ready':'')+'" onclick="setStatus(\''+r.id+'\',\''+nx[0]+'\')">'+nx[1]+'</button>'; }
       div.innerHTML=inner;
@@ -651,6 +662,65 @@ window.OV_API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44
     if(i.off){var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:99998;background:rgba(8,10,9,.96);color:#fff;font:16px Cairo,Tahoma,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px';o.textContent='الخدمة متوقفة مؤقتًا. كلم الكافيه.';document.body.appendChild(o);}
   }).catch(function(){ try{ window.ovSetManifest({}); }catch(e){} });
 })();
+</script>
+<script>
+/* ---------- reservations strip + printable slip (added) ---------- */
+var RES_LIST = [];
+function resEsc(t){ return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+function resPaint(){
+  var el=document.getElementById('resStrip'); if(!el) return;
+  var now=new Date(), today=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+  var list=(RES_LIST||[]).filter(function(r){ return r.status==='new'||r.status==='ok'; }).sort(function(a,b){ return (a.date+a.time)<(b.date+b.time)?-1:1; }).slice(0,6);
+  if(!list.length){ el.classList.add('hidden'); el.innerHTML=''; return; }
+  var h='<div class="rt">📅 حجوزات قادمة</div>';
+  list.forEach(function(r){
+    h+='<div class="rr"><b>'+resEsc(r.time)+'</b> · '+resEsc(r.date)+' · '+r.party+' أشخاص · '+resEsc(r.name)+' <span style="opacity:.7">'+resEsc(r.phone)+'</span>'+
+       (r.note?'<span style="opacity:.7">('+resEsc(r.note)+')</span>':'')+
+       (r.status==='new'?'<button class="ok" onclick="resSet(\''+r.id+'\',\'ok\')">تأكيد</button><button class="no" onclick="resSet(\''+r.id+'\',\'no\')">رفض</button>':'<span style="opacity:.7">مؤكد ✓</span>')+
+       '</div>';
+  });
+  el.innerHTML=h; el.classList.remove('hidden');
+}
+function loadRes(){
+  try{
+    api('api=resList').then(function(r){
+      if(r&&r.ok){ RES_LIST=r.list||[]; resPaint(); }
+    }).catch(function(){});
+  }catch(e){}
+}
+function resSet(id,st){
+  RES_LIST.forEach(function(r){ if(r.id===id) r.status=st; });
+  resPaint();
+  try{ api('api=resSet&id='+encodeURIComponent(id)+'&s='+st).catch(function(){}); }catch(e){}
+}
+function printSlip(id){
+  var r=(requests||[]).find(function(x){ return x.id===id; }); if(!r) return;
+  var name='';
+  try{ var hd=document.querySelector('header'); var c=hd&&hd.querySelector('.cafe, .cname, h1'); name=c?c.textContent.trim():''; }catch(e){}
+  if(!name) name=document.title||'';
+  var d=new Date(r.ts||Date.now());
+  var when=d.toLocaleDateString('ar-EG')+' '+d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
+  var rows=(r.items||[]).map(function(i){
+    if(i.d) return '<tr><td colspan="2">'+resEsc(i.n)+'</td><td class="r">-'+Math.abs(i.d)+'</td></tr>';
+    return '<tr><td>'+i.q+'×</td><td>'+resEsc(i.n)+'</td><td class="r"></td></tr>';
+  }).join('');
+  var html='<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><title>'+resEsc(name)+'</title><style>'+
+    '@page{size:80mm auto;margin:3mm}body{font:13px/1.55 Cairo,Tahoma,sans-serif;width:74mm;margin:0;color:#000}'+
+    'h1{font-size:15px;margin:0 0 1mm;text-align:center}.m{text-align:center;font-size:11px;margin-bottom:2mm}'+
+    'table{width:100%;border-collapse:collapse;font-size:12.5px}td{padding:1mm 0;vertical-align:top}.r{text-align:left}'+
+    'hr{border:0;border-top:1px dashed #000;margin:2mm 0}.t{font-weight:800;font-size:15px;text-align:left}'+
+    '.note{font-size:10.5px;text-align:center;margin-top:2mm;opacity:.85}</style></head><body>'+
+    '<h1>'+resEsc(name)+'</h1><div class="m">طاولة '+resEsc(r.table)+' · '+resEsc(when)+'</div><hr>'+
+    '<table>'+rows+'</table><hr><div class="t">الإجمالي: '+resEsc(r.total)+'</div>'+
+    '<div class="note">إيصال طلب - ليس فاتورة ضريبية</div></body></html>';
+  var f=document.getElementById('slipFrame');
+  if(!f){ f=document.createElement('iframe'); f.id='slipFrame'; f.style.cssText='position:fixed;left:-9999px;width:0;height:0;border:0'; document.body.appendChild(f); }
+  var doc=f.contentWindow.document;
+  doc.open(); doc.write(html); doc.close();
+  setTimeout(function(){ try{ f.contentWindow.focus(); f.contentWindow.print(); }catch(e){} },350);
+}
+setInterval(function(){ try{ if(STOK) loadRes(); }catch(e){} }, 20000);
+setTimeout(function(){ try{ if(STOK) loadRes(); }catch(e){} }, 2500);
 </script>
 </body>
 </html>
