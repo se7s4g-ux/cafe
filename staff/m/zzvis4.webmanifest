@@ -1,0 +1,33 @@
+{
+ "name": "OV فاتورة تجربة",
+ "short_name": "OV فاتورة تجربة",
+ "id": "https://se7s4g-ux.github.io/cafe/staff/?c=zzvis4",
+ "start_url": "https://se7s4g-ux.github.io/cafe/staff/?c=zzvis4",
+ "scope": "https://se7s4g-ux.github.io/cafe/",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#0a1a12",
+ "theme_color": "#0a1a12",
+ "lang": "ar",
+ "dir": "rtl",
+ "icons": [
+  {
+   "src": "https://se7s4g-ux.github.io/cafe/staff/m/zzvis4-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "https://se7s4g-ux.github.io/cafe/staff/m/zzvis4-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "https://se7s4g-ux.github.io/cafe/staff/m/zzvis4-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
