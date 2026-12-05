@@ -92,7 +92,7 @@
     var pin=String($('pin').value||'').replace(/[^0-9]/g,'');
     if(pin.length<4){ $('pinErr').textContent='رمز غير صحيح'; return; }
     $('pinErr').textContent='…';
-    raw('api=staffLogin&pin='+encodeURIComponent(pin)).then(function(j){
+    raw('api=roleLogin&r=kitchen&pin='+encodeURIComponent(pin)).then(function(j){
       if(j && j.ok && j.token){
         TOK=j.token; try{ localStorage.setItem(KEY,j.token); }catch(e){}
         $('pin').value=''; $('pinErr').textContent=''; hideGate(); poll();
