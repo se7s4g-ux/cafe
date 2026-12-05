@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>شاشة الكاشير</title>
+<style>
+  :root{--accent:#d6ad47;--on-accent:#241a05;--ink:#f7f0dd;--card:#132b1e;--line:rgba(255,255,255,.12);--danger:#e05c4b;--ok:#3fae63}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:#0a1810;color:var(--ink);font:16px/1.5 Cairo,Tahoma,system-ui,sans-serif}
+  header{display:flex;align-items:center;gap:10px;padding:12px 16px;background:#0f2418;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  header h1{font-size:17px;margin:0;flex:1}
+  header .pill{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700}
+  #gate{position:fixed;inset:0;background:#0a1810;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;z-index:20}
+  #gate.hidden{display:none}
+  #pin{font:700 26px Cairo,Tahoma,sans-serif;text-align:center;letter-spacing:6px;padding:14px;border-radius:14px;border:2px solid var(--accent);background:#12291c;color:var(--ink);width:240px;max-width:80vw}
+  #pinGo{border:0;border-radius:999px;padding:14px 40px;background:var(--accent);color:var(--on-accent);font:800 17px Cairo,Tahoma,sans-serif}
+  #pinErr{color:var(--danger);font-weight:700;min-height:20px}
+  .wrap{padding:14px}
+  .hidden{display:none!important}
+  #tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+  .tb{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px;text-align:center;cursor:pointer}
+  .tb.open{border-color:var(--accent);box-shadow:0 0 0 3px rgba(214,173,71,.15)}
+  .tb .n{font:800 34px Cairo,Tahoma,sans-serif;color:var(--accent);line-height:1.1}
+  .tb .s{font-size:13px;opacity:.8;margin-top:6px}
+  .tb .amt{font:800 18px Cairo,Tahoma,sans-serif;margin-top:6px}
+  .head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .head .ttl{font:800 20px Cairo,Tahoma,sans-serif;flex:1}
+  .btn{border:0;border-radius:14px;padding:14px 18px;font:800 16px Cairo,Tahoma,sans-serif;background:var(--accent);color:var(--on-accent);cursor:pointer}
+  .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+  .btn.green{background:var(--ok);color:#04220f}
+  .btn.wide{width:100%;margin-top:10px}
+  .line{display:flex;gap:10px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line)}
+  .line .q{font-weight:800;color:var(--accent);min-width:34px}
+  .line .nm{flex:1}
+  .line .am{font-weight:800}
+  .tot{display:flex;justify-content:space-between;align-items:baseline;padding:14px 0;font:800 22px Cairo,Tahoma,sans-serif}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:14px}
+  .cat{font:800 16px Cairo,Tahoma,sans-serif;margin:14px 0 8px;color:var(--accent)}
+  .mi{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px}
+  .mi .nm{flex:1}
+  .mi .pr{font-weight:800}
+  .mi .qty{font:800 18px Cairo,Tahoma,sans-serif;min-width:26px;text-align:center}
+  .mi button{border:0;border-radius:10px;width:40px;height:40px;font:800 20px Cairo,Tahoma,sans-serif;background:rgba(255,255,255,.1);color:var(--ink);cursor:pointer}
+  .mi button.add{background:var(--accent);color:var(--on-accent)}
+  .empty{text-align:center;padding:50px 16px;opacity:.65}
+  #bar{position:sticky;bottom:0;background:#0f2418;border-top:1px solid var(--line);padding:12px 14px;display:flex;gap:10px;align-items:center}
+  #bar .s{flex:1;font-weight:800}
+  #toast{position:fixed;inset-inline:0;bottom:80px;text-align:center;pointer-events:none;z-index:30}
+  #toast span{display:inline-block;background:#1d3b2a;border:1px solid var(--accent);border-radius:999px;padding:10px 18px;font-weight:800;opacity:0;transition:opacity .2s}
+  #toast.on span{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <h1>شاشة الكاشير — <span id="cname"></span></h1>
+  <span class="pill" id="conn">…</span>
+</header>
+
+<div id="gate" class="hidden">
+  <h2>رمز الكاشير</h2>
+  <input id="pin" type="password" inputmode="numeric" autocomplete="off">
+  <button id="pinGo">دخول</button>
+  <div id="pinErr"></div>
+</div>
+
+<div id="v-tables" class="wrap"><div id="tgrid"><div class="empty">جارٍ التحميل…</div></div></div>
+
+<div id="v-bill" class="wrap hidden">
+  <div class="head">
+    <button class="btn ghost" onclick="__back()">‹ رجوع</button>
+    <div class="ttl">طاولة <span id="bT"></span></div>
+  </div>
+  <div class="card" id="bLines"></div>
+  <div class="tot"><span>الإجمالي</span><span id="bTot">0</span></div>
+  <button class="btn wide" onclick="__menuOpen()">+ إضافة طلب</button>
+  <button class="btn green wide" onclick="__pay('cash')">دفع كاش وإغلاق الطاولة</button>
+  <button class="btn wide" onclick="__pay('card')">دفع شبكة وإغلاق الطاولة</button>
+</div>
+
+<div id="v-menu" class="wrap hidden">
+  <div class="head">
+    <button class="btn ghost" onclick="__menuClose()">‹ رجوع</button>
+    <div class="ttl">إضافة طلب — طاولة <span id="mT"></span></div>
+  </div>
+  <div id="mList"></div>
+  <div id="bar"><div class="s">الإجمالي: <span id="cTot">0</span></div><button class="btn" onclick="__send()">إرسال للمطبخ</button></div>
+</div>
+
+<div id="toast"><span id="toastT"></span></div>
+
+<script>
+(function(){
+  var API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44uepsJlbVN0JCQSgDTYsULvgk_8A-K_szLF_GJKHx2K/exec';
+  function ck(n){ try{ var m=document.cookie.match(new RegExp('(^|; )'+n+'=([^;]*)')); return m?decodeURIComponent(m[2]):''; }catch(e){ return ''; } }
+  var SLUG=(function(){ var m=location.search.match(/[?&]c=([a-z0-9-]+)/i); var s=m?m[1].toLowerCase():''; if(!s){ try{ s=localStorage.getItem('ov_slug')||''; }catch(e){ s=''; } } if(!s) s=ck('ov_slug'); if(s){ try{ localStorage.setItem('ov_slug',s); }catch(e){} } return s; })();
+  var KEY='ov_ctok_'+(SLUG||'');
+  var TOK=''; try{ TOK=localStorage.getItem(KEY)||''; }catch(e){}
+  var CURT=0, CART={}, MENU=null, TIMER=null;
+
+  function $(i){ return document.getElementById(i); }
+  function esc(t){ return String(t==null?'':t).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function money(n){ var v=Math.round(Number(n||0)*100)/100; return v.toFixed(2).replace(/\.00$/,''); }
+  function raw(q){ return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:q+'&k='+encodeURIComponent(SLUG)}).then(function(r){ return r.json(); }); }
+  function api(q){ if(!TOK) throw new Error('auth'); return raw(q+'&tok='+encodeURIComponent(TOK)).then(function(j){ if(j&&j.error==='auth'){ TOK=''; try{ localStorage.removeItem(KEY); }catch(e){} showGate(); throw new Error('auth'); } return j; }); }
+  function toast(t){ var w=$('toast'); $('toastT').textContent=t; w.classList.add('on'); setTimeout(function(){ w.classList.remove('on'); },2200); }
+  function showGate(){ $('gate').classList.remove('hidden'); try{ $('pin').focus(); }catch(e){} }
+  function hideGate(){ $('gate').classList.add('hidden'); }
+  function view(v){ ['tables','bill','menu'].forEach(function(k){ $('v-'+k).classList.toggle('hidden', k!==v); }); }
+
+  function login(){
+    var pin=String($('pin').value||'').replace(/[^0-9]/g,'');
+    if(pin.length<4){ $('pinErr').textContent='رمز غير صحيح'; return; }
+    $('pinErr').textContent='…';
+    raw('api=roleLogin&r=cashier&pin='+encodeURIComponent(pin)).then(function(j){
+      if(j&&j.ok&&j.token){ TOK=j.token; try{ localStorage.setItem(KEY,j.token); }catch(e){} $('pin').value=''; $('pinErr').textContent=''; hideGate(); view('tables'); loadTables(); }
+      else { $('pinErr').textContent=(j&&j.error==='locked')?'محاولات كتير، استنى شوية':'رمز غير صحيح'; }
+    }).catch(function(){ $('pinErr').textContent='مشكلة في الاتصال'; });
+  }
+
+  function loadTables(){
+    clearTimeout(TIMER);
+    api('api=cashTables').then(function(j){
+      $('conn').textContent='متصل';
+      var open={}, max=Number(j.max||0);
+      (j.tables||[]).forEach(function(x){ open[x.t]=x; });
+      var html='';
+      for(var t=1;t<=Math.max(max,1);t++){
+        var o=open[t];
+        html+='<div class="tb '+(o?'open':'')+'" onclick="__table('+t+')"><div class="n">'+t+'</div>'
+          +'<div class="s">'+(o?('مفتوحة · '+o.count+' طلب'):'فاضية')+'</div>'
+          +(o?'<div class="amt">'+money(o.total)+'</div>':'')+'</div>';
+      }
+      if(!max) html='<div class="empty">عدد الطاولات مش متحدد في الإعدادات</div>';
+      $('tgrid').innerHTML=html;
+    }).catch(function(e){ if(e&&e.message==='auth') return; $('conn').textContent='انقطاع…'; });
+    TIMER=setTimeout(function(){ if(!$('v-tables').classList.contains('hidden')) loadTables(); }, 8000);
+  }
+
+  function openTable(t){
+    CURT=t; $('bT').textContent=t; view('bill'); loadBill();
+  }
+  function loadBill(){
+    api('api=cashBill&t='+CURT).then(function(j){
+      var L=j.lines||[];
+      $('bLines').innerHTML = L.length ? L.map(function(x){
+        var amt = x.d ? (-Math.abs(x.d)) : (Number(x.p||0)*Number(x.q||0));
+        return '<div class="line"><span class="q">'+esc(x.q)+'×</span><span class="nm">'+esc(x.n)+'</span><span class="am">'+money(amt)+'</span></div>';
+      }).join('') : '<div class="empty">مفيش طلبات على الطاولة دي</div>';
+      $('bTot').textContent=money(j.total);
+    }).catch(function(){});
+  }
+
+  function menuOpen(){
+    view('menu'); $('mT').textContent=CURT; CART={};
+    if(MENU){ paintMenu(); return; }
+    api('api=cashMenu').then(function(j){ MENU=j.cats||[]; paintMenu(); }).catch(function(){ $('mList').innerHTML='<div class="empty">مش قادر أجيب المنيو</div>'; });
+  }
+  function paintMenu(){
+    var html='';
+    (MENU||[]).forEach(function(c){
+      html+='<div class="cat">'+esc(c.ar)+'</div>';
+      (c.items||[]).forEach(function(it){
+        var q=CART[it.n]||0;
+        html+='<div class="mi"><span class="nm">'+esc(it.n)+'</span><span class="pr">'+money(it.p)+'</span>'
+          +(q?'<button onclick="__minus(\''+esc(it.n)+'\')">−</button><span class="qty">'+q+'</span>':'')
+          +'<button class="add" onclick="__plus(\''+esc(it.n)+'\','+Number(it.p)+')">+</button></div>';
+      });
+    });
+    $('mList').innerHTML=html||'<div class="empty">المنيو فاضي</div>';
+    paintCart();
+  }
+  function paintCart(){
+    var t=0; for(var k in CART) t+=CART[k].q*CART[k].p;
+    $('cTot').textContent=money(t);
+  }
+  function plus(n,p){ CART[n]=CART[n]||{q:0,p:p}; CART[n].q++; paintMenu(); }
+  function minus(n){ if(!CART[n]) return; CART[n].q--; if(CART[n].q<=0) delete CART[n]; paintMenu(); }
+
+  function send(){
+    var items=[]; for(var k in CART) items.push({n:k,q:CART[k].q});
+    if(!items.length){ toast('مفيش أصناف'); return; }
+    api('api=cashOrder&t='+CURT+'&p='+encodeURIComponent(JSON.stringify({items:items}))).then(function(j){
+      if(j&&j.ok){ toast('تم إرسال الطلب — '+money(j.total)); CART={}; view('bill'); loadBill(); }
+      else toast('مقدرتش أرسل الطلب');
+    }).catch(function(){ toast('مشكلة في الاتصال'); });
+  }
+
+  function pay(m){
+    api('api=cashPay&t='+CURT+'&m='+m).then(function(j){
+      if(j&&j.ok){ toast((m==='card'?'دفع شبكة':'دفع كاش')+' — '+money(j.total)); view('tables'); loadTables(); }
+      else toast(j&&j.error==='empty'?'مفيش طلبات على الطاولة':'مقدرتش أسجل الدفع');
+    }).catch(function(){ toast('مشكلة في الاتصال'); });
+  }
+
+  window.__table=openTable; window.__back=function(){ view('tables'); loadTables(); };
+  window.__menuOpen=menuOpen; window.__menuClose=function(){ view('bill'); };
+  window.__plus=plus; window.__minus=minus; window.__send=send; window.__pay=pay;
+
+  function loadName(){
+    if(!SLUG) return;
+    fetch(API+'?api=info&k='+encodeURIComponent(SLUG),{cache:'no-store'}).then(function(r){ return r.json(); }).then(function(i){
+      if(i&&i.ok&&i.name){ var n=String(i.name); $('cname').textContent=n; document.title='شاشة الكاشير — '+n; }
+    }).catch(function(){});
+  }
+  loadName();
+  $('pinGo').onclick=login;
+  $('pin').addEventListener('keydown',function(e){ if(e.key==='Enter') login(); });
+  if(!SLUG){ $('tgrid').innerHTML='<div class="empty">الرابط ناقص: افتح الشاشة من لينك فيه ?c=اسم الكافيه</div>'; return; }
+  if(!TOK) showGate(); else { hideGate(); view('tables'); loadTables(); }
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden && TOK && !$('v-tables').classList.contains('hidden')) loadTables(); });
+})();
+</script>
+</body>
+</html>
