@@ -129,13 +129,18 @@ code{white-space:nowrap;word-break:keep-all}
   </div>
 
   <div class="box">
-    <h1 style="font-size:16px">تغيير كلمة سر المنصة</h1>
-    <label>كلمة السر الحالية</label><input id="opw" type="password" autocomplete="current-password">
-    <label>كلمة السر الجديدة (٨ حروف على الأقل)</label><input id="npw" type="password" autocomplete="new-password">
-    <label>تأكيد الجديدة</label><input id="npw2" type="password" autocomplete="new-password">
-    <button id="pwbtn">تغيير كلمة السر</button>
-    <div class="err" id="pwerr"></div>
-    <div style="font-size:12px;color:var(--muted);margin-top:10px">بعد التغيير كل الأجهزة اللي داخلة تخرج، وتدخل بكلمة السر الجديدة. الكلمة الجديدة بتتسجل لوحدها في شيت الإعدادات، تبويب Platform، جنب كلمة "Platform password".</div>
+    <div class="listhead">
+      <h1 style="font-size:16px;margin:0">تغيير كلمة سر المنصة</h1>
+      <button id="pwFoldBtn" class="ghost mini" type="button" aria-expanded="false" title="فتح تغيير كلمة السر">▾</button>
+    </div>
+    <div id="pwBody" style="display:none">
+      <label>كلمة السر الحالية</label><input id="opw" type="password" autocomplete="current-password">
+      <label>كلمة السر الجديدة (٨ حروف على الأقل)</label><input id="npw" type="password" autocomplete="new-password">
+      <label>تأكيد الجديدة</label><input id="npw2" type="password" autocomplete="new-password">
+      <button id="pwbtn">تغيير كلمة السر</button>
+      <div class="err" id="pwerr"></div>
+      <div style="font-size:12px;color:var(--muted);margin-top:10px">بعد التغيير كل الأجهزة اللي داخلة تخرج، وتدخل بكلمة السر الجديدة. الكلمة الجديدة بتتسجل لوحدها في شيت الإعدادات، تبويب Platform، جنب كلمة "Platform password".</div>
+    </div>
   </div>
 </div>
 
@@ -599,6 +604,22 @@ if(TOK) showApp(); else showLogin();
   apply(folded);
   var b=document.getElementById('foldBtn');
   if(b) b.onclick=function(){ var body=document.getElementById('listBody'); save(!(body && body.style.display==='none')); };
+})();
+(function(){
+  var KEY='ov_plat_pwfold';
+  function apply(fold){
+    var body=document.getElementById('pwBody'), b=document.getElementById('pwFoldBtn');
+    if(!body||!b) return;
+    body.style.display = fold ? 'none' : '';
+    b.textContent = fold ? '▾' : '▴';
+    b.setAttribute('aria-expanded', fold ? 'false' : 'true');
+    b.title = fold ? 'فتح تغيير كلمة السر' : 'طي تغيير كلمة السر';
+  }
+  function save(fold){ try{ localStorage.setItem(KEY, fold?'1':'0'); }catch(e){} apply(fold); }
+  var folded=true; try{ var v=localStorage.getItem(KEY); if(v!==null) folded = (v==='1'); }catch(e){}
+  apply(folded);
+  var b=document.getElementById('pwFoldBtn');
+  if(b) b.onclick=function(){ var body=document.getElementById('pwBody'); save(!(body && body.style.display==='none')); };
 })();
 </script>
 </body>
