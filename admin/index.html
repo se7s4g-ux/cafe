@@ -151,7 +151,7 @@ try{ if(location.search.indexOf('ptok=')>=0){ var _u=location.href.replace(/([?&
 function $(i){return document.getElementById(i)}
 function E(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 var EXEC='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44uepsJlbVN0JCQSgDTYsULvgk_8A-K_szLF_GJKHx2K/exec';
-var MAP={adminData:['tok'],adminLogin:['pw'],adminLogout:['tok'],adminDevAction:['tok','id','act'],adminChangePw:['tok','old','nw'],adminChangePin:['tok','pin'],adminClearShift:['tok'],adminSetAutoClose:['tok','on','hour','min'],adminSetTimezone:['tok','tz'],adminSetPublic:['tok','review','pay'],adminRotateTopic:['tok'],adminTestNotify:['tok'],adminMenuGet:['tok'],adminMenuSave:['tok','json']};
+var MAP={adminData:['tok'],adminLogin:['pw'],adminLogout:['tok'],adminDevAction:['tok','id','act'],adminChangePw:['tok','old','nw'],adminChangePin:['tok','pin'],adminClearShift:['tok'],adminSetAutoClose:['tok','on','hour','min'],adminSetTimezone:['tok','tz'],adminSetPublic:['tok','review','pay'],adminRotateTopic:['tok'],adminTestNotify:['tok'],adminMenuGet:['tok'],adminMenuSave:['tok','json'],adminTax:['tok'],adminTaxSave:['tok','on','name','vat','addr','cr','rate','prefix']};
 MAP.platformMenuGet=['tok'];MAP.platformMenuSave=['tok','json'];
 function run(fn,args,ok){if(PTOK&&(fn==='adminMenuGet'||fn==='adminMenuSave')){args=[PTOK].concat(args.slice(1));fn=(fn==='adminMenuGet'?'platformMenuGet':'platformMenuSave');}var q='api='+fn,k=MAP[fn];for(var i=0;i<k.length;i++)q+='&'+k[i]+'='+encodeURIComponent(args[i]);
  fetch(EXEC,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:q+'&k='+encodeURIComponent(window.OV_SLUG||'')}).then(function(r){return r.json()}).then(ok).catch(function(){var e=document.getElementById('lerr');if(e&&!document.getElementById('login').classList.contains('hidden')){e.textContent='مشكلة في الاتصال، جرب تاني';var b=document.getElementById('lbtn');if(b)b.disabled=false}})}
@@ -491,7 +491,7 @@ MAP.adminResOn=['tok','on'];
       return '<div style="display:flex;align-items:center;gap:7px;font-size:12.5px;margin:3px 0"><span style="width:56px;opacity:.8">'+E(r.k)+'</span><span style="flex:1;height:8px;background:rgba(255,255,255,.08);border-radius:5px;overflow:hidden"><span style="display:block;height:8px;width:'+w+'%;background:var(--accent)"></span></span><span style="width:64px;text-align:left">'+r.v+'</span></div>';
     }).join('');
   }
-  var OK={rep:0,res:0,cp:0,loy:0};
+  var OK={rep:0,res:0,cp:0,loy:0,tax:0};
   function repRender(D){
     if(D&&D.ok) OK.rep=1;
     if(!D||!D.ok){ $('repBody').innerHTML='<div class="empty">مقدرتش أجيب التقرير، جرب تاني.</div>'; return; }
@@ -620,6 +620,38 @@ MAP.adminResOn=['tok','on'];
     loyLoad();
   },900);
 
+  /* ---- tax invoice settings ---- */
+  mk('taxCard','<h2>\u0627\u0644\u0641\u0627\u062a\u0648\u0631\u0629 \u0627\u0644\u0636\u0631\u064a\u0628\u064a\u0629</h2><p class="note">\u0644\u0648 \u0627\u0644\u0643\u0627\u0641\u064a\u0647 \u0645\u0633\u062c\u0644 \u0641\u064a \u0636.\u0642.\u0645: \u0641\u0639\u0651\u0644 \u0627\u0644\u062e\u0627\u0646\u0629 \u0648\u062d\u0637 \u0627\u0633\u0645 \u0627\u0644\u0645\u0646\u0634\u0623\u0629 \u0632\u064a \u0645\u0627 \u0647\u0648 \u0641\u064a \u0627\u0644\u0633\u062c\u0644 \u0648\u0627\u0644\u0631\u0642\u0645 \u0627\u0644\u0636\u0631\u064a\u0628\u064a (15 \u0631\u0642\u0645). \u0627\u0644\u0625\u064a\u0635\u0627\u0644 \u0627\u0644\u0644\u064a \u0628\u064a\u062a\u0637\u0628\u0639 \u0645\u0646 \u0635\u0641\u062d\u0629 \u0627\u0644\u0637\u0644\u0628\u0627\u062a \u0628\u064a\u0628\u0642\u0649 \u0641\u0627\u062a\u0648\u0631\u0629 \u0636\u0631\u064a\u0628\u064a\u0629 \u0645\u0628\u0633\u0637\u0629 \u0641\u064a\u0647\u0627 QR \u0648\u0631\u0642\u0645 \u0641\u0627\u062a\u0648\u0631\u0629 \u0645\u062a\u0633\u0644\u0633\u0644.</p>'
+    +'<label style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><input type="checkbox" id="taxOn" style="width:20px;height:20px"> <span>\u062a\u0641\u0639\u064a\u0644 \u0627\u0644\u0641\u0627\u062a\u0648\u0631\u0629 \u0627\u0644\u0636\u0631\u064a\u0628\u064a\u0629</span></label>'
+    +'<input id="taxName" placeholder="\u0627\u0633\u0645 \u0627\u0644\u0645\u0646\u0634\u0623\u0629 \u0643\u0645\u0627 \u0641\u064a \u0627\u0644\u0633\u062c\u0644" style="width:100%;padding:11px;border-radius:11px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line);margin-bottom:8px">'
+    +'<div '+ROW+'><input id="taxVat" inputmode="numeric" placeholder="\u0627\u0644\u0631\u0642\u0645 \u0627\u0644\u0636\u0631\u064a\u0628\u064a (15 \u0631\u0642\u0645)" style="flex:1;min-width:0;padding:11px;border-radius:11px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line)">'
+    +'<input id="taxCr" inputmode="numeric" placeholder="\u0627\u0644\u0633\u062c\u0644 \u0627\u0644\u062a\u062c\u0627\u0631\u064a (\u0627\u062e\u062a\u064a\u0627\u0631\u064a)" style="flex:1;min-width:0;padding:11px;border-radius:11px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line)"></div>'
+    +'<input id="taxAddr" placeholder="\u0627\u0644\u0639\u0646\u0648\u0627\u0646 (\u0627\u062e\u062a\u064a\u0627\u0631\u064a)" style="width:100%;padding:11px;border-radius:11px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line);margin:8px 0">'
+    +'<div '+ROW+'><input id="taxRate" inputmode="decimal" placeholder="\u0646\u0633\u0628\u0629 \u0627\u0644\u0636\u0631\u064a\u0628\u0629 %" style="flex:1;min-width:0;padding:11px;border-radius:11px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line)">'
+    +'<input id="invPrefix" placeholder="\u0628\u0627\u062f\u0626\u0629 \u0631\u0642\u0645 \u0627\u0644\u0641\u0627\u062a\u0648\u0631\u0629 (INV-)" style="flex:1;min-width:0;padding:11px;border-radius:11px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line)"></div>'
+    +'<button class="btn" id="taxSave">\u062d\u0641\u0638 \u0628\u064a\u0627\u0646\u0627\u062a \u0627\u0644\u0641\u0627\u062a\u0648\u0631\u0629</button>'
+    +'<div class="err" id="taxMsg"></div><div class="it" id="taxNext" style="margin:8px 0"></div>');
+  function taxPaint(D){
+    if(D&&D.ok) OK.tax=1;
+    if(!D||!D.ok){ return; }
+    $('taxOn').checked=!!D.on; $('taxName').value=D.name||''; $('taxVat').value=D.vat||''; $('taxCr').value=D.cr||'';
+    $('taxAddr').value=D.addr||''; $('taxRate').value=(D.rate===0?0:(D.rate||15)); $('invPrefix').value=D.prefix||'';
+    $('taxNext').textContent='\u0631\u0642\u0645 \u0627\u0644\u0641\u0627\u062a\u0648\u0631\u0629 \u0627\u0644\u062c\u0627\u064a: '+(D.next||'')+(D.on?'':' (\u0627\u0644\u0641\u0648\u0627\u062a\u064a\u0631 \u0627\u0644\u0636\u0631\u064a\u0628\u064a\u0629 \u0645\u0648\u0642\u0648\u0641\u0629)');
+  }
+  function taxLoad(){ run('adminTax',[TOK],taxPaint); }
+  setTimeout(function(){
+    var b=$('taxSave'); if(!b) return;
+    b.onclick=function(){
+      var g=function(i){ return $(i)?String($(i).value||'').trim():''; };
+      $('taxMsg').className='err'; $('taxMsg').textContent='\u0628\u064a\u062d\u0641\u0638...';
+      run('adminTaxSave',[TOK,$('taxOn').checked?'1':'0',g('taxName'),g('taxVat'),g('taxAddr'),g('taxCr'),g('taxRate'),g('invPrefix')],function(r){
+        if(r&&r.ok){ $('taxMsg').className='err ok'; $('taxMsg').textContent='\u0627\u062a\u062d\u0641\u0638'; taxLoad(); }
+        else { $('taxMsg').className='err'; $('taxMsg').textContent=(r&&r.error==='vat')?'\u0627\u0644\u0631\u0642\u0645 \u0627\u0644\u0636\u0631\u064a\u0628\u064a \u0644\u0627\u0632\u0645 15 \u0631\u0642\u0645':'\u0645\u0642\u062f\u0631\u062a\u0634 \u0623\u062d\u0641\u0638\u060c \u0631\u0627\u062c\u0639 \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a.'; }
+      });
+    };
+    taxLoad();
+  },950);
+
   /* ---- kitchen screen link ---- */
   mk('kitCard','<h2>شاشة المطبخ</h2><p class="note">شاشة كبيرة للمطبخ: الطلبات بس، بدون أسعار، وتحديث تلقائي. بتفتح برمز الموظفين.</p>'
     +'<a class="btn" id="kitLink" href="#" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">فتح شاشة المطبخ</a>');
@@ -635,6 +667,7 @@ MAP.adminResOn=['tok','on'];
       if(!OK.res) resLoad();
       if(!OK.cp) cpLoad();
       if(!OK.loy) loyLoad();
+      if(!OK.tax) taxLoad();
     }catch(e){}
   }
   setInterval(bootCards,4000);
