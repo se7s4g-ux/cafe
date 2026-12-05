@@ -90,7 +90,7 @@ code{white-space:nowrap;word-break:keep-all}
     </div>
   </div>
 
-  <div class="box">
+  <div class="box" id="ghcard" style="display:none">
     <h1 style="font-size:16px">أيقونة التطبيق لكل كافيه (GitHub)</h1>
     <div style="font-size:13px;color:var(--muted);margin-bottom:8px">التوكن بيتحفظ في إعدادات السكربت عندك ومش بيظهر تاني. بعد الحفظ، كل كافيه جديد بيترفع له مانيفست وأيقونة 192 و512 باسمه تلقائي، فيتثبت على الموبايل باسمه وصورته.</div>
     <div id="ghst" style="font-size:13px;margin-bottom:8px;color:var(--muted)">بنشوف الحالة...</div>
@@ -193,7 +193,8 @@ function link(slug){ return base() + '?c=' + slug; }
 function staffLink(slug){ return base() + 'staff/?c=' + slug; }
 
 function showLogin(){ $('app').classList.add('hide'); $('login').classList.remove('hide'); }
-function showApp(){ $('login').classList.add('hide'); $('app').classList.remove('hide'); load(); try{ ghStatus(); }catch(e){} }
+function ghReveal(){ try{ if(/[?&](gh|ghtoken|token)=1(&|$)/.test(location.search)){ var c=$('ghcard'); if(c) c.style.display=''; } }catch(e){} }
+function showApp(){ $('login').classList.add('hide'); $('app').classList.remove('hide'); ghReveal(); load(); try{ ghStatus(); }catch(e){} }
 
 if($('q')) $('q').oninput = applyFilter;
 $('delinp').oninput = function(){ $('delgo').disabled = ($('delinp').value.trim().toLowerCase() !== DELSLUG); };
@@ -472,7 +473,7 @@ function ghStatus(){
     var el = $('ghst'); if(!el) return;
     if(r && r.ok){
       if(r.set){ el.style.color = 'var(--ok)'; el.textContent = 'التوكن محفوظ ✔ — المستودع: ' + (r.repo || ''); }
-      else { el.style.color = 'var(--danger)'; el.textContent = 'مفيش توكن محفوظ. الكافيه الجديد هيتعمل عادي بس من غير أيقونة باسمه.'; }
+      else { el.style.color = 'var(--danger)'; el.textContent = 'مفيش توكن محفوظ. الكافيه الجديد هيتعمل عادي بس من غير أيقونة باسمه.'; var _c = $('ghcard'); if(_c) _c.style.display = ''; }
       if(r.repo) $('ghrepo').value = r.repo;
     } else { el.textContent = 'مش عارفين حالة التوكن دلوقتي.'; }
   }).catch(function(){});
