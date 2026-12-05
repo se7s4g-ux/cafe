@@ -731,7 +731,7 @@ function printSlip(id){
     if(i.d) return '<tr><td colspan="2">'+resEsc(i.n)+'</td><td class="a">-'+Math.abs(i.d)+'</td></tr>';
     var up=(i.p!=null && Number(i.p)>0)?Number(i.p):0;
     var amt=up? (Math.round(up*Number(i.q||1)*100)/100).toFixed(2) : '';
-    return '<tr><td class="q">'+i.q+'\u00d7</td><td class="n">'+resEsc(i.n)+'</td><td class="a">'+amt+'</td></tr>';
+    return '<tr><td class="l">'+i.q+'\u00d7 '+resEsc(i.n)+'</td><td class="a">'+amt+'</td></tr>';
   }).join('');
   var head='', body='', foot='';
   if(TX && TX.on){
@@ -763,7 +763,7 @@ function printSlip(id){
     '@page{size:80mm auto;margin:3mm}body{font:13px/1.55 Cairo,Tahoma,sans-serif;width:74mm;margin:0;color:#000}'+
     'h1{font-size:15px;margin:0 0 1mm;text-align:center}.m{text-align:center;font-size:11.5px;margin-bottom:1mm}'+
     '.k{font-size:11.5px}.qr{width:34mm;height:34mm;margin:2mm auto 0}'+
-    'table{width:100%;border-collapse:collapse;font-size:12.5px}td{padding:1mm 0;vertical-align:top}td.q{width:7mm;white-space:nowrap}td.n{word-break:break-word}td.a{width:19mm;text-align:left;white-space:nowrap}.r{text-align:left}'+
+    'table{width:100%;border-collapse:collapse;font-size:12.5px}td{padding:1mm 0;vertical-align:top}td.l{overflow-wrap:break-word}td.a{width:18mm;text-align:left;white-space:nowrap}.r{text-align:left}'+
     'hr{border:0;border-top:1px dashed #000;margin:2mm 0}.t{font-weight:800;font-size:14px;text-align:left;margin-top:1mm}'+
     '.note{font-size:10.5px;text-align:center;margin-top:2mm;opacity:.85}</style></head><body>'+
     head+body+foot+'</body></html>';
