@@ -697,6 +697,7 @@ MAP.adminResOn=['tok','on'];
       var on = r==='cashier' ? D.cash : (r==='kitchen' ? D.kitchen : D.staff);
       var m=$('rm_'+r); if(!m) return;
       m.className='err '+(on?'ok':''); m.textContent = on?'مفعّل':'متوقف';
+      var inp=$('rc_'+r); if(inp) inp.placeholder = on ? 'الكود متسجل — اكتب كود جديد لتغييره' : 'مفيش كود — اكتب رمز من 4 لـ 8 أرقام';
     });
   }
   function rolesLoad(){ run('adminRoles',[TOK],rolePaint); }
@@ -709,7 +710,11 @@ MAP.adminResOn=['tok','on'];
   }
   setTimeout(function(){
     ['cashier','kitchen','staff'].forEach(function(r){
-      var b=$('rs_'+r); if(b) b.onclick=function(){ roleSet(r,String(($('rc_'+r)||{}).value||'').replace(/[^0-9]/g,'')); };
+      var b=$('rs_'+r); if(b) b.onclick=function(){
+        var v=String(($('rc_'+r)||{}).value||'').replace(/[^0-9]/g,'');
+        if(!v){ var m=$('rm_'+r); if(m){ m.className='err'; m.textContent='الخانة فاضية — الكود الحالي زي ما هو. اكتب كود جديد لو عايز تغيّره.'; } return; }
+        roleSet(r,v);
+      };
       var x=$('rx_'+r); if(x) x.onclick=function(){ if(confirm('إيقاف رمز '+ROLE_NAME[r]+'؟ اللي داخل بيه هيخرج.')) roleSet(r,''); };
     });
     rolesLoad();
