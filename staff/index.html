@@ -668,7 +668,7 @@ window.OV_API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44
 /* ---------- reservations strip + printable slip (added) ---------- */
 var RES_LIST = [];
 var TX = null;
-function loadTax(){ try{ raw('api=tax').then(function(r){ TX = (r && r.ok && r.on) ? r : null; }).catch(function(){}); }catch(e){} }
+function loadTax(){ try{ rawApi('api=tax').then(function(r){ TX = (r && r.ok && r.on) ? r : null; }).catch(function(){}); }catch(e){} }
 function txNo(n){ var p=(TX&&TX.prefix)||'INV-'; var v=String(Math.floor(Number(n)||0)); while(v.length<5) v='0'+v; return p+v; }
 function txUtf8(s){
   if(window.TextEncoder){ return Array.prototype.slice.call(new TextEncoder().encode(String(s))); }
