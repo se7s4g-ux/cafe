@@ -714,7 +714,7 @@ function placeOrder(){
   if(!table){ toast(t.tableFirst); askTable(function(){ placeOrder(); }); return; }
   if(ORDERING) return;
   const items=[];
-  Object.entries(cart).forEach(([k,q])=>{ const [c,i]=k.split('_'); const it=MENU[+c]&&MENU[+c].items[+i]; if(it) items.push({n:it.n,q}); });
+  Object.entries(cart).forEach(([k,q])=>{ const [c,i]=k.split('_'); const it=MENU[+c]&&MENU[+c].items[+i]; if(it) items.push({n:it.n,q:q,p:it.p}); });
   const sig = items.map(function(i){return i.n+'x'+i.q;}).join('|')+'@'+table;
   const now = Date.now();
   let ck = (sig===lastSig && (now-lastAt)<120000) ? lastCk : ('c'+now.toString(36)+Math.random().toString(36).slice(2,8));
