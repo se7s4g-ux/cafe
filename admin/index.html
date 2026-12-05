@@ -617,6 +617,21 @@ MAP.adminResOn=['tok','on'];
   mk('kitCard','<h2>شاشة المطبخ</h2><p class="note">شاشة كبيرة للمطبخ: الطلبات بس، بدون أسعار، وتحديث تلقائي. بتفتح برمز الموظفين.</p>'
     +'<a class="btn" id="kitLink" href="#" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">فتح شاشة المطبخ</a>');
   setTimeout(function(){ var a=$('kitLink'); if(a) a.href='../kitchen/?c='+encodeURIComponent(SLUG); },1000);
+
+  /* the cards must load after a fresh login too, not only when the session was already open */
+  var BOOTED=false;
+  function bootCards(){
+    if(BOOTED) return;
+    try{
+      if(typeof TOK==='undefined'||!TOK) return;
+      var app=document.getElementById('app');
+      if(!app||app.classList.contains('hidden')) return;
+      BOOTED=true;
+      repLoad(); resLoad(); cpLoad(); loyLoad();
+    }catch(e){}
+  }
+  setInterval(bootCards,1500);
+  setTimeout(bootCards,1800);
 })();
 </script>
 </body></html>
