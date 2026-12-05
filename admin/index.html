@@ -533,8 +533,9 @@ MAP.adminResOn=['tok','on'];
     $('resList').innerHTML=list.map(function(r){
       var chip=r.status==='new'?'p1':(r.status==='ok'?'p2':(r.status==='no'?'p3':'p2'));
       var dd=new Date(r.date); var dstr=isNaN(dd.getTime())?String(r.date):(dd.getFullYear()+'-'+String(dd.getMonth()+1).padStart(2,'0')+'-'+String(dd.getDate()).padStart(2,'0'));
+      var tt=new Date(r.time); var tstr=isNaN(tt.getTime())?String(r.time):(String(tt.getHours()).padStart(2,'0')+':'+String(tt.getMinutes()).padStart(2,'0'));
       var lbl={new:'جديد',ok:'مؤكد',no:'مرفوض',seat:'جالس',done:'خلص'}[r.status]||r.status;
-      return '<div class="dev"><div class="nm"><b>'+E(dstr)+' '+E(r.time)+' · '+r.party+' أشخاص</b><div class="it">'+E(r.name)+' · '+E(r.phone)+(r.note?' · '+E(r.note):'')+'</div></div><span class="pill '+chip+'">'+lbl+'</span>'
+      return '<div class="dev"><div class="nm"><b>'+E(dstr)+' '+E(tstr)+' · '+r.party+' أشخاص</b><div class="it">'+E(r.name)+' · '+E(r.phone)+(r.note?' · '+E(r.note):'')+'</div></div><span class="pill '+chip+'">'+lbl+'</span>'
         +'<div class="acts"><button class="sm" data-r="'+E(r.id)+'" data-s="ok">تأكيد</button><button class="sm" data-r="'+E(r.id)+'" data-s="no">رفض</button><button class="sm" data-r="'+E(r.id)+'" data-s="seat">جالس</button><button class="sm" data-r="'+E(r.id)+'" data-s="done">خلص</button></div></div>';
     }).join('');
     Array.prototype.forEach.call($('resList').querySelectorAll('button[data-r]'),function(b){
