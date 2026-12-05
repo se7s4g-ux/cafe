@@ -663,9 +663,36 @@ window.OV_API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44
   }).catch(function(){ try{ window.ovSetManifest({}); }catch(e){} });
 })();
 </script>
+<script src="../qr.js"></script>
 <script>
 /* ---------- reservations strip + printable slip (added) ---------- */
 var RES_LIST = [];
+var TX = null;
+function loadTax(){ try{ raw('api=tax').then(function(r){ TX = (r && r.ok && r.on) ? r : null; }).catch(function(){}); }catch(e){} }
+function txNo(n){ var p=(TX&&TX.prefix)||'INV-'; var v=String(Math.floor(Number(n)||0)); while(v.length<5) v='0'+v; return p+v; }
+function txUtf8(s){
+  if(window.TextEncoder){ return Array.prototype.slice.call(new TextEncoder().encode(String(s))); }
+  var out=[],i,c;
+  for(i=0;i<s.length;i++){ c=s.charCodeAt(i);
+    if(c<128) out.push(c);
+    else if(c<2048){ out.push(192|(c>>6),128|(c&63)); }
+    else { out.push(224|(c>>12),128|((c>>6)&63),128|(c&63)); }
+  }
+  return out;
+}
+function txTlv(tag,val){ var b=txUtf8(String(val==null?'':val)); return [tag,b.length].concat(b); }
+function txQrText(name,vat,iso,total,vatAmt){
+  var bytes=[].concat(txTlv(1,name),txTlv(2,vat),txTlv(3,iso),txTlv(4,total),txTlv(5,vatAmt));
+  var bin=''; for(var i=0;i<bytes.length;i++) bin+=String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+function txQrSvg(text){
+  try{
+    var q=qrcode(0,'M'); q.addData(text); q.make();
+    var svg=q.createSvgTag(3,1);
+    return svg.replace('<svg','<svg style="width:100%;height:100%;display:block"');
+  }catch(e){ return ''; }
+}
 function resEsc(t){ return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
 function resPaint(){
   var el=document.getElementById('resStrip'); if(!el) return;
@@ -696,23 +723,48 @@ function resSet(id,st){
 function printSlip(id){
   var r=(requests||[]).find(function(x){ return x.id===id; }); if(!r) return;
   var name=String(window.OV_NAME||'').trim();
-  if(!name){ try{ var pt=String(document.title||'').split('—'); name=pt[pt.length-1].trim(); }catch(e){ name=''; } }
+  if(!name){ try{ var pt=String(document.title||'').split('\u2014'); name=pt[pt.length-1].trim(); }catch(e){ name=''; } }
   if(!name) name=document.title||'';
   var d=new Date(r.ts||Date.now());
   var when=d.toLocaleDateString('ar-EG')+' '+d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
   var rows=(r.items||[]).map(function(i){
     if(i.d) return '<tr><td colspan="2">'+resEsc(i.n)+'</td><td class="r">-'+Math.abs(i.d)+'</td></tr>';
-    return '<tr><td>'+i.q+'×</td><td>'+resEsc(i.n)+'</td><td class="r"></td></tr>';
+    return '<tr><td>'+i.q+'\u00d7</td><td>'+resEsc(i.n)+'</td><td class="r"></td></tr>';
   }).join('');
+  var head='', body='', foot='';
+  if(TX && TX.on){
+    var rate=Number(TX.rate||0);
+    var gross=Math.round(Number(r.total||0)*100)/100;
+    var vatAmt=Math.round(gross*rate/(100+rate)*100)/100;
+    var net=Math.round((gross-vatAmt)*100)/100;
+    var iso=d.toISOString().slice(0,19)+'Z';
+    var inv=r.inv?txNo(r.inv):'';
+    var qr=txQrSvg(txQrText(TX.name||name, TX.vat||'', iso, gross.toFixed(2), vatAmt.toFixed(2)));
+    head='<h1>'+resEsc(TX.name||name)+'</h1>'+
+      '<div class="m">\u0641\u0627\u062a\u0648\u0631\u0629 \u0636\u0631\u064a\u0628\u064a\u0629 \u0645\u0628\u0633\u0637\u0629</div>'+
+      '<div class="k">\u0627\u0644\u0631\u0642\u0645 \u0627\u0644\u0636\u0631\u064a\u0628\u064a: '+resEsc(TX.vat||'')+'</div>'+
+      (TX.cr?'<div class="k">\u0627\u0644\u0633\u062c\u0644 \u0627\u0644\u062a\u062c\u0627\u0631\u064a: '+resEsc(TX.cr)+'</div>':'')+
+      (TX.addr?'<div class="k">'+resEsc(TX.addr)+'</div>':'')+
+      '<hr><div class="k">\u0631\u0642\u0645 \u0627\u0644\u0641\u0627\u062a\u0648\u0631\u0629: '+resEsc(inv)+'</div>'+
+      '<div class="k">\u0627\u0644\u062a\u0627\u0631\u064a\u062e: '+resEsc(when)+' \u00b7 \u0637\u0627\u0648\u0644\u0629 '+resEsc(r.table)+'</div><hr>';
+    body='<table>'+rows+'</table><hr>'+
+      '<div class="k">\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a \u0642\u0628\u0644 \u0627\u0644\u0636\u0631\u064a\u0628\u0629: '+net.toFixed(2)+'</div>'+
+      '<div class="k">\u0636.\u0642.\u0645 ('+rate+'%): '+vatAmt.toFixed(2)+'</div>'+
+      '<div class="t">\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a \u0634\u0627\u0645\u0644 \u0627\u0644\u0636\u0631\u064a\u0628\u0629: '+gross.toFixed(2)+'</div>'+
+      (qr?'<div class="qr">'+qr+'</div>':'');
+  } else {
+    head='<h1>'+resEsc(name)+'</h1><div class="m">\u0637\u0627\u0648\u0644\u0629 '+resEsc(r.table)+' \u00b7 '+resEsc(when)+'</div><hr>';
+    body='<table>'+rows+'</table><hr><div class="t">\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a: '+resEsc(r.total)+'</div>';
+    foot='<div class="note">\u0625\u064a\u0635\u0627\u0644 \u0637\u0644\u0628 - \u0644\u064a\u0633 \u0641\u0627\u062a\u0648\u0631\u0629 \u0636\u0631\u064a\u0628\u064a\u0629</div>';
+  }
   var html='<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><title>'+resEsc(name)+'</title><style>'+
     '@page{size:80mm auto;margin:3mm}body{font:13px/1.55 Cairo,Tahoma,sans-serif;width:74mm;margin:0;color:#000}'+
-    'h1{font-size:15px;margin:0 0 1mm;text-align:center}.m{text-align:center;font-size:11px;margin-bottom:2mm}'+
+    'h1{font-size:15px;margin:0 0 1mm;text-align:center}.m{text-align:center;font-size:11.5px;margin-bottom:1mm}'+
+    '.k{font-size:11.5px}.qr{width:34mm;height:34mm;margin:2mm auto 0}'+
     'table{width:100%;border-collapse:collapse;font-size:12.5px}td{padding:1mm 0;vertical-align:top}.r{text-align:left}'+
-    'hr{border:0;border-top:1px dashed #000;margin:2mm 0}.t{font-weight:800;font-size:15px;text-align:left}'+
+    'hr{border:0;border-top:1px dashed #000;margin:2mm 0}.t{font-weight:800;font-size:14px;text-align:left;margin-top:1mm}'+
     '.note{font-size:10.5px;text-align:center;margin-top:2mm;opacity:.85}</style></head><body>'+
-    '<h1>'+resEsc(name)+'</h1><div class="m">طاولة '+resEsc(r.table)+' · '+resEsc(when)+'</div><hr>'+
-    '<table>'+rows+'</table><hr><div class="t">الإجمالي: '+resEsc(r.total)+'</div>'+
-    '<div class="note">إيصال طلب - ليس فاتورة ضريبية</div></body></html>';
+    head+body+foot+'</body></html>';
   var f=document.getElementById('slipFrame');
   if(!f){ f=document.createElement('iframe'); f.id='slipFrame'; f.style.cssText='position:fixed;left:-9999px;width:0;height:0;border:0'; document.body.appendChild(f); }
   var doc=f.contentWindow.document;
@@ -720,6 +772,7 @@ function printSlip(id){
   setTimeout(function(){ try{ f.contentWindow.focus(); f.contentWindow.print(); }catch(e){} },350);
 }
 setInterval(function(){ try{ if(STOK) loadRes(); }catch(e){} }, 20000);
+setTimeout(function(){ try{ loadTax(); }catch(e){} }, 600);
 setTimeout(function(){ try{ if(STOK) loadRes(); }catch(e){} }, 2500);
 </script>
 </body>
