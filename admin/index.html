@@ -677,14 +677,14 @@ MAP.adminResOn=['tok','on'];
   },1050);
 
   /* ---- رموز الفريق ---- */
-  var RIN='style="flex:1;padding:11px;border-radius:11px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line);font-family:inherit;font-size:15px"';
+  var RIN='style="width:100%;box-sizing:border-box;padding:11px;border-radius:11px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line);font-family:inherit;font-size:14px"';
   var RB='style="padding:11px 16px"';
   function roleRow(r,label,hint){
     return '<div class="note" style="margin-top:10px">'+label+'</div>'
-      +'<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">'
-      +'<input id="rc_'+r+'" inputmode="numeric" autocomplete="off" placeholder="'+hint+'" '+RIN+'>'
-      +'<button class="btn" id="rs_'+r+'" '+RB+'>حفظ</button>'
-      +'<button class="btn" id="rx_'+r+'" '+RB+'>إيقاف</button>'
+      +'<div style="margin-bottom:8px"><input id="rc_'+r+'" inputmode="numeric" autocomplete="off" placeholder="'+hint+'" '+RIN+'></div>'
+      +'<div style="display:flex;gap:8px;margin-bottom:6px">'
+      +'<button class="btn" id="rs_'+r+'" style="flex:1;padding:11px 16px">حفظ</button>'
+      +'<button class="btn" id="rx_'+r+'" style="flex:1;padding:11px 16px">إيقاف</button>'
       +'</div><div class="err" id="rm_'+r+'"></div>';
   }
   mk('rolesCard','<h2>رموز الفريق</h2><p class="note">كل واحد بيدخل بكوده من شاشته: الكاشير من شاشة الكاشير، المطبخ من شاشة المطبخ، والستاف من شاشة الستاف. الكود بيفتح شاشته بس ومش بيفتح شاشة حد تاني. عايز تقفل شاشة حد؟ اضغط إيقاف.</p>'
