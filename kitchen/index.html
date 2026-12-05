@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>شاشة المطبخ</title>
+<style>
+  :root{--accent:#d6ad47;--on-accent:#241a05;--ink:#f7f0dd;--card:#132b1e;--line:rgba(255,255,255,.12);--danger:#e05c4b}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:#0a1810;color:var(--ink);font:16px/1.5 Cairo,Tahoma,system-ui,sans-serif}
+  header{display:flex;align-items:center;gap:12px;padding:12px 16px;background:#0f2418;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  header h1{font-size:18px;margin:0;flex:1}
+  header .pill{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700}
+  #gate{position:fixed;inset:0;background:#0a1810;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;z-index:20}
+  #gate.hidden{display:none}
+  #gate h2{margin:0;font-size:20px}
+  #pin{font:700 26px Cairo,Tahoma,sans-serif;text-align:center;letter-spacing:6px;padding:14px;border-radius:14px;border:2px solid var(--accent);background:#12291c;color:var(--ink);width:240px;max-width:80vw}
+  #pinGo{border:0;border-radius:999px;padding:14px 40px;background:var(--accent);color:var(--on-accent);font:800 17px Cairo,Tahoma,sans-serif}
+  #pinErr{color:var(--danger);font-weight:700;min-height:20px}
+  #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;padding:14px}
+  .ord{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px}
+  .ord.new{border-color:var(--accent);box-shadow:0 0 0 3px rgba(214,173,71,.15)}
+  .ord .top{display:flex;align-items:baseline;gap:10px}
+  .ord .tb{font:800 30px Cairo,Tahoma,sans-serif;color:var(--accent)}
+  .ord .tm{font-size:14px;opacity:.7;margin-inline-start:auto}
+  .ord .it{font:700 19px/1.6 Cairo,Tahoma,sans-serif}
+  .ord .it b{color:var(--accent);font-size:22px}
+  .ord .note{font-size:14px;opacity:.75}
+  .ord button{margin-top:auto;border:0;border-radius:14px;padding:16px;font:800 18px Cairo,Tahoma,sans-serif;background:var(--accent);color:var(--on-accent)}
+  .ord button.ready{background:#3fae63;color:#04220f}
+  .empty{grid-column:1/-1;text-align:center;padding:60px 20px;opacity:.6;font-size:17px}
+  .st{font-size:13px;font-weight:800;border-radius:999px;padding:4px 10px;background:rgba(255,255,255,.1);align-self:flex-start}
+  .st.preparing{background:#8a6a1f}
+  .st.ready{background:#2f7d49}
+</style>
+</head>
+<body>
+<header>
+  <h1>شاشة المطبخ — <span id="cname"></span></h1>
+  <span class="pill" id="cnt">0</span>
+  <span class="pill" id="conn">…</span>
+</header>
+
+<div id="gate" class="hidden">
+  <h2>رمز الموظفين</h2>
+  <input id="pin" type="password" inputmode="numeric" autocomplete="off">
+  <button id="pinGo">دخول</button>
+  <div id="pinErr"></div>
+</div>
+
+<div id="grid"><div class="empty">جارٍ التحميل…</div></div>
+
+<script>
+(function(){
+  var API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44uepsJlbVN0JCQSgDTYsULvgk_8A-K_szLF_GJKHx2K/exec';
+  function ck(n){ try{ var m=document.cookie.match(new RegExp('(^|; )'+n+'=([^;]*)')); return m?decodeURIComponent(m[2]):''; }catch(e){ return ''; } }
+  var SLUG=(function(){
+    var m=location.search.match(/[?&]c=([a-z0-9-]+)/i);
+    var s=m?m[1].toLowerCase():'';
+    if(!s){ try{ s=localStorage.getItem('ov_slug')||''; }catch(e){ s=''; } }
+    if(!s) s=ck('ov_slug');
+    if(s){ try{ localStorage.setItem('ov_slug',s); }catch(e){} }
+    return s;
+  })();
+  var KEY='ov_stok_'+(SLUG||'');
+  var TOK=''; try{ TOK=localStorage.getItem(KEY)||localStorage.getItem('ov_stok')||''; }catch(e){}
+  var LAST={}, TIMER=null;
+
+  function $(i){ return document.getElementById(i); }
+  function esc(t){ return String(t==null?'':t).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function beep(){
+    try{
+      var C=window.AudioContext||window.webkitAudioContext; if(!C) return;
+      var ctx=new C(), t=ctx.currentTime;
+      [880,1180].forEach(function(f,i){ var o=ctx.createOscillator(), g=ctx.createGain(); o.frequency.value=f; o.connect(g); g.connect(ctx.destination); g.gain.setValueAtTime(0.0001,t+i*0.18); g.gain.exponentialRampToValueAtTime(0.25,t+i*0.18+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+i*0.18+0.16); o.start(t+i*0.18); o.stop(t+i*0.18+0.18); });
+    }catch(e){}
+  }
+  function raw(q){
+    return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:q+'&k='+encodeURIComponent(SLUG)}).then(function(r){ return r.json(); });
+  }
+  function api(q){
+    if(!TOK) throw new Error('auth');
+    return raw(q+'&tok='+encodeURIComponent(TOK)).then(function(j){
+      if(j && j.error==='auth'){ TOK=''; try{ localStorage.removeItem(KEY); }catch(e){} showGate(); throw new Error('auth'); }
+      return j;
+    });
+  }
+  function showGate(){ $('gate').classList.remove('hidden'); try{ $('pin').focus(); }catch(e){} }
+  function hideGate(){ $('gate').classList.add('hidden'); }
+
+  function login(){
+    var pin=String($('pin').value||'').replace(/[^0-9]/g,'');
+    if(pin.length<4){ $('pinErr').textContent='رمز غير صحيح'; return; }
+    $('pinErr').textContent='…';
+    raw('api=staffLogin&pin='+encodeURIComponent(pin)).then(function(j){
+      if(j && j.ok && j.token){
+        TOK=j.token; try{ localStorage.setItem(KEY,j.token); }catch(e){}
+        $('pin').value=''; $('pinErr').textContent=''; hideGate(); poll();
+      } else { $('pinErr').textContent=(j&&j.error==='locked')?'محاولات كتير، استنى شوية':'رمز غير صحيح'; }
+    }).catch(function(){ $('pinErr').textContent='مشكلة في الاتصال'; });
+  }
+
+  var NEXT={new:['accepted','قبول'],accepted:['preparing','بدء التجهيز'],preparing:['ready','جاهز'],ready:['delivered','تم التسليم']};
+  var LABEL={new:'جديد',accepted:'مقبول',preparing:'جاري التجهيز',ready:'جاهز'};
+
+  function setSt(id,s){
+    var el=document.querySelector('[data-id="'+id+'"] button');
+    if(el){ el.disabled=true; el.textContent='…'; }
+    api('api=status&id='+encodeURIComponent(id)+'&s='+s).then(function(){ poll(); }).catch(function(){ if(el){ el.disabled=false; } });
+  }
+
+  function paint(list){
+    var open=(list||[]).filter(function(r){ return r && r.type==='order' && !r.done; });
+    $('cnt').textContent=open.length+' طلب';
+    $('conn').textContent='متصل';
+    var g=$('grid');
+    if(!open.length){ g.innerHTML='<div class="empty">مفيش طلبات جديدة — الشاشة بتتحدث لوحدها</div>'; return; }
+    open.sort(function(a,b){ return a.ts-b.ts; });
+    g.innerHTML=open.map(function(r){
+      var st=r.status||'new';
+      var nx=NEXT[st];
+      var items=(r.items||[]).map(function(i){
+        if(i.d) return '<div class="note">'+esc(i.n)+'</div>';
+        return '<div><b>'+i.q+'×</b> '+esc(i.n)+'</div>';
+      }).join('');
+      return '<div class="ord '+(st==='new'?'new':'')+'" data-id="'+esc(r.id)+'">'
+        +'<div class="top"><span class="tb">'+esc(r.table)+'</span><span class="st '+st+'">'+(LABEL[st]||'')+'</span><span class="tm">'+new Date(r.ts).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})+'</span></div>'
+        +'<div class="it">'+items+'</div>'
+        +(nx?'<button onclick="__kit(\''+esc(r.id)+'\',\''+nx[0]+'\')">'+nx[1]+'</button>':'<div class="note">تم التسليم</div>')
+        +'</div>';
+    }).join('');
+  }
+  window.__kit=setSt;
+
+  function poll(){
+    api('api=list').then(function(list){
+      var arr=Array.isArray(list)?list:((list&&list.list)||[]);
+      var fresh=0;
+      arr.forEach(function(r){ if(r && r.type==='order' && !r.done && !LAST[r.id]){ fresh++; } LAST[r.id]=1; });
+      if(fresh>0) beep();
+      paint(arr);
+    }).catch(function(e){
+      if(e && e.message==='auth') return;
+      $('conn').textContent='انقطاع…';
+    });
+    clearTimeout(TIMER); TIMER=setTimeout(poll,5000);
+  }
+
+  $('pinGo').onclick=login;
+  $('pin').addEventListener('keydown',function(e){ if(e.key==='Enter') login(); });
+  if(!SLUG){ document.getElementById('grid').innerHTML='<div class="empty">الرابط ناقص: افتح الشاشة من لينك فيه ?c=اسم الكافيه</div>'; return; }
+  if(!TOK) showGate(); else { hideGate(); poll(); }
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden && TOK) poll(); });
+})();
+</script>
+</body>
+</html>
