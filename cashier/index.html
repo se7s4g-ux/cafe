@@ -161,7 +161,7 @@
     (MENU||[]).forEach(function(c){
       html+='<div class="cat">'+esc(c.ar)+'</div>';
       (c.items||[]).forEach(function(it){
-        var q=CART[it.n]||0;
+        var q=(CART[it.n]&&CART[it.n].q)||0;
         html+='<div class="mi"><span class="nm">'+esc(it.n)+'</span><span class="pr">'+money(it.p)+'</span>'
           +(q?'<button onclick="__minus(\''+esc(it.n)+'\')">−</button><span class="qty">'+q+'</span>':'')
           +'<button class="add" onclick="__plus(\''+esc(it.n)+'\','+Number(it.p)+')">+</button></div>';
