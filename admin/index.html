@@ -744,6 +744,21 @@ MAP.adminResOn=['tok','on'];
     c.innerHTML=h;
     host.insertBefore(c, host.children[1]||null);
     featTreeWire(c);
+    /* نفس طي الكروت التانية: الكارت نفسه بسهم، ومقفول من الأول */
+    (function(){
+      var h2=c.querySelector('h2'); if(!h2) return;
+      var body=document.createElement('div'); body.className='foldBody';
+      while(h2.nextSibling) body.appendChild(h2.nextSibling);
+      c.appendChild(body);
+      var b=document.createElement('button'); b.type='button'; b.className='sm'; b.style.cssText='margin-inline-start:10px;padding:2px 10px;cursor:pointer';
+      h2.appendChild(b); h2.style.cursor='pointer';
+      var f=true; try{ var v=localStorage.getItem('ov_admin_fold_featCard'); if(v!==null) f=(v==='1'); }catch(e){}
+      function ap(){ body.style.display=f?'none':''; b.textContent=f?'\u25BE':'\u25B4'; b.setAttribute('aria-expanded',f?'false':'true'); b.title=(f?'فتح ':'طي ')+'المميزات'; }
+      ap();
+      function tg(){ f=!f; try{ localStorage.setItem('ov_admin_fold_featCard',f?'1':'0'); }catch(e){} ap(); }
+      b.onclick=function(e){ e.stopPropagation(); tg(); };
+      h2.onclick=function(e){ if(e.target&&e.target.closest&&e.target.closest('button'))return; tg(); };
+    })();
     document.getElementById('featSave').onclick=function(){
       var o={}; Array.prototype.forEach.call(c.querySelectorAll('[data-fk]'),function(b){ o[b.getAttribute('data-fk')]= b.checked?'1':'0'; });
       Array.prototype.forEach.call(c.querySelectorAll('[data-gk]'),function(b){ o[b.getAttribute('data-gk')]= b.checked?'1':'0'; });
