@@ -784,7 +784,9 @@ MAP.adminResOn=['tok','on'];
     if(!tk()) return;
     post('adminFeatGet').then(function(x){ if(x&&x.ok){ applyFeat(x.features||{}); buildCard(x.features||{}, x.defs||[]); } }).catch(function(){});
   }
-  if(document.readyState!=='loading') load(); else document.addEventListener('DOMContentLoaded',load);
-  setTimeout(load, 2500); setTimeout(load, 7000);
+  var tries=0;
+  function tick(){ if(document.getElementById('featCard')||tries>15) return; tries++; load(); }
+  if(document.readyState!=='loading') tick(); else document.addEventListener('DOMContentLoaded',tick);
+  var iv=setInterval(function(){ if(document.getElementById('featCard')||tries>15){ clearInterval(iv); return; } tick(); }, 2000);
 })();
 </script>
