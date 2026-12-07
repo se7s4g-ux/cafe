@@ -684,6 +684,7 @@ MAP.adminResOn=['tok','on'];
   }
   function buildCard(F,defs){
     if(document.getElementById('featCard')||!defs||!defs.length) return;
+    defs=defs.filter(function(d){ return ['feat_staff','feat_kitchen','feat_bar'].indexOf(d[0])<0; });
     var host=document.getElementById('app'); if(!host) return;
     var c=document.createElement('div'); c.className='card'; c.id='featCard';
     var h='<h2>المميزات</h2><p class="note">كل علامة بتشغّل ميزة في التطبيق ده. اللي مش متعلّم عليه ما يظهرش للعميل ولا لموظفينه.</p>';
