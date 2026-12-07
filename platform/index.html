@@ -222,7 +222,7 @@ $('delgo').onclick = function(){
 $('lbtn').onclick = function(){
   var pw = $('pw').value; if(!pw) return;
   post('api=platformLogin&pw=' + encodeURIComponent(pw)).then(function(r){
-    if(r && r.ok){ TOK = r.token; try{ localStorage.removeItem('ov_plat'); }catch(e){} $('lerr').textContent=''; showApp(); }
+    if(r && r.ok){ TOK = r.token; try{ localStorage.removeItem('ov_plat'); }catch(e){} $('lerr').textContent=''; showApp(); try{ loadFeatDefs(); }catch(e){} }
     else if(r && r.error === 'locked'){ $('lerr').textContent = 'محاولات كتير غلط. استنى ٥ دقايق.'; }
     else { $('lerr').textContent = 'كلمة السر غلط.'; }
   }).catch(function(){ $('lerr').textContent = 'مشكلة في الاتصال.'; });
@@ -516,7 +516,7 @@ function loadFeatDefs(){
   }).catch(function(){});
 }
 try { loadFeatDefs(); } catch(e){}
-setTimeout(function(){ try { loadFeatDefs(); } catch(e){} }, 2500);
+[1200,2500,4000,7000,11000].forEach(function(ms){ setTimeout(function(){ try { loadFeatDefs(); } catch(e){} }, ms); });
 
 $('addbtn').onclick = function(){
   var nm = $('nm').value.trim(), sl = $('sl').value.trim().toLowerCase();
