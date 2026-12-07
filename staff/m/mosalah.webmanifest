@@ -1,0 +1,33 @@
+{
+ "name": "Mo Salah",
+ "short_name": "Mo Salah",
+ "id": "https://se7s4g-ux.github.io/cafe/staff/?c=mosalah",
+ "start_url": "https://se7s4g-ux.github.io/cafe/staff/?c=mosalah",
+ "scope": "https://se7s4g-ux.github.io/cafe/",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#490003",
+ "theme_color": "#490003",
+ "lang": "ar",
+ "dir": "rtl",
+ "icons": [
+  {
+   "src": "https://se7s4g-ux.github.io/cafe/staff/m/mosalah-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "https://se7s4g-ux.github.io/cafe/staff/m/mosalah-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "https://se7s4g-ux.github.io/cafe/staff/m/mosalah-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
