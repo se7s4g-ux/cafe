@@ -682,21 +682,71 @@ MAP.adminResOn=['tok','on'];
     for(var id in MAP){ var e=document.getElementById(id); if(!e) continue; var k=MAP[id];
       var on=(k==='__off')?false:(String(F[k])!=='0'); e.style.display = on ? '' : 'none'; }
   }
-  function buildCard(F,defs){
+  function featTreeHtml(defs,groups,raw,grp){
+    var L={}; defs.forEach(function(d){L[d[0]]=d[1];});
+    var used={}, h='';
+    (groups||[]).forEach(function(g){
+      var kids=(g[2]||[]).filter(function(k){return !!L[k];});
+      if(!kids.length) return;
+      if(kids.length===1){
+        var k0=kids[0]; used[k0]=1;
+        h+='<div style="border-top:1px solid rgba(255,255,255,.10);padding:10px 0"><div style="display:flex;flex-direction:row;gap:10px;align-items:center;direction:rtl;text-align:right"><span style="flex:1;min-width:0;font-weight:800">'+g[1]+'</span><input type="checkbox" data-fk="'+k0+'"'+(raw[k0]?' checked':'')+' style="width:22px;height:22px;min-width:22px;flex:none;margin:0"></div></div>';
+        return;
+      }
+      var on=(String(grp[g[0]])!=='0');
+      h+='<div style="border-top:1px solid rgba(255,255,255,.10);padding:10px 0">'
+        +'<div style="display:flex;flex-direction:row;gap:8px;align-items:center;direction:rtl;text-align:right">'
+        +'<button type="button" class="ftArrow" data-g="'+g[0]+'" style="background:none;border:0;color:inherit;font-size:15px;padding:0 4px;cursor:pointer;flex:none">\u25b8</button>'
+        +'<span class="ftName" data-g="'+g[0]+'" style="flex:1;min-width:0;font-weight:800;cursor:pointer">'+g[1]+'</span>'
+        +'<input type="checkbox" class="ftTog" data-gk="grp_'+g[0]+'" data-g="'+g[0]+'"'+(on?' checked':'')+' style="width:22px;height:22px;min-width:22px;flex:none;margin:0">'
+        +'</div>'
+        +'<div class="ftBody" data-g="'+g[0]+'" style="display:none;margin:8px 0 0 0;padding-right:26px'+(on?'':';opacity:.45')+'">';
+      kids.forEach(function(k){
+        used[k]=1;
+        h+='<label style="display:flex;flex-direction:row;gap:10px;align-items:center;margin:6px 0;direction:rtl;text-align:right;font-weight:700;line-height:1.5"><input type="checkbox" data-fk="'+k+'"'+(raw[k]?' checked':'')+' style="width:20px;height:20px;min-width:20px;flex:none;margin:0"><span style="flex:1;min-width:0">'+L[k]+'</span></label>';
+      });
+      h+='</div></div>';
+    });
+    defs.forEach(function(d){
+      if(used[d[0]]) return;
+      h+='<div style="border-top:1px solid rgba(255,255,255,.10);padding:10px 0"><div style="display:flex;flex-direction:row;gap:10px;align-items:center;direction:rtl;text-align:right"><span style="flex:1;min-width:0;font-weight:800">'+d[1]+'</span><input type="checkbox" data-fk="'+d[0]+'"'+(raw[d[0]]?' checked':'')+' style="width:22px;height:22px;min-width:22px;flex:none;margin:0"></div></div>';
+    });
+    return h;
+  }
+  function featTreeWire(c){
+    Array.prototype.forEach.call(c.querySelectorAll('.ftArrow,.ftName'),function(b){
+      b.onclick=function(){
+        var g=b.getAttribute('data-g');
+        var body=c.querySelector('.ftBody[data-g="'+g+'"]'), ar=c.querySelector('.ftArrow[data-g="'+g+'"]');
+        if(!body) return;
+        var open=(body.style.display==='none');
+        body.style.display=open?'block':'none';
+        if(ar) ar.textContent=open?'\u25be':'\u25b8';
+      };
+    });
+    Array.prototype.forEach.call(c.querySelectorAll('.ftTog'),function(t){
+      t.onchange=function(){
+        var g=t.getAttribute('data-g');
+        var body=c.querySelector('.ftBody[data-g="'+g+'"]');
+        if(body) body.style.opacity=t.checked?'1':'.45';
+      };
+    });
+  }
+  function buildCard(F,defs,groups,raw,grp){
     if(document.getElementById('featCard')||!defs||!defs.length) return;
+    /* شاشات الأقسام (استاف/مطبخ/بار) بتتحدد من لوحة المنصة، مش من هنا. */
     defs=defs.filter(function(d){ return ['feat_staff','feat_kitchen','feat_bar'].indexOf(d[0])<0; });
     var host=document.getElementById('app'); if(!host) return;
     var c=document.createElement('div'); c.className='card'; c.id='featCard';
-    var h='<h2>المميزات</h2><p class="note">كل علامة بتشغّل ميزة في التطبيق ده. اللي مش متعلّم عليه ما يظهرش للعميل ولا لموظفينه.</p>';
-    defs.forEach(function(d){
-      var k=d[0], lab=d[1], on=(String(F[k])!=='0');
-      h+='<label style="display:flex;flex-direction:row;gap:10px;align-items:center;margin:8px 0;direction:rtl;text-align:right;font-weight:700;line-height:1.5"><input type="checkbox" data-fk="'+k+'"'+(on?' checked':'')+' style="width:22px;height:22px;min-width:22px;flex:none;margin:0"><span style="flex:1;min-width:0">'+lab+'</span></label>';
-    });
+    var h='<h2>المميزات</h2><p class="note">كل مجموعة ليها سهم يفتحها ويقفلها ومفتاح يشغّلها ويقفلها. قفل مجموعة بيقفل كل اللي تحتها في التطبيق، وفتحها بيرجّع اللي كان شغال جواها.</p>';
+    h+=featTreeHtml(defs,groups||[],raw||F,grp||{});
     h+='<button class="btn" id="featSave" type="button">حفظ المميزات</button><div class="err" id="featMsg"></div>';
     c.innerHTML=h;
     host.insertBefore(c, host.children[1]||null);
+    featTreeWire(c);
     document.getElementById('featSave').onclick=function(){
       var o={}; Array.prototype.forEach.call(c.querySelectorAll('[data-fk]'),function(b){ o[b.getAttribute('data-fk')]= b.checked?'1':'0'; });
+      Array.prototype.forEach.call(c.querySelectorAll('[data-gk]'),function(b){ o[b.getAttribute('data-gk')]= b.checked?'1':'0'; });
       var msg=document.getElementById('featMsg'); msg.className='err'; msg.textContent='بيحفظ...';
       post('adminFeatSave','&json='+encodeURIComponent(JSON.stringify(o))).then(function(x){
         if(x&&x.ok){ msg.className='err ok'; msg.textContent='اتحفظ ✓'; applyFeat(x.features||o); }
@@ -706,7 +756,7 @@ MAP.adminResOn=['tok','on'];
   }
   function load(){
     if(!tk()) return;
-    post('adminFeatGet').then(function(x){ if(x&&x.ok){ applyFeat(x.features||{}); buildCard(x.features||{}, x.defs||[]); } }).catch(function(){});
+    post('adminFeatGet').then(function(x){ if(x&&x.ok){ applyFeat(x.features||{}); buildCard(x.features||{}, x.defs||[], x.groups||[], x.raw||{}, x.grp||{}); } }).catch(function(){});
   }
   var tries=0;
   function tick(){ if(document.getElementById('featCard')||tries>15) return; tries++; load(); }
