@@ -208,18 +208,17 @@ function openFeat(slug, nm){
   $('featbox').style.display = 'flex';
   post('api=platformFeatGet&tok=' + encodeURIComponent(TOK) + '&slug=' + encodeURIComponent(slug)).then(function(r){
     if(!r || !r.ok){ $('featList').innerHTML = '<div class="err">مش قادر أجيب المميزات (' + ((r && r.error) || '') + ')</div>'; return; }
-    var F = r.features || {}, h = '';
-    (r.defs || []).forEach(function(d){
-      var on = String(F[d[0]]) === '1';
-      h += '<label style="display:flex;flex-direction:row;gap:10px;align-items:center;margin:6px 0;direction:rtl;text-align:right;font-weight:700;line-height:1.5"><input type="checkbox" data-pk="' + d[0] + '"' + (on ? ' checked' : '') + ' style="width:22px;height:22px;min-width:22px;flex:none;margin:0"><span style="flex:1;min-width:0">' + d[1] + '</span></label>';
-    });
-    $('featList').innerHTML = h || '<div class="err">مفيش مفاتيح.</div>';
+    var box = $('featList');
+    box.innerHTML = featTreeHtml(r.defs || [], r.groups || [], r.raw || r.features || {}, r.grp || {});
+    featTreeWire(box);
   }).catch(function(){ $('featList').innerHTML = '<div class="err">مشكلة في الاتصال.</div>'; });
 }
 $('featno').onclick = function(){ $('featbox').style.display = 'none'; };
 $('featsave').onclick = function(){
-  var o = {}, bs = document.querySelectorAll('#featList [data-pk]');
-  for(var i = 0; i < bs.length; i++) o[bs[i].getAttribute('data-pk')] = bs[i].checked ? '1' : '0';
+  var o = {}, bs = document.querySelectorAll('#featList [data-fk]');
+  for(var i = 0; i < bs.length; i++) o[bs[i].getAttribute('data-fk')] = bs[i].checked ? '1' : '0';
+  var gs = document.querySelectorAll('#featList [data-gk]');
+  for(var gi = 0; gi < gs.length; gi++) o[gs[gi].getAttribute('data-gk')] = gs[gi].checked ? '1' : '0';
   $('featmsg').style.color = 'var(--muted)'; $('featmsg').textContent = 'بيحفظ...';
   post('api=platformFeatSave&tok=' + encodeURIComponent(TOK) + '&slug=' + encodeURIComponent(FEATSLUG) + '&json=' + encodeURIComponent(JSON.stringify(o))).then(function(r){
     if(r && r.ok){ $('featmsg').style.color = 'var(--ok)'; $('featmsg').textContent = 'اتحفظ (' + r.saved + ' مفتاح).'; }
@@ -548,15 +547,65 @@ $('ghclear').onclick = function(){
   }).catch(function(){});
 };
 
+function featTreeHtml(defs,groups,raw,grp){
+  var L={}; defs.forEach(function(d){L[d[0]]=d[1];});
+  var used={}, h='';
+  (groups||[]).forEach(function(g){
+    var kids=(g[2]||[]).filter(function(k){return !!L[k];});
+    if(!kids.length) return;
+    if(kids.length===1){
+      var k0=kids[0]; used[k0]=1;
+      h+='<div style="border-top:1px solid rgba(255,255,255,.10);padding:10px 0"><div style="display:flex;flex-direction:row;gap:10px;align-items:center;direction:rtl;text-align:right"><span style="flex:1;min-width:0;font-weight:800">'+g[1]+'</span><input type="checkbox" data-fk="'+k0+'"'+(raw[k0]?' checked':'')+' style="width:22px;height:22px;min-width:22px;flex:none;margin:0"></div></div>';
+      return;
+    }
+    var on=(String(grp[g[0]])!=='0');
+    h+='<div style="border-top:1px solid rgba(255,255,255,.10);padding:10px 0">'
+      +'<div style="display:flex;flex-direction:row;gap:8px;align-items:center;direction:rtl;text-align:right">'
+      +'<button type="button" class="ftArrow" data-g="'+g[0]+'" style="background:none;border:0;color:inherit;font-size:15px;padding:0 4px;cursor:pointer;flex:none">\u25b8</button>'
+      +'<span class="ftName" data-g="'+g[0]+'" style="flex:1;min-width:0;font-weight:800;cursor:pointer">'+g[1]+'</span>'
+      +'<input type="checkbox" class="ftTog" data-gk="grp_'+g[0]+'" data-g="'+g[0]+'"'+(on?' checked':'')+' style="width:22px;height:22px;min-width:22px;flex:none;margin:0">'
+      +'</div>'
+      +'<div class="ftBody" data-g="'+g[0]+'" style="display:none;margin:8px 0 0 0;padding-right:26px'+(on?'':';opacity:.45')+'">';
+    kids.forEach(function(k){
+      used[k]=1;
+      h+='<label style="display:flex;flex-direction:row;gap:10px;align-items:center;margin:6px 0;direction:rtl;text-align:right;font-weight:700;line-height:1.5"><input type="checkbox" data-fk="'+k+'"'+(raw[k]?' checked':'')+' style="width:20px;height:20px;min-width:20px;flex:none;margin:0"><span style="flex:1;min-width:0">'+L[k]+'</span></label>';
+    });
+    h+='</div></div>';
+  });
+  defs.forEach(function(d){
+    if(used[d[0]]) return;
+    h+='<div style="border-top:1px solid rgba(255,255,255,.10);padding:10px 0"><div style="display:flex;flex-direction:row;gap:10px;align-items:center;direction:rtl;text-align:right"><span style="flex:1;min-width:0;font-weight:800">'+d[1]+'</span><input type="checkbox" data-fk="'+d[0]+'"'+(raw[d[0]]?' checked':'')+' style="width:22px;height:22px;min-width:22px;flex:none;margin:0"></div></div>';
+  });
+  return h;
+}
+function featTreeWire(c){
+  Array.prototype.forEach.call(c.querySelectorAll('.ftArrow,.ftName'),function(b){
+    b.onclick=function(){
+      var g=b.getAttribute('data-g');
+      var body=c.querySelector('.ftBody[data-g="'+g+'"]'), ar=c.querySelector('.ftArrow[data-g="'+g+'"]');
+      if(!body) return;
+      var open=(body.style.display==='none');
+      body.style.display=open?'block':'none';
+      if(ar) ar.textContent=open?'\u25be':'\u25b8';
+    };
+  });
+  Array.prototype.forEach.call(c.querySelectorAll('.ftTog'),function(t){
+    t.onchange=function(){
+      var g=t.getAttribute('data-g');
+      var body=c.querySelector('.ftBody[data-g="'+g+'"]');
+      if(body) body.style.opacity=t.checked?'1':'.45';
+    };
+  });
+}
 function loadFeatDefs(){
   post('api=platformInfo&tok=' + encodeURIComponent(TOK)).then(function(r){
     if(!r || !r.ok || !r.defs) return;
     var box = $('featBox'); if(!box || box.getAttribute('data-on') === '1') return;
-    var h = '';
-    r.defs.forEach(function(d){
-      h += '<label style="display:flex;flex-direction:row;gap:10px;align-items:center;margin:6px 0;direction:rtl;text-align:right;font-weight:700;line-height:1.5"><input type="checkbox" data-fk="' + d[0] + '" checked style="width:22px;height:22px;min-width:22px;flex:none;margin:0"><span style="flex:1;min-width:0">' + d[1] + '</span></label>';
-    });
-    box.innerHTML = h; box.setAttribute('data-on','1');
+    var all = {}; r.defs.forEach(function(d){ all[d[0]] = 1; });
+    var gall = {}; (r.groups || []).forEach(function(g){ gall[g[0]] = 1; });
+    box.innerHTML = featTreeHtml(r.defs, r.groups || [], all, gall);
+    featTreeWire(box);
+    box.setAttribute('data-on', '1');
   }).catch(function(){});
 }
 try { loadFeatDefs(); } catch(e){}
@@ -572,7 +621,7 @@ $('addbtn').onclick = function(){
       '&name=' + encodeURIComponent(nm) + '&slug=' + encodeURIComponent(sl) +
       '&accent=' + encodeURIComponent($('ac').value) + '&bg=' + encodeURIComponent(_bgv) +
       '&currency=' + encodeURIComponent($('cu').value) + '&tables=' + encodeURIComponent($('tb').value) +
-      '&ft=' + encodeURIComponent(JSON.stringify((function(){ var o = {}, bs = document.querySelectorAll('#featBox [data-fk]'); for (var i = 0; i < bs.length; i++) o[bs[i].getAttribute('data-fk')] = bs[i].checked ? '1' : '0'; return o; })())) +
+      '&ft=' + encodeURIComponent(JSON.stringify((function(){ var o = {}, bs = document.querySelectorAll('#featBox [data-fk]'); for (var i = 0; i < bs.length; i++) o[bs[i].getAttribute('data-fk')] = bs[i].checked ? '1' : '0'; var gs = document.querySelectorAll('#featBox [data-gk]'); for (var gi = 0; gi < gs.length; gi++) o[gs[gi].getAttribute('data-gk')] = gs[gi].checked ? '1' : '0'; return o; })())) +
       (LG_NEW ? '&logo=' + encodeURIComponent(LG_NEW) : '') +
       (ic[0] ? '&i192=' + encodeURIComponent(ic[0]) + '&i512=' + encodeURIComponent(ic[1]) : '');
     return post(q);
