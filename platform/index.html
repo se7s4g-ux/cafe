@@ -113,9 +113,14 @@ code{white-space:nowrap;word-break:keep-all}
     <div class="lgnote" id="lgn">لو سبتها فاضية، هيظهر أول حرف من اسم الكافيه زي دلوقتي. الصورة بتتصغر تلقائي قبل الحفظ.</div>
     <label>العملة</label><input id="cu" value="ج.م">
     <label>عدد الطاولات</label><input id="tb" type="number" value="20" min="1" max="200">
-    <label style="margin-top:14px">المميزات اللي تبدأ شغالة في الكافيه الجديد</label>
-    <div id="featBox" style="margin:6px 0 4px"></div>
-    <div style="font-size:12px;color:var(--muted);margin-bottom:10px">اللي مش متعلّم عليه ما يظهرش للعميل ولا لموظفينه. تقدر تغيرها بعدين من كارت المميزات في صفحة المدير.</div>
+    <div style="display:flex;align-items:center;gap:8px;margin-top:14px">
+      <label style="margin:0;flex:1">المميزات اللي تبدأ شغالة في الكافيه الجديد</label>
+      <button id="cfeatFoldBtn" class="ghost mini" type="button" aria-expanded="false" title="فتح المميزات">▾</button>
+    </div>
+    <div id="cfeatBody" style="display:none">
+      <div id="featBox" style="margin:6px 0 4px"></div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:10px">اللي مش متعلّم عليه ما يظهرش للعميل ولا لموظفينه. تقدر تغيرها بعدين من كارت المميزات في صفحة المدير.</div>
+    </div>
     <button id="addbtn">إضافة وتجهيز</button>
     <div id="addout" style="margin-top:12px"></div>
   </div>
@@ -735,3 +740,22 @@ if(TOK) showApp(); else showLogin();
 </script>
 </body>
 </html>
+
+<script>
+/* المميزات في نموذج الكافيه الجديد: بيتقفل ويتفتح بسهم، مقفول من الأول وبيفتكر حالته */
+(function(){
+  var KEY='ov_plat_cfeatfold';
+  function apply(fold){
+    var body=document.getElementById('cfeatBody'), b=document.getElementById('cfeatFoldBtn');
+    if(!body||!b) return;
+    body.style.display = fold ? 'none' : '';
+    b.textContent = fold ? '▾' : '▴';
+    b.setAttribute('aria-expanded', fold ? 'false' : 'true');
+    b.title = fold ? 'فتح المميزات' : 'طي المميزات';
+  }
+  var folded=true; try{ var v=localStorage.getItem(KEY); if(v!==null) folded=(v==='1'); }catch(e){}
+  apply(folded);
+  var b=document.getElementById('cfeatFoldBtn');
+  if(b) b.onclick=function(){ folded=!folded; try{ localStorage.setItem(KEY, folded?'1':'0'); }catch(e){} apply(folded); };
+})();
+</script>
