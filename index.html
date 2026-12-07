@@ -1,6 +1,21 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<script>
+window.OVFEAT=null;
+window.OVFEATMAP={
+  'feat_lang':'#s-lang',
+  'feat_call':'.actions .action:nth-child(2)',
+  'res_on':'.actions .action:nth-child(3), #resWrap',
+  'feat_bill':'.actions .action:nth-child(4)',
+  'feat_rate':'#rateBtn'
+};
+window.ovFeatApply=function(){
+  var F=window.OVFEAT||{}, MAP=window.OVFEATMAP||{};
+  for(var k in MAP){ if(String(F[k])==='1') continue; var els=document.querySelectorAll(MAP[k]); for(var i=0;i<els.length;i++){ els[i].style.display='none'; } }
+};
+</script>
+
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title></title>
@@ -287,6 +302,7 @@ window.ovAskSlug=function(msg){
   .res-box .send{border:0;border-radius:999px;padding:14px;background:var(--accent);color:var(--on-accent);font:800 15px Cairo,Tahoma,sans-serif;cursor:pointer}
   .res-box .close{border:0;background:transparent;color:var(--ink);opacity:.6;font:700 13px Cairo,Tahoma,sans-serif;padding:6px;cursor:pointer}
 </style>
+<script>(function(){function h(){var p=document.getElementById('perks');if(p)p.style.display='none';}if(document.readyState!=='loading')h();else document.addEventListener('DOMContentLoaded',h);})();</script>
 </head>
 <body>
 
@@ -485,7 +501,7 @@ const CAT_AR = ["القهوة", "بيتزا", "قهوة باردة", "الحلو
 let inCat=false;
 /* رابط تقييم جوجل ماب: ضع رابط write-a-review هنا لتظهر النجمة */
 window.OV_REVIEW=''; window.OV_PAY=['cash','card'];
-window.ovApplyReview=function(){ var b=document.getElementById('rateBtn'); if(!b) return; var u=String(window.OV_REVIEW||''); if(/^https:\/\/[^\s"'<>]+$/i.test(u)){ b.href=u; b.style.display='flex'; } else { b.style.display='none'; } };
+window.ovApplyReview=function(){ var b=document.getElementById('rateBtn'); if(!b) return; if(window.OVFEAT && String(window.OVFEAT.feat_rate)==='0'){ b.style.display='none'; return; } var u=String(window.OV_REVIEW||''); if(/^https:\/\/[^\s"'<>]+$/i.test(u)){ b.href=u; b.style.display='flex'; } else { b.style.display='none'; } };
 var PAY_DEF={cash:{ar:'كاش',k:'cash',svg:'<svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 9v.01M18 15v.01"/></svg>'},card:{ar:'شبكة',k:'card',svg:'<svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>'},online:{ar:'دفع إلكتروني',k:'online',svg:'<svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2M9.5 8.5a3.5 3.5 0 0 1 5 0M11 11a1.5 1.5 0 0 1 2 0"/></svg>'}};
 function renderPay(){ var el=document.getElementById('payRow'); if(!el) return; var m=(window.OV_PAY&&window.OV_PAY.length)?window.OV_PAY:['cash','card']; var h=''; m.forEach(function(k){ var d=PAY_DEF[k]; if(!d) return; h+='<button class="cattile" onclick="payPick(\''+k+'\')">'+d.svg+'<span class="cn" data-t="'+k+'"></span><span class="cs" data-t="'+k+'En"></span></button>'; }); el.innerHTML=h; try{ el.style.gridTemplateColumns='repeat('+Math.min(3,Math.max(1,m.length))+',1fr)'; }catch(e){} try{ var t=T[lang]; el.querySelectorAll('[data-t]').forEach(function(x){ if(t[x.dataset.t]) x.textContent=t[x.dataset.t]; }); }catch(e){} }
 
@@ -801,6 +817,7 @@ window.OV_API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44
   window.OV_SLUG=SLUG;
   if(!SLUG){ovAskSlug();return;}
   fetch('https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44uepsJlbVN0JCQSgDTYsULvgk_8A-K_szLF_GJKHx2K/exec?api=info&k='+encodeURIComponent(SLUG),{cache:'no-store'}).then(function(r){return r.json()}).then(function(i){
+    window.OVFEAT=(i&&i.features)||{}; try{ ovFeatApply(); }catch(e){}
     if(!i||!i.ok){document.title='كافيه غير معروف';var b=document.createElement('div');b.style.cssText='position:fixed;inset:0;z-index:99999;background:#111;color:#fff;font:16px Cairo,Tahoma,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px';b.textContent='الكافيه ده مش موجود أو اللينك غلط.';document.body.appendChild(b);return;}
     var nm=i.name||'';
     if(nm)document.title=nm;
@@ -820,7 +837,7 @@ window.OV_API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44
     else if(ic||fi){var probe=new Image();probe.onload=function(){if(ic)ic.setAttribute('href',SLUG+'.png');if(fi)fi.setAttribute('href',SLUG+'.png');};probe.src=SLUG+'.png';}
     var _fts=document.querySelectorAll('.footer');
     for(var _q2=0;_q2<_fts.length;_q2++){ _fts[_q2].innerHTML=(nm?'<b>'+nm+'</b> ':'')+''; }
-    window.OV_CURRENCY=i.currency||'';window.OV_OFF=!!i.off; window.OV_REVIEW=String(i.review||''); if(i.pay){ var _pm=String(i.pay).split(',').filter(function(x){return x==='cash'||x==='card'||x==='online';}); if(_pm.length) window.OV_PAY=_pm; } try{ window.ovApplyReview(); }catch(e){}
+    window.OV_CURRENCY=i.currency||'';window.OV_OFF=!!i.off; window.OV_REVIEW=String(i.review||''); var _fm=[]; if(i.features){ if(String(i.features.bill_cash)==='1')_fm.push('cash'); if(String(i.features.bill_card)==='1')_fm.push('card'); if(String(i.features.bill_online)==='1')_fm.push('online'); } if(!_fm.length && i.pay){ _fm=String(i.pay).split(',').filter(function(x){return x==='cash'||x==='card'||x==='online';}); } if(_fm.length) window.OV_PAY=_fm; try{ window.ovApplyReview(); }catch(e){}
     try{ if(window.ovRefresh) window.ovRefresh(); }catch(e){}
     if(i.off){var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:99998;background:rgba(8,10,9,.96);color:#fff;font:16px Cairo,Tahoma,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px';o.textContent='الخدمة متوقفة مؤقتًا. كلم الكافيه.';document.body.appendChild(o);}
   }).catch(function(){});
