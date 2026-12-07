@@ -135,6 +135,7 @@
 
   function poll(){
     api('api=list').then(function(list){
+      if(window.__KITOFF) return;
       var arr=Array.isArray(list)?list:((list&&list.list)||[]);
       /* the kitchen screen shows kitchen items only */
       arr=arr.map(function(r){ if(!r||!Array.isArray(r.items)) return r; var it=r.items.filter(function(x){ return String(x.k||'kitchen')==='bar'; }); if(!it.length) return null; var c={}; for(var kk in r) c[kk]=r[kk]; c.items=it; return c; }).filter(function(r){ return !!r; });
