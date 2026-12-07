@@ -1,6 +1,18 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<script>
+window.OVFEAT=null;
+window.OVFEATMAP={
+  'res_on':'#resStrip',
+  'feat_take_order':'#addOrdBtn'
+};
+window.ovFeatApply=function(){
+  var F=window.OVFEAT||{}, MAP=window.OVFEATMAP||{};
+  for(var k in MAP){ if(String(F[k])==='1') continue; var els=document.querySelectorAll(MAP[k]); for(var i=0;i<els.length;i++){ els[i].style.display='none'; } }
+};
+</script>
+
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title></title>
@@ -450,6 +462,56 @@ function ingest(list){
   }
   render();
 }
+/* ---------- الطاولات المفتوحة + إنهاء الطاولة ---------- */
+var openTables=[];
+function fmtN(n){ var v=Math.round(Number(n||0)*100)/100; return v.toFixed(2).replace(/\.00$/,''); }
+function renderTables(){
+  var bar=document.getElementById('tblBar'), box=document.getElementById('tblChips');
+  if(!bar||!box) return;
+  var list=(openTables||[]).filter(function(x){ return x && Number(x.t); });
+  if(!list.length){ bar.classList.add('hidden'); box.innerHTML=''; return; }
+  box.innerHTML=list.map(function(x){
+    var lbl='🏁 طاولة '+x.t+(Number(x.total)?' · '+fmtN(x.total)+' ر.س':'');
+    return '<button class="tchip" type="button" data-t="'+x.t+'">'+lbl+'</button>';
+  }).join('');
+  Array.prototype.forEach.call(box.querySelectorAll('.tchip'),function(b){ b.onclick=function(){ askEnd(Number(b.getAttribute('data-t'))); }; });
+  bar.classList.remove('hidden');
+}
+function flash(t){
+  var ba=document.getElementById('bigAlert'); if(!ba) return;
+  ba.textContent=t; ba.classList.remove('hidden');
+  clearTimeout(window.__flashT);
+  window.__flashT=setTimeout(function(){ ba.classList.add('hidden'); },6000);
+}
+function refreshTables(){ return api('api=tables').then(function(ts){ if(Array.isArray(ts)){ openTables=ts; renderTables(); } }).catch(function(){}); }
+function askEnd(t){
+  if(!t) return;
+  var ov=document.createElement('div');
+  ov.id='endOv';
+  ov.style.cssText='position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.78);display:flex;align-items:flex-start;justify-content:center;padding:18px;overflow:auto';
+  ov.innerHTML='<div style="max-width:560px;width:100%;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><div style="flex:1;font-size:18px;font-weight:800">إنهاء الطاولة '+t+'</div><button id="endX" type="button" style="font-family:inherit;font-size:16px;font-weight:800;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer">✕</button></div><div id="endBody" style="opacity:.85;font-weight:700">بيجيب حساب الطاولة...</div><div id="endMsg" style="min-height:20px;font-weight:800;color:var(--danger);margin-top:8px"></div></div>';
+  document.body.appendChild(ov);
+  var close=function(){ ov.remove(); };
+  ov.querySelector('#endX').onclick=close;
+  api('api=tableBill&t='+t).then(function(j){
+    if(!j||!j.ok){ ov.querySelector('#endBody').textContent='مش قادر أجيب حساب الطاولة'; return; }
+    var lines=(j.lines||[]).map(function(x){
+      return '<div style="display:flex;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)"><span style="flex:1">'+x.q+'× '+arOnly(x.n)+'</span><span style="font-weight:800">'+fmtN(Number(x.q||0)*Number(x.p||0))+'</span></div>';
+    }).join('');
+    ov.querySelector('#endBody').innerHTML='<div style="font-size:16px;font-weight:800;margin-bottom:8px">الإجمالي: '+fmtN(j.total)+' ر.س · '+j.orders+' طلب</div>'+
+      (lines||'<div style="opacity:.7">مفيش أصناف مسجلة على الطاولة</div>')+
+      '<button id="endGo" type="button" style="width:100%;margin-top:14px;font-family:inherit;font-size:17px;font-weight:800;padding:14px;border-radius:14px;border:0;background:var(--danger);color:var(--on-danger);cursor:pointer">🏁 إنهاء الطاولة</button>';
+    ov.querySelector('#endGo').onclick=function(){
+      var go=ov.querySelector('#endGo'); go.disabled=true; go.textContent='بيبعت...';
+      if(window.OVFEAT && String(window.OVFEAT.feat_tables_manual)==='0'){ alert('الفتح والغلق اليدوي مش مفعّل في التطبيق ده'); return; }
+      api('api=endTable&t='+t).then(function(r){
+        if(r&&r.ok){ close(); flash('تم إنهاء الطاولة '+t+' — '+fmtN(r.total)+' ر.س'); refreshTables(); poll(); }
+        else { ov.querySelector('#endMsg').textContent=(r&&r.error==='empty')?'الطاولة مفيهاش طلبات مفتوحة':'مقدرتش أنهي الطاولة'; go.disabled=false; go.textContent='🏁 إنهاء الطاولة'; }
+      }).catch(function(){ ov.querySelector('#endMsg').textContent='مشكلة في الاتصال'; go.disabled=false; go.textContent='🏁 إنهاء الطاولة'; });
+    };
+  }).catch(function(){ ov.querySelector('#endBody').textContent='مشكلة في الاتصال'; });
+}
+
 var __pi=false,__pf=0,__pn=0,__pt=null;
 function pollNext(ms){ clearTimeout(__pt); __pt=setTimeout(poll,ms); }
 function poll(){
@@ -465,7 +527,7 @@ function poll(){
       __pf=0;
       document.getElementById('conn').classList.remove('off');
       document.getElementById('connTxt').textContent='متصل';
-      if((__pn++)%2===0) return api('api=tables').then(function(ts){ if(Array.isArray(ts)){ openTables=ts; if(!document.querySelector('.tchip[data-c="1"]') && !document.querySelector('.tchip:disabled')) renderTables(); } }).catch(function(){});
+      if((__pn++)%2===0) return api('api=tables').then(function(ts){ if(Array.isArray(ts)){ openTables=ts; renderTables(); } }).catch(function(){});
     }).catch(function(e){
       if(e&&(e.message==='auth'||e.message==='auth-stale')) return;
       /* one slow or busy reply is normal on the shared server: only show offline after 3 failures in a row, and keep retrying with backoff */
@@ -639,6 +701,7 @@ window.OV_API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44
   window.OV_SLUG=SLUG;
   if(!SLUG){ovAskSlug();return;}
   fetch('https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44uepsJlbVN0JCQSgDTYsULvgk_8A-K_szLF_GJKHx2K/exec?api=info&k='+encodeURIComponent(SLUG),{cache:'no-store'}).then(function(r){return r.json()}).then(function(i){
+    window.OVFEAT=(i&&i.features)||{}; try{ ovFeatApply(); }catch(e){}
     if(!i||!i.ok){try{window.ovSetManifest({});}catch(e){} document.title='كافيه غير معروف';var b=document.createElement('div');b.style.cssText='position:fixed;inset:0;z-index:99999;background:#111;color:#fff;font:16px Cairo,Tahoma,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px';b.textContent='الكافيه ده مش موجود أو اللينك غلط.';document.body.appendChild(b);return;}
     var nm=arOnly(i.name||'');
     try{ localStorage.setItem('ov_brand_'+SLUG, JSON.stringify({n:nm,a:i.accent||'',g:i.bg||'',l:i.logo||''})); }catch(e){}
