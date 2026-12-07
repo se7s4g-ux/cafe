@@ -45,6 +45,7 @@
   <h2>رمز البار</h2>
   <input id="pin" type="password" inputmode="numeric" autocomplete="off">
   <button id="pinGo">دخول</button>
+  <div id="pwSw" style="margin-top:16px;font:700 13px Cairo,Tahoma,sans-serif;color:var(--muted);text-decoration:underline;cursor:pointer">باسورد المدير</div><div id="pwBox" style="display:none;flex-direction:column;align-items:center;gap:10px;margin-top:10px"><input id="admPw" type="password" autocomplete="off" placeholder="باسورد المدير" style="font:700 22px Cairo,Tahoma,sans-serif;text-align:center;padding:12px;border-radius:14px;border:2px solid var(--accent);background:#12291c;color:var(--ink);width:240px;max-width:80vw"><button id="admPwGo" style="border:0;border-radius:999px;padding:14px 40px;background:var(--accent);color:var(--on-accent);font:800 17px Cairo,Tahoma,sans-serif">دخول كمدير</button><div id="admPwErr" style="color:var(--danger);font-weight:700;min-height:18px"></div></div>
   <div id="pinErr"></div>
 </div>
 
@@ -157,7 +158,22 @@
   }
   loadName();
 
-  $('pinGo').onclick=login;
+    (function(){
+    var sw=$('pwSw'), box=$('pwBox'); if(!sw||!box) return;
+    sw.onclick=function(){ var on=(box.style.display==='none'); box.style.display=on?'flex':'none'; sw.textContent=on?'إخفاء':'باسورد المدير'; if(on){ try{ $('admPw').focus(); }catch(e){} } };
+    function sub(){
+      var pw=String($('admPw').value||''); if(pw.length<4){ $('admPwErr').textContent='باسورد قصير'; return; }
+      $('admPwErr').textContent='…';
+      raw('api=adminLogin&pw='+encodeURIComponent(pw)).then(function(j){
+        if(j&&j.ok&&j.token){ TOK=j.token; try{ localStorage.setItem(KEY,j.token); }catch(e){} try{ $('admPw').value=''; }catch(e){} $('admPwErr').textContent=''; hideGate(); poll(); }
+        else { $('admPwErr').textContent=(j&&j.error==='locked')?'محاولات كتير، استنى شوية':'باسورد غلط'; }
+      }).catch(function(){ $('admPwErr').textContent='مشكلة في الاتصال'; });
+    }
+    $('admPwGo').onclick=sub;
+    $('admPw').addEventListener('keydown',function(e){ if(e.key==='Enter') sub(); });
+  })();
+
+$('pinGo').onclick=login;
   $('pin').addEventListener('keydown',function(e){ if(e.key==='Enter') login(); });
   if(!SLUG){ document.getElementById('grid').innerHTML='<div class="empty">الرابط ناقص: افتح الشاشة من لينك فيه ?c=اسم الكافيه</div>'; return; }
   if(!TOK) showGate(); else { hideGate(); poll(); }
