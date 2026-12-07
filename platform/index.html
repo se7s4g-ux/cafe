@@ -113,6 +113,9 @@ code{white-space:nowrap;word-break:keep-all}
     <div class="lgnote" id="lgn">لو سبتها فاضية، هيظهر أول حرف من اسم الكافيه زي دلوقتي. الصورة بتتصغر تلقائي قبل الحفظ.</div>
     <label>العملة</label><input id="cu" value="ج.م">
     <label>عدد الطاولات</label><input id="tb" type="number" value="20" min="1" max="200">
+    <label style="margin-top:14px">المميزات اللي تبدأ شغالة في الكافيه الجديد</label>
+    <div id="featBox" style="margin:6px 0 4px"></div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:10px">اللي مش متعلّم عليه ما يظهرش للعميل ولا لموظفينه. تقدر تغيرها بعدين من كارت المميزات في صفحة المدير.</div>
     <button id="addbtn">إضافة وتجهيز</button>
     <div id="addout" style="margin-top:12px"></div>
   </div>
@@ -501,6 +504,20 @@ $('ghclear').onclick = function(){
   }).catch(function(){});
 };
 
+function loadFeatDefs(){
+  post('api=platformInfo&tok=' + encodeURIComponent(TOK)).then(function(r){
+    if(!r || !r.ok || !r.defs) return;
+    var box = $('featBox'); if(!box || box.getAttribute('data-on') === '1') return;
+    var h = '';
+    r.defs.forEach(function(d){
+      h += '<label style="display:flex;flex-direction:row;gap:10px;align-items:center;margin:6px 0;direction:rtl;text-align:right;font-weight:700;line-height:1.5"><input type="checkbox" data-fk="' + d[0] + '" checked style="width:22px;height:22px;min-width:22px;flex:none;margin:0"><span style="flex:1;min-width:0">' + d[1] + '</span></label>';
+    });
+    box.innerHTML = h; box.setAttribute('data-on','1');
+  }).catch(function(){});
+}
+try { loadFeatDefs(); } catch(e){}
+setTimeout(function(){ try { loadFeatDefs(); } catch(e){} }, 2500);
+
 $('addbtn').onclick = function(){
   var nm = $('nm').value.trim(), sl = $('sl').value.trim().toLowerCase();
   if(!nm || !sl){ $('addout').innerHTML = '<div class="err">اكتب الاسم والكود.</div>'; return; }
@@ -511,6 +528,7 @@ $('addbtn').onclick = function(){
       '&name=' + encodeURIComponent(nm) + '&slug=' + encodeURIComponent(sl) +
       '&accent=' + encodeURIComponent($('ac').value) + '&bg=' + encodeURIComponent(_bgv) +
       '&currency=' + encodeURIComponent($('cu').value) + '&tables=' + encodeURIComponent($('tb').value) +
+      '&ft=' + encodeURIComponent(JSON.stringify((function(){ var o = {}, bs = document.querySelectorAll('#featBox [data-fk]'); for (var i = 0; i < bs.length; i++) o[bs[i].getAttribute('data-fk')] = bs[i].checked ? '1' : '0'; return o; })())) +
       (LG_NEW ? '&logo=' + encodeURIComponent(LG_NEW) : '') +
       (ic[0] ? '&i192=' + encodeURIComponent(ic[0]) + '&i512=' + encodeURIComponent(ic[1]) : '');
     return post(q);
