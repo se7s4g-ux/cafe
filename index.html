@@ -35,7 +35,7 @@ window.ovLangApply=function(F){
   try{ var sl=window.OV_SLUG||window.OV_SLUG_EARLY||''; if(sl) localStorage.setItem('ov_langmode_'+sl,mode); }catch(e){}
   if(mode!=='both'){
     var act=document.querySelector('.screen.active');
-    if(window.ovBooted && (!act||act.id==='s-lang')){ try{ lang=mode; applyLang(); go('s-home'); }catch(e){} }
+    if(window.ovBooted && (!act||act.id==='s-lang'||lang!==mode)){ try{ lang=mode; applyLang(); go('s-home'); }catch(e){} }
   }
   return mode;
 };
