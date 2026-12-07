@@ -615,6 +615,7 @@ MAP.adminResOn=['tok','on'];
     ['cashier','kitchen','staff','bar'].forEach(function(r){
       var on = r==='cashier' ? D.cash : (r==='kitchen' ? D.kitchen : (r==='staff' ? D.staff : D.bar));
       var m=$('rm_'+r); if(!m) return;
+      if(m.getAttribute('data-sticky')) return;
       m.className='err '+(on?'ok':''); m.textContent = on?'مفعّل':'متوقف';
       var inp=$('rc_'+r); if(inp) inp.placeholder = on ? 'الكود متسجل — اكتب كود جديد لتغييره' : 'مفيش كود — اكتب رمز من 4 لـ 8 أرقام';
     });
@@ -623,14 +624,14 @@ MAP.adminResOn=['tok','on'];
   function roleSet(r,pin){
     run('adminRoleSet',[TOK,r,pin],function(res){
       var m=$('rm_'+r); if(!m) return;
-      if(res&&res.ok){ m.className='err ok'; m.textContent = res.cleared?'اتوقف':'اتحفظ'; if(!res.cleared&&$('rc_'+r)) $('rc_'+r).value=''; rolesLoad(); }
+      if(res&&res.ok){ m.removeAttribute('data-sticky'); m.className='err ok'; m.textContent = res.cleared?'اتوقف':'اتحفظ'; if(!res.cleared&&$('rc_'+r)) $('rc_'+r).value=''; rolesLoad(); }
       else if(res&&res.error==='dup'){
         var DN={cashier:'الكاشير',kitchen:'المطبخ',staff:'الستاف',bar:'البار'};
-        m.className='err';
+        m.setAttribute('data-sticky','1'); m.className='err';
         m.textContent = (res.dup==='admin') ? 'الكود ده هو نفسه كلمة سر الإدارة — اختار كود مختلف.'
                                             : 'الكود ده مستخدم بالفعل في '+(DN[res.dup]||'قسم تاني')+' — اختار كود مختلف.';
       }
-      else { m.className='err'; m.textContent = (res&&res.error==='pin')?'الرمز لازم من 4 لـ 8 أرقام':'مقدرتش أحفظ، جرب تاني.'; }
+      else { m.setAttribute('data-sticky','1'); m.className='err'; m.textContent = (res&&res.error==='pin')?'الرمز لازم من 4 لـ 8 أرقام':'مقدرتش أحفظ، جرب تاني.'; }
     });
   }
   setTimeout(function(){
