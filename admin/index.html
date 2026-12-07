@@ -459,11 +459,6 @@ window.OV_API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44
 <script>
 /* ---------- reports, reservations, coupons, loyalty, kitchen (added) ---------- */
 MAP.adminReport=['tok','days'];
-MAP.adminLoy=['tok'];
-MAP.adminLoySave=['tok','on','rate','min','val'];
-MAP.adminCoupons=['tok'];
-MAP.adminCouponSave=['tok','code','type','value','min','limit','exp','on'];
-MAP.adminCouponDel=['tok','code'];
 MAP.adminResList=['tok'];
 MAP.adminResSet=['tok','id','s'];
 MAP.adminResOn=['tok','on'];
@@ -542,81 +537,6 @@ MAP.adminResOn=['tok','on'];
   }
   function resLoad(){ run('adminResList',[TOK],resPaint); }
   setTimeout(function(){ var c=$('resOn'); if(c) c.onchange=function(){ run('adminResOn',[TOK,this.checked?'1':'0'],function(){ resLoad(); }); }; resLoad(); },700);
-
-  /* ---- coupons ---- */
-  mk('cpCard','<h2>كوبونات الخصم</h2><p class="note">كود الخصم بيتحسب على السيرفر وقت الطلب، مش على جهاز العميل.</p>'
-    +'<div '+ROW+'><input id="cpCode" placeholder="الكود (مثال: WELCOME10)" style="flex:1;min-width:0;padding:11px;border-radius:11px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line)">'
-    +'<select id="cpType" style="flex:0 0 96px;padding:11px;border-radius:11px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line)"><option value="pct">%</option><option value="amt">مبلغ</option></select></div>'
-    +'<div '+ROW+'><input id="cpVal" placeholder="القيمة" inputmode="decimal" style="flex:1;min-width:0;padding:11px;border-radius:11px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line)">'
-    +'<input id="cpMin" placeholder="أقل قيمة طلب" inputmode="decimal" style="flex:1;min-width:0;padding:11px;border-radius:11px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line)">'
-    +'<input id="cpLim" placeholder="حد الاستخدام" inputmode="numeric" style="flex:1;min-width:0;padding:11px;border-radius:11px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line)"></div>'
-    +'<div '+ROW+'><input id="cpExp" type="date" style="flex:1;padding:11px;border-radius:11px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line)">'
-    +'<button class="btn" id="cpSave" style="flex:1;margin:0">حفظ الكود</button></div>'
-    +'<div class="err" id="cpMsg"></div><div id="cpList"></div>');
-  var CPMAP={};
-  function cpPaint(D){
-    if(D&&D.ok) OK.cp=1;
-    if(!D||!D.ok){ $('cpList').innerHTML='<div class="empty">مقدرتش أجيب الكوبونات.</div>'; return; }
-    var list=D.list||[];
-    CPMAP={}; list.forEach(function(c){ CPMAP[c.code]=c; });
-    if(!list.length){ $('cpList').innerHTML='<div class="empty">مفيش كوبونات لسه</div>'; return; }
-    $('cpList').innerHTML='<table><tr><th>الكود</th><th>الخصم</th><th>استخدم</th><th>الحالة</th><th></th></tr>'+list.map(function(c){
-      return '<tr><td><b>'+E(c.code)+'</b>'+(c.exp?'<div class="it">حتى '+E(c.exp)+'</div>':'')+'</td><td class="q">'+(c.type==='amt'?(c.value+' مبلغ'):(c.value+'%'))+(c.min?'<div class="it">أقل '+c.min+'</div>':'')+'</td><td class="q">'+c.used+(c.limit?'/'+c.limit:'')+'</td><td><span class="pill '+(c.on?'p2':'p3')+'">'+(c.on?'شغال':'موقوف')+'</span></td><td><button class="sm" data-c="'+E(c.code)+'" data-on="'+(c.on?'0':'1')+'">'+(c.on?'إيقاف':'تشغيل')+'</button></td></tr>';
-    }).join('')+'</table>';
-    Array.prototype.forEach.call($('cpList').querySelectorAll('button[data-c]'),function(b){
-      b.onclick=function(){
-        var code=b.getAttribute('data-c'), on=b.getAttribute('data-on'), c=CPMAP[code]||{};
-        if(on==='1'){
-          run('adminCouponSave',[TOK,code,c.type||'pct',String(c.value||0),String(c.min||0),String(c.limit||0),c.exp||'','1'],function(){ cpLoad(); });
-        } else {
-          run('adminCouponDel',[TOK,code],function(){ cpLoad(); });
-        }
-      };
-    });
-  }
-  function cpLoad(){ run('adminCoupons',[TOK],cpPaint); }
-  setTimeout(function(){
-    var b=$('cpSave'); if(!b) return;
-    b.onclick=function(){
-      var g=function(i){ return $(i)?String($(i).value||'').trim():''; };
-      $('cpMsg').className='err'; $('cpMsg').textContent='بيحفظ...';
-      run('adminCouponSave',[TOK,g('cpCode').toUpperCase(),g('cpType'),g('cpVal'),g('cpMin')||'0',g('cpLim')||'0',g('cpExp'),'1'],function(r){
-        if(r&&r.ok){ $('cpMsg').className='err ok'; $('cpMsg').textContent='اتحفظ: '+r.code; ['cpCode','cpVal','cpMin','cpLim','cpExp'].forEach(function(i){ if($(i)) $(i).value=''; }); cpLoad(); }
-        else { $('cpMsg').className='err'; $('cpMsg').textContent='مقدرتش أحفظ، راجع الكود والقيمة.'; }
-      });
-    };
-    cpLoad();
-  },800);
-
-  /* ---- loyalty ---- */
-  mk('loyCard','<h2>نقاط العملاء</h2><p class="note">العميل يكتب رقم جواله ويجمع نقاط على كل طلب. الرقم والنقاط بس، بدون أسماء.</p>'
-    +'<label style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><input type="checkbox" id="loyOn" style="width:20px;height:20px"> <span>تفعيل النقاط</span></label>'
-    +'<div '+ROW+'><input id="loyRate" inputmode="decimal" placeholder="نقطة لكل 1 من العملة" style="flex:1;min-width:0;padding:11px;border-radius:11px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line)">'
-    +'<input id="loyMin" inputmode="numeric" placeholder="نقاط المكافأة" style="flex:1;min-width:0;padding:11px;border-radius:11px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line)">'
-    +'<input id="loyVal" inputmode="decimal" placeholder="قيمة المكافأة" style="flex:1;min-width:0;padding:11px;border-radius:11px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line)"></div>'
-    +'<button class="btn" id="loySave">حفظ إعدادات النقاط</button><div class="err" id="loyMsg"></div>'
-    +'<div class="it" id="loyCount" style="margin:8px 0"></div><div id="loyList"></div>');
-  function loyPaint(D){
-    if(D&&D.ok) OK.loy=1;
-    if(!D||!D.ok){ return; }
-    $('loyOn').checked=!!D.on; $('loyRate').value=D.rate; $('loyMin').value=D.min; $('loyVal').value=D.val;
-    $('loyCount').textContent='عدد العملاء المشتركين: '+(D.count||0);
-    var m=D.members||[];
-    $('loyList').innerHTML=m.length?'<table><tr><th>الجوال</th><th>نقاط</th><th>إجمالي</th></tr>'+m.slice(0,20).map(function(x){ return '<tr><td dir="ltr" style="text-align:right">'+E(x.phone)+'</td><td class="q">'+x.points+'</td><td class="q">'+x.spent+'</td></tr>'; }).join('')+'</table>':'<div class="empty">مفيش عملاء مسجلين لسه</div>';
-  }
-  function loyLoad(){ run('adminLoy',[TOK],loyPaint); }
-  setTimeout(function(){
-    var b=$('loySave'); if(!b) return;
-    b.onclick=function(){
-      var g=function(i){ return $(i)?String($(i).value||'').trim():''; };
-      run('adminLoySave',[TOK,$('loyOn').checked?'1':'0',g('loyRate'),g('loyMin'),g('loyVal')],function(r){
-        $('loyMsg').className=(r&&r.ok)?'err ok':'err';
-        $('loyMsg').textContent=(r&&r.ok)?'اتحفظ':'مقدرتش أحفظ، راجع الأرقام.';
-        if(r&&r.ok) loyLoad();
-      });
-    };
-    loyLoad();
-  },900);
 
   /* ---- tax invoice settings ---- */
   mk('taxCard','<h2>\u0627\u0644\u0641\u0627\u062a\u0648\u0631\u0629 \u0627\u0644\u0636\u0631\u064a\u0628\u064a\u0629</h2><p class="note">\u0644\u0648 \u0627\u0644\u0643\u0627\u0641\u064a\u0647 \u0645\u0633\u062c\u0644 \u0641\u064a \u0636.\u0642.\u0645: \u0641\u0639\u0651\u0644 \u0627\u0644\u062e\u0627\u0646\u0629 \u0648\u062d\u0637 \u0627\u0633\u0645 \u0627\u0644\u0645\u0646\u0634\u0623\u0629 \u0632\u064a \u0645\u0627 \u0647\u0648 \u0641\u064a \u0627\u0644\u0633\u062c\u0644 \u0648\u0627\u0644\u0631\u0642\u0645 \u0627\u0644\u0636\u0631\u064a\u0628\u064a (15 \u0631\u0642\u0645). \u0627\u0644\u0625\u064a\u0635\u0627\u0644 \u0627\u0644\u0644\u064a \u0628\u064a\u062a\u0637\u0628\u0639 \u0645\u0646 \u0635\u0641\u062d\u0629 \u0627\u0644\u0637\u0644\u0628\u0627\u062a \u0628\u064a\u0628\u0642\u0649 \u0641\u0627\u062a\u0648\u0631\u0629 \u0636\u0631\u064a\u0628\u064a\u0629 \u0645\u0628\u0633\u0637\u0629 \u0641\u064a\u0647\u0627 QR \u0648\u0631\u0642\u0645 \u0641\u0627\u062a\u0648\u0631\u0629 \u0645\u062a\u0633\u0644\u0633\u0644.</p>'
@@ -704,6 +624,12 @@ MAP.adminResOn=['tok','on'];
     run('adminRoleSet',[TOK,r,pin],function(res){
       var m=$('rm_'+r); if(!m) return;
       if(res&&res.ok){ m.className='err ok'; m.textContent = res.cleared?'اتوقف':'اتحفظ'; if(!res.cleared&&$('rc_'+r)) $('rc_'+r).value=''; rolesLoad(); }
+      else if(res&&res.error==='dup'){
+        var DN={cashier:'الكاشير',kitchen:'المطبخ',staff:'الستاف',bar:'البار'};
+        m.className='err';
+        m.textContent = (res.dup==='admin') ? 'الكود ده هو نفسه كلمة سر الإدارة — اختار كود مختلف.'
+                                            : 'الكود ده مستخدم بالفعل في '+(DN[res.dup]||'قسم تاني')+' — اختار كود مختلف.';
+      }
       else { m.className='err'; m.textContent = (res&&res.error==='pin')?'الرمز لازم من 4 لـ 8 أرقام':'مقدرتش أحفظ، جرب تاني.'; }
     });
   }
@@ -729,8 +655,6 @@ MAP.adminResOn=['tok','on'];
       if(!app||app.classList.contains('hidden')) return;
       if(!OK.rep) repLoad();
       if(!OK.res) resLoad();
-      if(!OK.cp) cpLoad();
-      if(!OK.loy) loyLoad();
       if(!OK.tax) taxLoad();
       if(!OK.legal) legalLoad();
       if(!OK.roles) rolesLoad();
@@ -752,7 +676,7 @@ MAP.adminResOn=['tok','on'];
             menuCard:'feat_adm_menu', pwCard:'feat_adm_pw', pinCard:'feat_adm_codes', rolesCard:'feat_adm_codes',
             acCard:'feat_adm_autoclose', shiftCard:'feat_adm_shift', tzCard:'feat_adm_hours', pubCard:'feat_adm_reviewpay',
             repCard:'feat_adm_reports', resCard:'res_on', taxCard:'feat_adm_taxinv', legalCard:'feat_adm_legal',
-            kitCard:'feat_kitchen', cpCard:'__off', loyCard:'__off' };
+            kitCard:'feat_kitchen' };
   function applyFeat(F){
     for(var id in MAP){ var e=document.getElementById(id); if(!e) continue; var k=MAP[id];
       var on=(k==='__off')?false:(String(F[k])!=='0'); e.style.display = on ? '' : 'none'; }
