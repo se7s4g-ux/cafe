@@ -73,9 +73,11 @@
   </div>
   <div class="card" id="bLines"></div>
   <div class="tot"><span>الإجمالي</span><span id="bTot">0</span></div>
-  <button class="btn wide" onclick="__menuOpen()">+ إضافة طلب</button>
-  <button class="btn green wide" onclick="__pay('cash')">دفع كاش وإغلاق الطاولة</button>
-  <button class="btn wide" onclick="__pay('card')">دفع شبكة وإغلاق الطاولة</button>
+  <button class="btn wide" id="bAdd" onclick="__menuOpen()">+ إضافة طلب</button>
+  <button class="btn green wide" id="bPayCash" onclick="__pay('cash')">دفع كاش وإغلاق الطاولة</button>
+  <button class="btn wide" id="bPayCard" onclick="__pay('card')">دفع شبكة وإغلاق الطاولة</button>
+  <button class="btn wide hidden" id="mOpen" onclick="__manualOpen()">فتح الطاولة يدوي</button>
+  <button class="btn wide hidden" id="mClose" onclick="__manualClose()">إغلاق الطاولة يدوي</button>
 </div>
 
 <div id="v-menu" class="wrap hidden">
@@ -137,6 +139,17 @@
     TIMER=setTimeout(function(){ if(!$('v-tables').classList.contains('hidden')) loadTables(); }, 8000);
   }
 
+  function __manualOpen(){ if(!CURT) return; api('api=cashOpen&t='+CURT).then(function(j){ if(j&&j.ok){ toast('الطاولة اتفتحت'); view('tables'); loadTables(); } else { toast('مش متاح'); } }).catch(function(){}); }
+  function __manualClose(){ if(!CURT) return; api('api=endTable&t='+CURT).then(function(j){ if(j&&j.ok){ toast('الطاولة اتقفلت'); view('tables'); loadTables(); } else { toast('مش متاح'); } }).catch(function(){}); }
+  function applyFeat(){
+    var F=window.OVFEAT||{}; function on(k){ return String(F[k])!=='0'; }
+    function sh(id,v){ var e=$(id); if(e) e.style.display = v ? '' : 'none'; }
+    sh('bAdd', on('feat_take_order')); sh('bPayCash', on('feat_pay_confirm')); sh('bPayCard', on('feat_pay_confirm'));
+    var mo=$('mOpen'), mc=$('mClose');
+    if(mo) mo.classList.toggle('hidden', !on('feat_tables_manual'));
+    if(mc) mc.classList.toggle('hidden', !on('feat_tables_manual'));
+  }
+  window.__manualOpen=__manualOpen; window.__manualClose=__manualClose;
   function openTable(t){
     CURT=t; $('bT').textContent=t; view('bill'); loadBill();
   }
@@ -200,6 +213,7 @@
   function loadName(){
     if(!SLUG) return;
     fetch(API+'?api=info&k='+encodeURIComponent(SLUG),{cache:'no-store'}).then(function(r){ return r.json(); }).then(function(i){
+      window.OVFEAT=(i&&i.features)||{}; try{ applyFeat(); }catch(e){}
       if(i&&i.ok&&i.name){ var n=String(i.name); $('cname').textContent=n; document.title='شاشة الكاشير — '+n; }
     }).catch(function(){});
   }
