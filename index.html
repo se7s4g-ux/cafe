@@ -4,7 +4,6 @@
 <script>
 window.OVFEAT=null;
 window.OVFEATMAP={
-  'feat_lang':'#s-lang',
   'feat_call':'.actions .action:nth-child(2)',
   'res_on':'.actions .action:nth-child(3), #resWrap',
   'feat_bill':'.actions .action:nth-child(4)',
@@ -13,6 +12,32 @@ window.OVFEATMAP={
 window.ovFeatApply=function(){
   var F=window.OVFEAT||{}, MAP=window.OVFEATMAP||{};
   for(var k in MAP){ if(String(F[k])==='1') continue; var els=document.querySelectorAll(MAP[k]); for(var i=0;i<els.length;i++){ els[i].style.display='none'; } }
+};
+window.OV_LANGMODE='both';
+window.ovLangOn_=function(F,k){
+  var v=(F||{})[k];
+  if(v===undefined||v===null||v==='') v=(F||{})['feat_lang'];
+  if(v===undefined||v===null||v==='') return true;
+  return String(v)!=='0';
+};
+/* عربي/إنجليزي: مفتاحين لكل كافيه. لو الاتنين شغالين، شاشة اللغة زي ما هي.
+   لو واحد بس شغال، الصفحة تفتح على اللغة دي والشفتش بتاع اللغة يختفي. */
+window.ovLangApply=function(F){
+  F=F||window.OVFEAT||{};
+  var ar=ovLangOn_(F,'lang_ar'), en=ovLangOn_(F,'lang_en');
+  var mode=(ar&&en)?'both':(en?'en':'ar');
+  window.OV_LANGMODE=mode;
+  var cs=document.querySelectorAll('#s-lang .lang-card');
+  if(cs[0]) cs[0].style.display=ar?'':'none';
+  if(cs[1]) cs[1].style.display=en?'':'none';
+  var tg=document.getElementById('langToggle');
+  if(tg) tg.style.display=(mode==='both')?'':'none';
+  try{ var sl=window.OV_SLUG||window.OV_SLUG_EARLY||''; if(sl) localStorage.setItem('ov_langmode_'+sl,mode); }catch(e){}
+  if(mode!=='both'){
+    var act=document.querySelector('.screen.active');
+    if(window.ovBooted && (!act||act.id==='s-lang')){ try{ lang=mode; applyLang(); go('s-home'); }catch(e){} }
+  }
+  return mode;
 };
 </script>
 
@@ -803,12 +828,21 @@ function toast(msg){
 /* ---------- شاشة البداية للمعاينة: ?screen=lang|home|menu ---------- */
 applyLang();
 loadMenu();
-const s = qp.get('screen');
-if(s==='home'){ go('s-home'); }
-else if(s==='menu'){ openMenu(); }
-else if(s==='cat'){ openCat(+(qp.get('c')||0)); go('s-menu'); }
-else if(s==='home-en'){ lang='en'; applyLang(); go('s-home'); }
-else { go('s-lang'); }
+window.ovBoot=function(){
+  if(window.ovBooted) return; window.ovBooted=1;
+  var m=window.OV_LANGMODE||'both';
+  if(m==='ar'){ lang='ar'; applyLang(); go('s-home'); return; }
+  if(m==='en'){ lang='en'; applyLang(); go('s-home'); return; }
+  const s = qp.get('screen');
+  if(s==='home'){ go('s-home'); }
+  else if(s==='menu'){ openMenu(); }
+  else if(s==='cat'){ openCat(+(qp.get('c')||0)); go('s-menu'); }
+  else if(s==='home-en'){ lang='en'; applyLang(); go('s-home'); }
+  else { go('s-lang'); }
+};
+/* وضع اللغة المحفوظ: الزبون الراجع ميشوفش شفتش مش هيفيده */
+try{ var _sl=window.OV_SLUG||window.OV_SLUG_EARLY||''; if(_sl){ var _m=localStorage.getItem('ov_langmode_'+_sl); if(_m==='ar'||_m==='en') window.OV_LANGMODE=_m; } }catch(e){}
+window.ovBoot();
 </script>
 
 <script>
@@ -818,7 +852,7 @@ window.OV_API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44
   window.OV_SLUG=SLUG;
   if(!SLUG){ovAskSlug();return;}
   fetch('https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44uepsJlbVN0JCQSgDTYsULvgk_8A-K_szLF_GJKHx2K/exec?api=info&k='+encodeURIComponent(SLUG),{cache:'no-store'}).then(function(r){return r.json()}).then(function(i){
-    window.OVFEAT=(i&&i.features)||{}; try{ ovFeatApply(); }catch(e){}
+    window.OVFEAT=(i&&i.features)||{}; try{ if(window.ovLangApply) window.ovLangApply(window.OVFEAT); }catch(e){} try{ ovFeatApply(); }catch(e){}
     if(!i||!i.ok){document.title='كافيه غير معروف';var b=document.createElement('div');b.style.cssText='position:fixed;inset:0;z-index:99999;background:#111;color:#fff;font:16px Cairo,Tahoma,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px';b.textContent='الكافيه ده مش موجود أو اللينك غلط.';document.body.appendChild(b);return;}
     var nm=i.name||'';
     if(nm)document.title=nm;
