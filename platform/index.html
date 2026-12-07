@@ -283,13 +283,19 @@ function applyFilter(){
   var cnt = $('qcount'); if(cnt) cnt.textContent = shown + ' من ' + rows.length + ' كافيه';
   var emp = $('qempty'); if(emp) emp.style.display = (rows.length && !shown) ? '' : 'none';
 }
+function secRow(k, lbl, c){
+  return '<div class="cr"><span class="k">' + lbl + ':</span> <code id="' + k + '-' + c.slug + '">••••••</code>' +
+    '<button class="ghost mini" data-rev="' + k + '" data-s="' + c.slug + '">إظهار</button>' +
+    '<button class="ghost mini" data-cp="' + k + '" data-s="' + c.slug + '">نسخ</button></div>';
+}
 function load(){
   post('api=platformList&tok=' + encodeURIComponent(TOK)).then(function(r){
     if(!r || !r.ok){ showLogin(); return; }
     if($('ctotal')) $('ctotal').textContent = '(' + r.cafes.length + ')';
     var tb = $('rows'); tb.innerHTML = '';
     window.OVCRED = {};
-    r.cafes.forEach(function(c){ window.OVCRED[c.slug] = { pin: c.pin || '', pw: c.password || '' }; });
+    r.cafes.forEach(function(c){ var cd = c.codes || {}; window.OVCRED[c.slug] = { pin: c.pin || '', pw: c.password || '',
+      cashier: cd.cashier || '', kitchen: cd.kitchen || '', staff: cd.staff || '', bar: cd.bar || '' }; });
     r.cafes.forEach(function(c){
       var tr = document.createElement('tr');
       tr.setAttribute('data-q', ((c.name||'')+' '+(c.slug||'')).toLowerCase());
@@ -299,9 +305,7 @@ function load(){
           '<button class="ghost mini" data-copy="' + link(c.slug) + '">نسخ لينك العميل</button>' +
           '<button class="ghost mini" data-copy="' + staffLink(c.slug) + '">نسخ لينك الطاقم (فيه الإدارة)</button></div></td>' +
         '<td><span class="pill' + (on?'':' off') + '">' + (on?'شغال':'موقوف') + '</span></td>' +
-        '<td><div class="cr"><span class="k">PIN:</span> <code id="pin-' + c.slug + '">••••••</code>' +
-          '<button class="ghost mini" data-rev="pin" data-s="' + c.slug + '">إظهار</button>' +
-          '<button class="ghost mini" data-cp="pin" data-s="' + c.slug + '">نسخ</button></div>' +
+        '<td>' + secRow('cashier', 'كاشير', c) + secRow('kitchen', 'مطبخ', c) + secRow('staff', 'ستاف', c) + secRow('bar', 'بار', c) +
           '<div class="cr"><span class="k">باسورد المدير:</span> <code id="pw-' + c.slug + '">••••••</code>' +
           '<button class="ghost mini" data-rev="pw" data-s="' + c.slug + '">إظهار</button>' +
           '<button class="ghost mini" data-cp="pw" data-s="' + c.slug + '">نسخ</button></div></td>' +
