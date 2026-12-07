@@ -176,6 +176,18 @@ code{white-space:nowrap;word-break:keep-all}
     <div class="err" id="delerr"></div>
   </div>
 </div>
+<div id="featbox" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.74);align-items:center;justify-content:center;padding:18px">
+  <div class="box" style="max-width:470px;margin:0;max-height:88vh;overflow:auto">
+    <h1 style="font-size:16px">مميزات الكافيه — <span id="featnm"></span></h1>
+    <div style="font-size:13px;color:var(--muted);margin:8px 0 10px;line-height:1.6">اللي مش متعلّم عليه ما يظهرش للعميل ولا لموظفينه في الكافيه ده. التغيير بيمس الكافيه ده بس.</div>
+    <div id="featList" style="margin:6px 0 4px"></div>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button id="featsave">حفظ المميزات</button>
+      <button class="ghost" id="featno">إلغاء</button>
+    </div>
+    <div id="featmsg" style="margin-top:8px;font-size:13px"></div>
+  </div>
+</div>
 <script>
 var DELSLUG = '';
 function openDel(slug, nm){
@@ -186,6 +198,34 @@ function openDel(slug, nm){
   $('delgo').disabled = true; $('delgo').textContent = 'مسح نهائي';
   $('delbox').style.display = 'flex';
 }
+/* ---- per-cafe feature switches: the same 34 keys as the create form, for one cafe ---- */
+var FEATSLUG = '';
+function openFeat(slug, nm){
+  FEATSLUG = slug;
+  $('featnm').textContent = nm || slug;
+  $('featList').innerHTML = 'بنحمّل...';
+  $('featmsg').textContent = '';
+  $('featbox').style.display = 'flex';
+  post('api=platformFeatGet&tok=' + encodeURIComponent(TOK) + '&slug=' + encodeURIComponent(slug)).then(function(r){
+    if(!r || !r.ok){ $('featList').innerHTML = '<div class="err">مش قادر أجيب المميزات (' + ((r && r.error) || '') + ')</div>'; return; }
+    var F = r.features || {}, h = '';
+    (r.defs || []).forEach(function(d){
+      var on = String(F[d[0]]) === '1';
+      h += '<label style="display:flex;flex-direction:row;gap:10px;align-items:center;margin:6px 0;direction:rtl;text-align:right;font-weight:700;line-height:1.5"><input type="checkbox" data-pk="' + d[0] + '"' + (on ? ' checked' : '') + ' style="width:22px;height:22px;min-width:22px;flex:none;margin:0"><span style="flex:1;min-width:0">' + d[1] + '</span></label>';
+    });
+    $('featList').innerHTML = h || '<div class="err">مفيش مفاتيح.</div>';
+  }).catch(function(){ $('featList').innerHTML = '<div class="err">مشكلة في الاتصال.</div>'; });
+}
+$('featno').onclick = function(){ $('featbox').style.display = 'none'; };
+$('featsave').onclick = function(){
+  var o = {}, bs = document.querySelectorAll('#featList [data-pk]');
+  for(var i = 0; i < bs.length; i++) o[bs[i].getAttribute('data-pk')] = bs[i].checked ? '1' : '0';
+  $('featmsg').style.color = 'var(--muted)'; $('featmsg').textContent = 'بيحفظ...';
+  post('api=platformFeatSave&tok=' + encodeURIComponent(TOK) + '&slug=' + encodeURIComponent(FEATSLUG) + '&json=' + encodeURIComponent(JSON.stringify(o))).then(function(r){
+    if(r && r.ok){ $('featmsg').style.color = 'var(--ok)'; $('featmsg').textContent = 'اتحفظ (' + r.saved + ' مفتاح).'; }
+    else { $('featmsg').style.color = 'var(--danger)'; $('featmsg').textContent = 'حصلت مشكلة: ' + ((r && r.error) || ''); }
+  }).catch(function(){ $('featmsg').style.color = 'var(--danger)'; $('featmsg').textContent = 'مشكلة في الاتصال.'; });
+};
 var API = 'https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44uepsJlbVN0JCQSgDTYsULvgk_8A-K_szLF_GJKHx2K/exec';
 var TOK = ''; /* memory only: a reload must ask for the platform password again */
 try{ localStorage.removeItem('ov_plat'); }catch(e){}
@@ -264,6 +304,7 @@ function load(){
         '<td><div class="acts">' +
           '<button class="ghost" data-logo="' + c.slug + '" data-nm="' + c.name + '" data-has="' + (c.hasLogo ? 1 : 0) + '">لوجو</button>' +
           '<button class="ghost" data-menu="' + c.slug + '">منيو</button>' +
+          '<button class="ghost" data-feat="' + c.slug + '" data-nm="' + c.name + '">المميزات</button>' +
           '<button class="ghost" data-qr="' + c.slug + '" data-nm="' + c.name + '" data-tb="' + c.tables + '">QR الطاولات</button>' +
           '<button class="ghost" data-slug="' + c.slug + '" data-st="' + (on?'off':'active') + '">' + (on?'إيقاف':'تشغيل') + '</button>' +
           '<button class="ghost" data-del="' + c.slug + '" data-nm="' + c.name + '">مسح</button>' +
@@ -313,6 +354,9 @@ function load(){
     });
     Array.prototype.forEach.call(tb.querySelectorAll('[data-menu]'), function(b){
       b.onclick = function(){ window.open('../admin/?c=' + encodeURIComponent(b.getAttribute('data-menu')) + '&embed=1&ptok=' + encodeURIComponent(TOK), '_blank'); };
+    });
+    Array.prototype.forEach.call(tb.querySelectorAll('[data-feat]'), function(b){
+      b.onclick = function(){ openFeat(b.getAttribute('data-feat'), b.getAttribute('data-nm')); };
     });
     Array.prototype.forEach.call(tb.querySelectorAll('[data-del]'), function(b){
       b.onclick = function(){ openDel(b.getAttribute('data-del'), b.getAttribute('data-nm')); };
