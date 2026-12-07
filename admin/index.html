@@ -685,14 +685,15 @@ MAP.adminResOn=['tok','on'];
       +'<button class="btn" id="rx_'+r+'" style="flex:1;padding:11px 16px">إيقاف</button>'
       +'</div><div class="err" id="rm_'+r+'"></div>';
   }
-  mk('rolesCard','<h2>رموز الفريق</h2><p class="note">كل واحد بيدخل بكوده من شاشته: الكاشير من شاشة الكاشير، المطبخ من شاشة المطبخ، والستاف من شاشة الستاف. الكود بيفتح شاشته بس ومش بيفتح شاشة حد تاني. عايز تقفل شاشة حد؟ اضغط إيقاف.</p>'
+  mk('rolesCard','<h2>أكواد الأقسام</h2><p class="note">كل قسم بيدخل بكوده من شاشته: الكاشير من شاشة الكاشير، المطبخ من شاشة المطبخ، الستاف من شاشة الستاف (بتعرض طلبات المطبخ والبار مع بعض)، والبار من شاشة البار. الكود بيفتح شاشته بس ومش بيفتح شاشة حد تاني. عايز تقفل شاشة حد؟ اضغط إيقاف.</p>'
     +roleRow('cashier','الكاشير','رمز من 4 لـ 8 أرقام')
     +roleRow('kitchen','المطبخ','رمز من 4 لـ 8 أرقام')
-    +roleRow('staff','الستاف','رمز من 4 لـ 8 أرقام'));
-  var ROLE_NAME={cashier:'الكاشير',kitchen:'المطبخ',staff:'الستاف'};
+    +roleRow('staff','الستاف','رمز من 4 لـ 8 أرقام')
+    +roleRow('bar','البار','رمز من 4 لـ 8 أرقام'));
+  var ROLE_NAME={cashier:'الكاشير',kitchen:'المطبخ',staff:'الستاف',bar:'البار'};
   function rolePaint(D){ if(D&&D.ok) OK.roles=1; if(!D||!D.ok) return;
-    ['cashier','kitchen','staff'].forEach(function(r){
-      var on = r==='cashier' ? D.cash : (r==='kitchen' ? D.kitchen : D.staff);
+    ['cashier','kitchen','staff','bar'].forEach(function(r){
+      var on = r==='cashier' ? D.cash : (r==='kitchen' ? D.kitchen : (r==='staff' ? D.staff : D.bar));
       var m=$('rm_'+r); if(!m) return;
       m.className='err '+(on?'ok':''); m.textContent = on?'مفعّل':'متوقف';
       var inp=$('rc_'+r); if(inp) inp.placeholder = on ? 'الكود متسجل — اكتب كود جديد لتغييره' : 'مفيش كود — اكتب رمز من 4 لـ 8 أرقام';
@@ -707,7 +708,7 @@ MAP.adminResOn=['tok','on'];
     });
   }
   setTimeout(function(){
-    ['cashier','kitchen','staff'].forEach(function(r){
+    ['cashier','kitchen','staff','bar'].forEach(function(r){
       var b=$('rs_'+r); if(b) b.onclick=function(){
         var v=String(($('rc_'+r)||{}).value||'').replace(/[^0-9]/g,'');
         if(!v){ var m=$('rm_'+r); if(m){ m.className='err'; m.textContent='الخانة فاضية — الكود الحالي زي ما هو. اكتب كود جديد لو عايز تغيّره.'; } return; }
@@ -718,10 +719,7 @@ MAP.adminResOn=['tok','on'];
     rolesLoad();
   },1100);
 
-  /* ---- kitchen screen link ---- */
-  mk('kitCard','<h2>شاشة المطبخ</h2><p class="note">شاشة كبيرة للمطبخ: الطلبات بس، بدون أسعار، وتحديث تلقائي. بتفتح برمز الموظفين.</p>'
-    +'<a class="btn" id="kitLink" href="#" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">فتح شاشة المطبخ</a>');
-  setTimeout(function(){ var a=$('kitLink'); if(a) a.href='../kitchen/?c='+encodeURIComponent(SLUG); },1000);
+  /* the kitchen screen is a feature tick now (feat_kitchen), no separate card */
 
   /* the cards must load after a fresh login too, not only when the session was already open */
   function bootCards(){
