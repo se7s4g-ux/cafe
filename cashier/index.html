@@ -159,8 +159,7 @@
     if(!BTIMER) BTIMER=setInterval(function(){ if(!$('v-bill').classList.contains('hidden') && CURT) loadBill(); }, 4000);
   }
   function loadBill(){
-    if(!$('bLines').getAttribute('data-loaded')) $('bLines').innerHTML='<div class="empty">بيجيب حساب الطاولة…</div>';
-    $('bTot').textContent='…';
+    if(!$('bLines').getAttribute('data-loaded')){ $('bLines').innerHTML='<div class="empty">بيجيب حساب الطاولة…</div>'; $('bTot').textContent='…'; }
     api('api=cashBill&t='+CURT).then(function(j){
       var L=j.lines||[]; $('bLines').setAttribute('data-loaded','1');
       $('bLines').innerHTML = L.length ? L.map(function(x){
