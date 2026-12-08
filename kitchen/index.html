@@ -69,6 +69,7 @@
 
   function $(i){ return document.getElementById(i); }
   function esc(t){ return String(t==null?'':t).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function nm(s){ var p=String(s==null?'':s).split('|'); for(var i=0;i<p.length;i++){ if(/[\u0600-\u06FF]/.test(p[i])) return p[i].trim(); } return String(p[0]||'').trim(); }
   function beep(){
     try{
       var C=window.AudioContext||window.webkitAudioContext; if(!C) return;
@@ -122,7 +123,7 @@
       var nx=NEXT[st];
       var items=(r.items||[]).map(function(i){
         if(i.d) return '';
-        return '<div><b>'+i.q+'×</b> '+esc(i.n)+'</div>';
+        return '<div><b>'+i.q+'×</b> '+esc(nm(i.n))+'</div>';
       }).join('');
       return '<div class="ord '+(st==='new'?'new':'')+'" data-id="'+esc(r.id)+'">'
         +'<div class="top"><span class="tb">'+esc(r.table)+'</span><span class="st '+st+'">'+(LABEL[st]||'')+'</span><span class="tm">'+new Date(r.ts).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})+'</span></div>'
