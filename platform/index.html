@@ -147,11 +147,36 @@ code{white-space:nowrap;word-break:keep-all}
       <label>تأكيد الجديدة</label><input id="npw2" type="password" autocomplete="new-password">
       <button id="pwbtn">تغيير كلمة السر</button>
       <div class="err" id="pwerr"></div>
-      <div style="font-size:12px;color:var(--muted);margin-top:10px">بعد التغيير كل الأجهزة اللي داخلة تخرج، وتدخل بكلمة السر الجديدة. الكلمة الجديدة بتتسجل لوحدها في شيت الإعدادات، تبويب Platform، جنب كلمة "Platform password".</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:10px">بعد التغيير كل الأجهزة اللي داخلة تخرج، وتدخل بكلمة السر الجديدة. الكلمة الجديدة مش بتتخزن، بيتحفظ تشفيرها بس، فاكتبها في مكان آمن. ولو ضاعت، الإظهار هيتقفل وترجعها من محرّر Apps Script (resetPlatformPassword).</div>
     </div>
   </div>
 </div>
 
+<div id="rvbox" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.74);align-items:center;justify-content:center;padding:18px">
+  <div class="box" style="max-width:430px;margin:0;width:100%;max-height:88vh;overflow:auto">
+    <div id="rvask">
+      <h2 style="font-size:16px;margin:0 0 8px">إظهار أكواد <span id="rvnm"></span></h2>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:10px">اكتب كلمة سر المنصة تاني. كل إظهار بيتسجل في سجل التدقيق: مين، إمتى، وأنهي كافيه.</div>
+      <label>كلمة سر المنصة</label>
+      <input id="rvpw" type="password" autocomplete="current-password">
+      <div class="err" id="rverr"></div>
+      <button id="rvgo" style="margin-top:10px;width:100%">إظهار الأكواد</button>
+      <button id="rvcancel" class="ghost" style="margin-top:8px;width:100%">إلغاء</button>
+    </div>
+    <div id="rvshow" style="display:none">
+      <h2 style="font-size:16px;margin:0 0 10px">أكواد <span id="rvnm2"></span></h2>
+      <div id="rvbody"></div>
+      <button id="rvclose" style="margin-top:14px;width:100%">تم، قفلتها</button>
+    </div>
+  </div>
+</div>
+<div id="rsbox" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.74);align-items:center;justify-content:center;padding:18px">
+  <div class="box" style="max-width:430px;margin:0;width:100%;max-height:88vh;overflow:auto">
+    <h2 style="font-size:16px;margin:0 0 10px">أكواد جديدة لـ <span id="rsnm"></span></h2>
+    <div id="rsbody"></div>
+    <button id="rsclose" style="margin-top:14px;width:100%">تم، قفلتها</button>
+  </div>
+</div>
 <script src="qrlib.js"></script>
 <script src="qr.js"></script>
 <div id="lgbox" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.74);align-items:center;justify-content:center;padding:18px">
@@ -284,18 +309,71 @@ function applyFilter(){
   var emp = $('qempty'); if(emp) emp.style.display = (rows.length && !shown) ? '' : 'none';
 }
 function secRow(k, lbl, c){
-  return '<div class="cr"><span class="k">' + lbl + ':</span> <code id="' + k + '-' + c.slug + '">••••••</code>' +
-    '<button class="ghost mini" data-rev="' + k + '" data-s="' + c.slug + '">إظهار</button>' +
-    '<button class="ghost mini" data-cp="' + k + '" data-s="' + c.slug + '">نسخ</button></div>';
+  /* the value is never in the page: the server sends it only after a reveal */
+  return '<div class="cr"><span class="k">' + lbl + ':</span> <code>••••••</code></div>';
 }
+function credLine(lbl, v){ return '<div class="cr"><span class="k">' + lbl + ':</span> <code>' + (v || '') + '</code></div>'; }
+var RVSLUG = '';
+function openReveal(sl, nm){
+  RVSLUG = sl;
+  $('rvnm').textContent = nm; $('rvnm2').textContent = nm;
+  $('rvpw').value = ''; $('rverr').textContent = '';
+  $('rvbody').innerHTML = ''; $('rverr').textContent = '';
+  $('rvask').style.display = ''; $('rvshow').style.display = 'none';
+  $('rvbox').style.display = 'flex';
+  setTimeout(function(){ try { $('rvpw').focus(); } catch (e) {} }, 60);
+}
+function closeReveal(){
+  $('rvbox').style.display = 'none';
+  $('rvbody').innerHTML = ''; $('rvpw').value = ''; $('rverr').textContent = ''; RVSLUG = '';
+}
+function openReset(sl, nm){
+  if(!confirm('إصدار أكواد جديدة لـ ' + nm + '؟' + '\n\n' + 'الأكواد القديمة هتتوقف فورًا، وكل الأجهزة اللي داخلة بالكافيه ده هتخرج وتدخل بالجديدة.')) return;
+  $('rsnm').textContent = nm; $('rsbody').innerHTML = '';
+  post('api=platformResetCodes&tok=' + encodeURIComponent(TOK) + '&slug=' + encodeURIComponent(sl)).then(function(r){
+    if(!r || !r.ok){
+      if(r && r.error === 'auth'){ $('lerr').textContent = 'الجلسة خلصت، سجل دخول تاني.'; showLogin(); }
+      else alert('حصلت مشكلة، جرب تاني.');
+      return;
+    }
+    var cd = r.codes || {};
+    $('rsbody').innerHTML =
+      '<div style="background:rgba(255,180,0,.12);border:1px solid rgba(255,180,0,.4);padding:8px;border-radius:8px;font-size:13px;margin-bottom:10px">الأكواد القديمة اتلغت. الأجهزة اللي كانت داخلة خرجت. الإصدار ده متسجل في سجل التدقيق.</div>' +
+      credLine('كاشير', cd.cashier) + credLine('مطبخ', cd.kitchen) + credLine('ستاف', cd.staff) + credLine('بار', cd.bar) + credLine('باسورد المدير', r.password);
+    $('rsbox').style.display = 'flex';
+    load();
+  }).catch(function(){ alert('مشكلة في الاتصال.'); });
+}
+$('rvcancel').onclick = closeReveal;
+$('rvclose').onclick = closeReveal;
+$('rsclose').onclick = function(){ $('rsbox').style.display = 'none'; $('rsbody').innerHTML = ''; };
+$('rvgo').onclick = function(){
+  var pw = $('rvpw').value;
+  $('rverr').textContent = '';
+  if(!pw){ $('rverr').textContent = 'اكتب كلمة سر المنصة.'; return; }
+  $('rvgo').disabled = true;
+  post('api=platformReveal&tok=' + encodeURIComponent(TOK) + '&slug=' + encodeURIComponent(RVSLUG) + '&pw=' + encodeURIComponent(pw)).then(function(r){
+    $('rvgo').disabled = false;
+    if(!r || !r.ok){
+      var m = { bad: 'كلمة سر المنصة غلط.', locked: 'محاولات كتير غلط. استنى شوية وجرب تاني.', empty: 'مفيش أكواد محفوظة للكافيه ده. اضغط «أكواد جديدة» وأصدر مجموعة.', auth: 'الجلسة خلصت، سجل دخول تاني.' };
+      $('rverr').textContent = m[r && r.error] || 'حصلت مشكلة، جرب تاني.';
+      if(r && r.error === 'auth'){ closeReveal(); showLogin(); }
+      return;
+    }
+    var cd = r.codes || {};
+    $('rvbody').innerHTML =
+      '<div style="background:rgba(255,180,0,.12);border:1px solid rgba(255,180,0,.4);padding:8px;border-radius:8px;font-size:13px;margin-bottom:10px">الإظهار ده متسجل في سجل التدقيق. اقفل الشاشة بعد ما تنقلهم.</div>' +
+      credLine('كاشير', cd.cashier) + credLine('مطبخ', cd.kitchen) + credLine('ستاف', cd.staff) + credLine('بار', cd.bar) + credLine('باسورد المدير', r.password);
+    $('rvpw').value = '';
+    $('rvask').style.display = 'none'; $('rvshow').style.display = '';
+  }).catch(function(){ $('rvgo').disabled = false; $('rverr').textContent = 'مشكلة في الاتصال.'; });
+};
 function load(){
   post('api=platformList&tok=' + encodeURIComponent(TOK)).then(function(r){
     if(!r || !r.ok){ showLogin(); return; }
     if($('ctotal')) $('ctotal').textContent = '(' + r.cafes.length + ')';
     var tb = $('rows'); tb.innerHTML = '';
-    window.OVCRED = {};
-    r.cafes.forEach(function(c){ var cd = c.codes || {}; window.OVCRED[c.slug] = { pin: c.pin || '', pw: c.password || '',
-      cashier: cd.cashier || '', kitchen: cd.kitchen || '', staff: cd.staff || '', bar: cd.bar || '' }; });
+    window.OVCRED = {}; /* nothing is cached: the server sends codes only in answer to a reveal */
     r.cafes.forEach(function(c){
       var tr = document.createElement('tr');
       tr.setAttribute('data-q', ((c.name||'')+' '+(c.slug||'')).toLowerCase());
@@ -306,9 +384,10 @@ function load(){
           '<button class="ghost mini" data-copy="' + staffLink(c.slug) + '">نسخ لينك الطاقم (فيه الإدارة)</button></div></td>' +
         '<td><span class="pill' + (on?'':' off') + '">' + (on?'شغال':'موقوف') + '</span></td>' +
         '<td>' + secRow('cashier', 'كاشير', c) + secRow('kitchen', 'مطبخ', c) + secRow('staff', 'ستاف', c) + secRow('bar', 'بار', c) +
-          '<div class="cr"><span class="k">باسورد المدير:</span> <code id="pw-' + c.slug + '">••••••</code>' +
-          '<button class="ghost mini" data-rev="pw" data-s="' + c.slug + '">إظهار</button>' +
-          '<button class="ghost mini" data-cp="pw" data-s="' + c.slug + '">نسخ</button></div></td>' +
+          '<div class="cr"><span class="k">باسورد المدير:</span> <code>••••••</code></div>' +
+          '<div class="cr" style="margin-top:6px">' +
+            '<button class="ghost mini" data-reveal="' + c.slug + '" data-nm="' + c.name + '">إظهار</button>' +
+            '<button class="ghost mini" data-reset="' + c.slug + '" data-nm="' + c.name + '">أكواد جديدة</button></div></td>' +
         '<td><div class="acts">' +
           '<button class="ghost" data-logo="' + c.slug + '" data-nm="' + c.name + '" data-has="' + (c.hasLogo ? 1 : 0) + '">لوجو</button>' +
           '<button class="ghost" data-menu="' + c.slug + '">منيو</button>' +
@@ -347,6 +426,12 @@ function load(){
         if(navigator.clipboard) navigator.clipboard.writeText(v);
         b.textContent = 'اتنسخ'; setTimeout(function(){ b.textContent = 'نسخ'; }, 1500);
       };
+    });
+    Array.prototype.forEach.call(tb.querySelectorAll('[data-reveal]'), function(b){
+      b.onclick = function(){ openReveal(b.getAttribute('data-reveal'), b.getAttribute('data-nm')); };
+    });
+    Array.prototype.forEach.call(tb.querySelectorAll('[data-reset]'), function(b){
+      b.onclick = function(){ openReset(b.getAttribute('data-reset'), b.getAttribute('data-nm')); };
     });
     Array.prototype.forEach.call(tb.querySelectorAll('[data-qr]'), function(b){
       b.onclick = function(){ openQr(b.getAttribute('data-qr'), b.getAttribute('data-nm'), b.getAttribute('data-tb')); };
@@ -636,12 +721,14 @@ $('addbtn').onclick = function(){
     return post(q);
   }).then(function(r){
     if(r && r.ok){
+      var cdA = r.codes || {};
       $('addout').innerHTML =
         '<div class="ok">اتجهز ✔</div>' +
         '<div style="margin-top:8px">لينك الزبون:<br><code>' + link(r.slug) + '</code></div>' +
-        '<div style="margin-top:8px">رمز الموظفين: <code>' + r.pin + '</code></div>' +
-        '<div style="margin-top:4px">باسورد المدير: <code>' + r.password + '</code></div>' +
-        '<div style="margin-top:8px;color:var(--muted);font-size:13px">دول موجودين كمان في تبويب Creds في شيت الإعدادات، وتبويب Setup في شيت طلبات الكافيه.</div>' +
+        '<div style="margin-top:10px">كاشير: <code>' + (cdA.cashier || '') + '</code> · مطبخ: <code>' + (cdA.kitchen || '') + '</code></div>' +
+        '<div style="margin-top:4px">ستاف: <code>' + (cdA.staff || r.pin || '') + '</code> · بار: <code>' + (cdA.bar || '') + '</code></div>' +
+        '<div style="margin-top:4px">باسورد المدير: <code>' + (r.password || '') + '</code></div>' +
+        '<div style="margin-top:8px;color:var(--muted);font-size:13px">الأكواد دي بتتسجل في سجل التدقيق وقت الإنشاء، وتقدر تشوفها تاني من «إظهار» في صف الكافيه (بكلمة سر المنصة).</div>' +
         '<div style="margin-top:8px;font-size:13px;color:' + (r.assets && r.assets.manifest ? 'var(--ok)' : 'var(--danger)') + '">' +
         (r.assets && r.assets.manifest ? 'أيقونة التطبيق اترفعت ✔' : 'أيقونة التطبيق ماترفعتش (' + ((r.assets && r.assets.error) || 'no logo') + ')') + '</div>';
       $('nm').value = ''; $('sl').value = '';
