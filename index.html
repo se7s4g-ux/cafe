@@ -371,6 +371,7 @@ window.ovAskSlug=function(msg){
     <p data-t="tagline2">اطلب أو نادِ النادل بضغطة واحدة</p>
   </div>
 
+  <div id="resStatus" style="display:none;margin:12px 16px 0;padding:12px 14px;border-radius:16px;background:var(--card);border:1px solid var(--line);font-family:Cairo,Tahoma,sans-serif"></div>
   <div class="hero">
     <div class="hello" data-t="welcome">أهلاً بيك 👋</div>
     <div class="table-big"><span data-t="table">طاولة</span> <span id="heroTable"></span></div>
@@ -536,7 +537,7 @@ let lang='ar', table=0, curCat=0, cart={}, pending=null;
 const EXEC_URL='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44uepsJlbVN0JCQSgDTYsULvgk_8A-K_szLF_GJKHx2K/exec';
 var OV_SLUG_EARLY=(function(){var s=ovSlugResolve();if(s){window.OV_SLUG=s;ovStampUrl(s);}return s;})();
 let CAFE_DEMO=false;
-fetch(EXEC_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:'api=info&k='+encodeURIComponent(window.OV_SLUG||'')}).then(function(r){return r.json()}).then(function(i){ if(i&&i.ok){ CAFE_DEMO=!!i.demo; if(i.maxTables) window.OV_TABLES=+i.maxTables||0; if(i.demo){ var b=document.createElement('div'); b.textContent='نسخة تجريبية - Demo'; b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;background:#b3261e;color:#fff;text-align:center;font:700 13px Cairo,Tahoma,sans-serif;padding:4px'; document.body.appendChild(b);} } }).catch(function(){});
+fetch(EXEC_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:'api=info&k='+encodeURIComponent(window.OV_SLUG||'')}).then(function(r){return r.json()}).then(function(i){ if(i&&i.ok){ if(i.geo && i.geo.r) window.OV_GEO=i.geo; CAFE_DEMO=!!i.demo; if(i.maxTables) window.OV_TABLES=+i.maxTables||0; if(i.demo){ var b=document.createElement('div'); b.textContent='نسخة تجريبية - Demo'; b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;background:#b3261e;color:#fff;text-align:center;font:700 13px Cairo,Tahoma,sans-serif;padding:4px'; document.body.appendChild(b);} } }).catch(function(){});
 function cafePost(q){
   /* Apps Script can drop the first request (cold start, stale mobile connection, an HTML
      error page). Retry on a network error or a non-JSON reply. Every order carries a ck,
@@ -589,6 +590,8 @@ function sendMsg(r){
   if(e==='off') return lang==='ar'?'الخدمة متوقفة مؤقتًا. كلم الكافيه.':'Service is paused right now. Please call the cafe.';
   if(e==='type') return lang==='ar'?'الخدمة دي مش متاحة في الكافيه دلوقتي. كلم الكافيه.':'This service is not available at this cafe right now. Please call the cafe.';
   if(e==='nocafe') return lang==='ar'?'الرابط مش صح، امسح QR الكافيه من جديد':'This link is not valid, please scan the cafe QR again';
+  if(e==='geo') return lang==='ar'?'محتاجين موقعك عشان نقبل الطلب. اسمح بالموقع في المتصفح وجرب تاني.':'We need your location to accept the order. Allow location in your browser and try again.';
+  if(e==='geo_far') return lang==='ar'?('أنت برّه نطاق الكافيه (المسافة '+((r&&r.dist)||'')+' متر، المسموح '+((r&&r.r)||'')+' متر). قرّب من الكافيه وجرب تاني.'):('You are outside the cafe area (you are '+((r&&r.dist)||'')+' m away, the cafe allows '+((r&&r.r)||'')+' m). Come closer and try again.');
   return t.orderFail;
 }
 function askTable(after){
@@ -783,6 +786,76 @@ function obBar(show){
   b.innerHTML='<span style="flex:1">'+t.orderRetry+'</span><button style="border:0;border-radius:999px;padding:9px 16px;background:var(--accent);color:var(--on-accent);font:800 13px Cairo,Tahoma,sans-serif;cursor:pointer">'+t.orderRetryBtn+'</button>';
   b.querySelector('button').onclick=function(){ obBar(false); var o=null; try{ o=JSON.parse(localStorage.getItem(OBK)||'null'); }catch(e){} if(o) obDeliver(o,0); };
 }
+/* ---------- نطاق الكافيه: الطلب والنداء والفاتورة من جوه النطاق ---------- */
+function resEsc(x){ return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+function resL(a,e){ try{ if(typeof L_==='function') return resL(a,e); }catch(x){} return (lang==='en')?e:a; }
+function geoNeed(){ return !!(window.OV_GEO && Number(window.OV_GEO.r) > 0); }
+function geoAttach(o){ if(window.OV_POS){ o.lat=window.OV_POS.lat; o.lng=window.OV_POS.lng; o.acc=window.OV_POS.acc; } return o; }
+function geoAsk(cb){
+  if(!geoNeed()) return cb(null);
+  if(window.OV_POS && (Date.now()-window.OV_POS.ts) < 120000) return cb(window.OV_POS);
+  if(!navigator.geolocation){
+    toast(resL('جهازك مش بيدعم تحديد الموقع، ومحتاجين موقعك عشان نقبل الطلب. كلم الموظف.','Your device cannot share a location, and this cafe only takes orders from inside its area. Please call the staff.'));
+    return;
+  }
+  toast(resL('بنجيب موقعك…','Getting your location…'));
+  navigator.geolocation.getCurrentPosition(function(p){
+    window.OV_POS={lat:p.coords.latitude,lng:p.coords.longitude,acc:Math.round(p.coords.accuracy||0),ts:Date.now()};
+    cb(window.OV_POS);
+  },function(err){
+    if(err && err.code===1){
+      toast(resL('لازم تسمح بالموقع عشان نقبل طلبك. من إعدادات المتصفح اسمح بالموقع للصفحة دي وجرب تاني.','You need to allow location so we can accept your order. Allow location for this page in your browser settings and try again.'));
+    } else {
+      toast(resL('مش قادرين نحدد موقعك. جرّب تاني في مكان مفتوح.','We could not get your location. Try again somewhere open.'));
+    }
+  },{enableHighAccuracy:true,timeout:12000,maximumAge:60000});
+}
+/* ---------- حالة الحجز عند العميل ---------- */
+function resKey(){ return 'ov_res_'+(window.OV_SLUG||''); }
+function resStored(){ try{ return JSON.parse(localStorage.getItem(resKey())||'null'); }catch(e){ return null; } }
+function resRemember(id,date,time,party){
+  try{ localStorage.setItem(resKey(), JSON.stringify({id:id,date:date,time:time,party:party,status:'new',ts:Date.now()})); }catch(e){}
+  resPaint(); resPoll();
+}
+function resPaint(){
+  var r=resStored(), box=document.getElementById('resStatus');
+  if(!r){ if(box){ box.style.display='none'; box.innerHTML=''; } return; }
+  if(!box) return;
+  var t=T[lang];
+  var st=r.status||'new';
+  var lbl = st==='ok' ? resL('تم تأكيد حجزك','Your booking is confirmed')
+          : st==='no' ? resL('الحجز مرفوض','Booking declined')
+          : st==='seat' ? resL('أهلاً بيك، الحجز جالس','You are seated')
+          : st==='done' ? resL('الحجز خلص','Booking finished')
+          : resL('حجزك قيد المراجعة','Your booking is waiting for the cafe');
+  var col = st==='ok' ? 'var(--ok,#3fae63)' : st==='no' ? 'var(--danger,#e05c4b)' : 'var(--accent)';
+  var ic = st==='ok' ? '✓' : st==='no' ? '✕' : '⏳';
+  box.style.display='block';
+  box.innerHTML='<div style="display:flex;gap:8px;align-items:center;margin-bottom:4px">'
+    +'<b style="flex:1;font-size:15px">'+resL('حجز طاولة','Table booking')+'</b>'
+    +'<span style="font-weight:800;font-size:13px;color:'+col+'">'+ic+' '+lbl+'</span></div>'
+    +'<div style="opacity:.85;font-size:13.5px">'+resEsc(r.date||'')+' '+resEsc(r.time||'')+' · '+resEsc(String(r.party||''))+' '+resL('أشخاص','people')+'</div>'
+    +(st==='new' ? '<button onclick="resCheck(true)" style="margin-top:8px;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:6px 14px;font:800 12.5px Cairo,Tahoma,sans-serif;cursor:pointer">'+resL('تحديث الحالة','Refresh status')+'</button>' : '')
+    +(st==='no' ? '<button onclick="resOpen()" style="margin-top:8px;border:0;background:var(--accent);color:var(--on-accent);border-radius:999px;padding:7px 16px;font:800 12.5px Cairo,Tahoma,sans-serif;cursor:pointer">'+resL('احجز تاني','Book again')+'</button>' : '');
+}
+var RES_T=null;
+function resPoll(){
+  if(RES_T) clearInterval(RES_T);
+  RES_T=setInterval(function(){ var r=resStored(); if(!r || r.status!=='new'){ clearInterval(RES_T); RES_T=null; return; } resCheck(false); },20000);
+}
+function resCheck(showToast){
+  var r=resStored(); if(!r||!r.id) return;
+  cafePost('api=resStatus&id='+encodeURIComponent(r.id)).then(function(j){
+    if(!j||!j.ok) return;
+    var before=r.status;
+    r.status=j.status||r.status;
+    try{ localStorage.setItem(resKey(), JSON.stringify(r)); }catch(e){}
+    resPaint();
+    if(showToast && before!==r.status){ toast(r.status==='ok'?resL('تم تأكيد حجزك','Your booking is confirmed'):resL('اتغيرت حالة حجزك','Your booking status changed')); }
+    if(r.status!=='new' && RES_T){ clearInterval(RES_T); RES_T=null; }
+  }).catch(function(){});
+}
+window.resCheck=resCheck; window.resOpen=function(){ resOpen(); };
 function obDeliver(o,round){
   const t=T[lang];
   var payload={type:'order', table:o.table, items:o.items, total:o.total, ck:o.ck};
@@ -797,7 +870,8 @@ function obDeliver(o,round){
     obBar(true);
   });
 }
-function placeOrder(){
+function placeOrder(){ geoAsk(function(){ placeOrderGo(); }); }
+function placeOrderGo(){
   const t=T[lang];
   if(total===0){ toast(t.empty); return; }
   if(!table){ toast(t.tableFirst); askTable(function(){ placeOrder(); }); return; }
@@ -814,6 +888,7 @@ function placeOrder(){
     var cbP=document.getElementById('loyOk'), cuP=document.getElementById('loyUse'), piP=document.getElementById('phIn');
     if(cbP&&cbP.checked&&piP){ var phP=String(piP.value||'').replace(/[^0-9]/g,''); if(phP.length>=8){ extra.phone=phP; extra.loy=1; if(cuP&&cuP.checked&&PERK.bal>0) extra.redeem=PERK.bal; } }
   }catch(eX){}
+  geoAttach(extra);
   var o={ck:ck, table:table, items:items, total:total, ts:now, cart:JSON.parse(JSON.stringify(cart)), extra:extra};
   obSave(o); OBK='ov_outbox_'+(window.OV_SLUG||'');
   ORDERING=true; setTimeout(function(){ ORDERING=false; }, 3000);
@@ -839,13 +914,15 @@ function closeModal(){ document.getElementById('modalWrap').classList.remove('sh
 function payPick(m){
   const t=T[lang];
   closeModal();
-  sendToStaff({type:'bill', table, items:[{n:(PAY_DEF[m]||PAY_DEF.card).ar, q:1}]}).then(function(r){ if(r && r.ok){ toast(t.billOk); } }).catch(function(){ toast(T[lang].connErr); });
+  geoAsk(function(pos){ var pl={type:'bill', table:table, items:[{n:(PAY_DEF[m]||PAY_DEF.card).ar, q:1}]}; if(pos){ pl.lat=pos.lat; pl.lng=pos.lng; pl.acc=pos.acc; }
+    sendToStaff(pl).then(function(r){ if(r && r.ok){ toast(t.billOk); } }).catch(function(){ toast(T[lang].connErr); }); });
 }
 function confirmAsk(){
   const t=T[lang];
   closeModal();
   if(!table){ toast(T[lang].tableFirst); askTable(function(){ confirmAsk(); }); return; }
-  sendToStaff({type:pending, table}).then(function(r){ if(r && r.ok){ toast(pending==='waiter'?t.waiterOk:t.billOk); } }).catch(function(){ toast(T[lang].connErr); });
+  geoAsk(function(pos){ var pl={type:pending, table:table}; if(pos){ pl.lat=pos.lat; pl.lng=pos.lng; pl.acc=pos.acc; }
+    sendToStaff(pl).then(function(r){ if(r && r.ok){ toast(pending==='waiter'?t.waiterOk:t.billOk); } }).catch(function(){ toast(T[lang].connErr); }); });
 }
 function toast(msg){
   const el=document.getElementById('toast');
@@ -856,6 +933,7 @@ function toast(msg){
 /* ---------- شاشة البداية للمعاينة: ?screen=lang|home|menu ---------- */
 applyLang();
 loadMenu();
+setTimeout(function(){ try{ resPaint(); resPoll(); }catch(eRS){} },700);
 window.ovBoot=function(){
   if(window.ovBooted) return; window.ovBooted=1;
   var m=window.OV_LANGMODE||'both';
@@ -1006,7 +1084,7 @@ function resSend() {
   var btn = perkEl('resSendBtn'); if (btn) btn.disabled = true;
   cafePost('api=reserve&name=' + encodeURIComponent(nm) + '&phone=' + ph + '&date=' + encodeURIComponent(dt) + '&time=' + encodeURIComponent(tm) + '&party=' + pt + '&note=' + encodeURIComponent(nt)).then(function (r) {
     if (btn) btn.disabled = false;
-    if (r && r.ok) { resClose(); toast(L_('تم إرسال الحجز، هنأكدلك قريباً', 'Request sent, we will confirm')); }
+    if (r && r.ok) { resClose(); resRemember(r.id, dt, tm, pt); toast(L_('تم إرسال الحجز، هنأكدلك قريباً', 'Request sent, we will confirm')); }
     else if (r && r.error === 'off') { resClose(); toast(L_('الحجز غير متاح حالياً', 'Reservations are off')); }
     else if (r && r.error === 'wait') { toast(L_('استنى شوية وحاول تاني', 'Wait a moment and try again')); }
     else { toast(L_('تعذر إرسال الحجز', 'Could not send the request')); }
