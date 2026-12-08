@@ -775,7 +775,7 @@ let ORDERING=false, lastCk='', lastSig='', lastAt=0;
 /* The order is saved on the device first, the customer sees "received" at once, and the send retries in the
    background with the same ck, so the server never creates it twice. A definite refusal gives the cart back;
    a network failure keeps the order and shows a retry button. */
-var OBK='ov_outbox_'+(window.OV_SLUG||''), OB_DEFINITE={table:1,type:1,items:1,total:1,off:1,nocafe:1,demo:1,bad:1,coupon:1};
+var OBK='ov_outbox_'+(window.OV_SLUG||''), OB_DEFINITE={table:1,type:1,items:1,total:1,off:1,nocafe:1,demo:1,bad:1,coupon:1,geo:1,geo_far:1};
 function obSave(o){ try{ localStorage.setItem(OBK,JSON.stringify(o)); }catch(e){} }
 function obClear(){ try{ localStorage.removeItem(OBK); }catch(e){} var b=document.getElementById('obBar'); if(b) b.remove(); }
 function obBar(show){
@@ -788,7 +788,7 @@ function obBar(show){
 }
 /* ---------- نطاق الكافيه: الطلب والنداء والفاتورة من جوه النطاق ---------- */
 function resEsc(x){ return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
-function resL(a,e){ try{ if(typeof L_==='function') return resL(a,e); }catch(x){} return (lang==='en')?e:a; }
+function resL(a,e){ try{ if(typeof L_==='function') return L_(a,e); }catch(x){} return (lang==='en')?e:a; }
 function geoNeed(){ return !!(window.OV_GEO && Number(window.OV_GEO.r) > 0); }
 function geoAttach(o){ if(window.OV_POS){ o.lat=window.OV_POS.lat; o.lng=window.OV_POS.lng; o.acc=window.OV_POS.acc; } return o; }
 function geoAsk(cb){
