@@ -945,5 +945,22 @@ setTimeout(function(){ try{ if(STOK) loadRes(); }catch(e){} }, 2500);
 })();
 </script>
 
+
+<script>
+(function(){
+  var PFX='ov_stok';
+  function mk(){
+    if(document.getElementById('ovOut')) return;
+    var h=document.querySelector('header')||document.body;
+    var b=document.createElement('button');
+    b.id='ovOut'; b.type='button'; b.textContent='خروج';
+    b.style.cssText='margin-inline-start:auto;flex:0 0 auto;border:1.5px solid rgba(255,255,255,.35);background:transparent;color:inherit;font:800 14px Cairo,Tahoma,sans-serif;padding:7px 13px;border-radius:12px;cursor:pointer';
+    b.onclick=function(){ try{ Object.keys(localStorage).forEach(function(k){ if(k.indexOf(PFX)===0) localStorage.removeItem(k); }); }catch(e){} location.reload(); };
+    h.appendChild(b);
+  }
+  if(document.readyState!=='loading') mk(); else document.addEventListener('DOMContentLoaded',mk);
+  setTimeout(mk,1500);
+})();
+</script>
 </body>
 </html>
