@@ -104,6 +104,8 @@
   function $(i){ return document.getElementById(i); }
   function esc(t){ return String(t==null?'':t).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function money(n){ var v=Math.round(Number(n||0)*100)/100; return v.toFixed(2).replace(/\.00$/,''); }
+  function nm(s){ var p=String(s==null?'':s).split('|'); for(var i=0;i<p.length;i++){ if(/[\u0600-\u06FF]/.test(p[i])) return p[i].trim(); } return String(p[0]||'').trim(); }
+  function cur(){ return window.CUR_LBL?(' '+window.CUR_LBL):''; }
   function raw(q){ return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:q+'&k='+encodeURIComponent(SLUG)}).then(function(r){ return r.json(); }); }
   function api(q){ if(!TOK) throw new Error('auth'); return raw(q+'&tok='+encodeURIComponent(TOK)).then(function(j){ if(j&&j.error==='auth'){ TOK=''; try{ localStorage.removeItem(KEY); }catch(e){} showGate(); throw new Error('auth'); } return j; }); }
   function toast(t){ var w=$('toast'); $('toastT').textContent=t; w.classList.add('on'); setTimeout(function(){ w.classList.remove('on'); },2200); }
@@ -155,20 +157,21 @@
     CURT=t; $('bT').textContent=t; view('bill'); loadBill();
   }
   function loadBill(){
+    $('bTot').textContent='…';
     api('api=cashBill&t='+CURT).then(function(j){
       var L=j.lines||[];
       $('bLines').innerHTML = L.length ? L.map(function(x){
         var amt = x.d ? (-Math.abs(x.d)) : (Number(x.p||0)*Number(x.q||0));
-        return '<div class="line"><span class="q">'+esc(x.q)+'×</span><span class="nm">'+esc(x.n)+'</span><span class="am">'+money(amt)+'</span></div>';
+        return '<div class="line"><span class="q">'+esc(x.q)+'×</span><span class="nm">'+esc(nm(x.n))+'</span><span class="am">'+money(amt)+'</span></div>';
       }).join('') : '<div class="empty">مفيش طلبات على الطاولة دي</div>';
-      $('bTot').textContent=money(j.total);
+      $('bTot').textContent=money(j.total)+cur();
     }).catch(function(){});
   }
 
   function menuOpen(){
     view('menu'); $('mT').textContent=CURT; CART={};
     if(MENU){ paintMenu(); return; }
-    api('api=cashMenu').then(function(j){ MENU=j.cats||[]; paintMenu(); }).catch(function(){ $('mList').innerHTML='<div class="empty">مش قادر أجيب المنيو</div>'; });
+    api('api=cashMenu').then(function(j){ MENU=j.cats||[]; if(j&&j.currency) window.CUR_LBL=j.currency; paintMenu(); }).catch(function(){ $('mList').innerHTML='<div class="empty">مش قادر أجيب المنيو</div>'; });
   }
   function paintMenu(){
     var html='';
