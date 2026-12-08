@@ -334,7 +334,7 @@ window.ovAskSlug=function(msg){
 <!-- ======== شاشة اللغة ======== -->
 <div class="screen" id="s-lang">
   <div class="topbar">
-    <span class="table-pill"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 10h16M6 10v9M18 10v9M8 10V4h8v6"/></svg> <span data-t="table">طاولة</span> <span class="num" id="langTable"></span></span>
+    <span class="table-pill"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 10h16M6 10v9M18 10v9M8 10V4h8v6"/></svg> <span class="num" id="langTable"></span> <span data-t="table">طاولة</span></span>
   </div>
   <div class="brand">
     <div class="logo-ring ov-ring"></div>
@@ -362,7 +362,7 @@ window.ovAskSlug=function(msg){
 <div class="screen" id="s-home">
   <div class="topbar">
     <button class="lang-pill" onclick="toggleLang()" id="langToggle">EN</button>
-    <span class="table-pill"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 10h16M6 10v9M18 10v9M8 10V4h8v6"/></svg> <span data-t="table">طاولة</span> <span class="num" id="homeTable"></span></span>
+    <span class="table-pill"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 10h16M6 10v9M18 10v9M8 10V4h8v6"/></svg> <span class="num" id="homeTable"></span> <span data-t="table">طاولة</span></span>
   </div>
   <div class="brand">
     <a class="rate-pill" aria-label="تقييم" id="rateBtn" style="display:none" target="_blank" rel="noopener" href="#"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg><span data-t="rate">تقييم</span></a>
@@ -571,7 +571,7 @@ function sendToStaff(payload){
     if(payload && !payload.ck) payload.ck='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
     return cafePost('api=addRequest&p='+encodeURIComponent(JSON.stringify(payload))).then(function(r){
       if(r&&r.ok){ return r; }
-      try{ toast(sendMsg(r)); }catch(e){}
+      try{ geoRefuse(r,sendMsg(r)); }catch(e){}
       return r;
     }).catch(function(e){ try{ toast(T[lang].connErr); }catch(e2){} throw e; });
   }catch(e){ return Promise.reject(e); }
@@ -795,7 +795,7 @@ function geoAsk(cb){
   if(!geoNeed()) return cb(null);
   if(window.OV_POS && (Date.now()-window.OV_POS.ts) < 120000) return cb(window.OV_POS);
   if(!navigator.geolocation){
-    toast(resL('جهازك مش بيدعم تحديد الموقع، ومحتاجين موقعك عشان نقبل الطلب. كلم الموظف.','Your device cannot share a location, and this cafe only takes orders from inside its area. Please call the staff.'));
+    geoCard(resL('جهازك مش بيدعم تحديد الموقع، ومحتاجين موقعك عشان نقبل الطلب. كلم الموظف.','Your device cannot share a location, and this cafe only takes orders from inside its area. Please call the staff.'));
     return;
   }
   toast(resL('بنجيب موقعك…','Getting your location…'));
@@ -804,12 +804,29 @@ function geoAsk(cb){
     cb(window.OV_POS);
   },function(err){
     if(err && err.code===1){
-      toast(resL('لازم تسمح بالموقع عشان نقبل طلبك. من إعدادات المتصفح اسمح بالموقع للصفحة دي وجرب تاني.','You need to allow location so we can accept your order. Allow location for this page in your browser settings and try again.'));
+      geoCard(resL('لازم تسمح بالموقع عشان نقبل طلبك. من إعدادات المتصفح اسمح بالموقع للصفحة دي وجرب تاني.','You need to allow location so we can accept your order. Allow location for this page in your browser settings and try again.'));
     } else {
-      toast(resL('مش قادرين نحدد موقعك. جرّب تاني في مكان مفتوح.','We could not get your location. Try again somewhere open.'));
+      geoCard(resL('مش قادرين نحدد موقعك. جرّب تاني في مكان مفتوح.','We could not get your location. Try again somewhere open.'));
     }
   },{enableHighAccuracy:true,timeout:12000,maximumAge:60000});
 }
+function geoCard(msg){
+  var w=document.getElementById('geoCardW');
+  if(!w){
+    w=document.createElement('div'); w.id='geoCardW';
+    w.style.cssText='position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:18px';
+    w.innerHTML='<div style="max-width:340px;width:100%;background:var(--card,#1b1b1b);color:var(--ink,#fff);border:1.5px solid var(--accent,#c0392b);border-radius:18px;padding:18px 16px;box-shadow:0 12px 40px rgba(0,0,0,.55)">'
+      +'<div id="geoCardT" style="font:700 15px/1.7 Cairo,Tahoma,sans-serif;text-align:center;white-space:normal"></div>'
+      +'<button id="geoCardB" style="margin-top:16px;width:100%;border:0;border-radius:999px;padding:12px;background:var(--accent,#c0392b);color:var(--on-accent,#fff);font:800 14px Cairo,Tahoma,sans-serif"></button>'
+      +'</div>';
+    document.body.appendChild(w);
+    w.querySelector('#geoCardB').onclick=function(){ w.style.display='none'; };
+  }
+  w.style.display='flex';
+  document.getElementById('geoCardT').textContent=msg;
+  document.getElementById('geoCardB').textContent=resL('حسناً','OK');
+}
+function geoRefuse(r,msg){ if(r&&(r.error==='geo'||r.error==='geo_far')) geoCard(msg); else toast(msg); }
 /* ---------- حالة الحجز عند العميل ---------- */
 function resKey(){ return 'ov_res_'+(window.OV_SLUG||''); }
 function resStored(){ try{ return JSON.parse(localStorage.getItem(resKey())||'null'); }catch(e){ return null; } }
@@ -863,7 +880,7 @@ function obDeliver(o,round){
   return cafePost('api=addRequest&p='+encodeURIComponent(JSON.stringify(payload))).then(function(r){
     if(r&&r.ok){ obClear(); try{ perkReset(); }catch(eP){} toast(t.orderOk+(r.total!=null?(' - '+r.total):'')); return; }
     var e=r&&r.error;
-    if(e && OB_DEFINITE[e]){ obClear(); if(o.cart){ cart=o.cart; try{ renderItems(); }catch(x){} try{ go('s-menu'); }catch(x){} } toast(sendMsg(r)); return; }
+    if(e && OB_DEFINITE[e]){ obClear(); if(o.cart){ cart=o.cart; try{ renderItems(); }catch(x){} try{ go('s-menu'); }catch(x){} } geoRefuse(r,sendMsg(r)); return; }
     throw new Error(e||'retry');
   }).catch(function(){
     if(round<2){ return new Promise(function(res){ setTimeout(res,4000+round*4000); }).then(function(){ return obDeliver(o,round+1); }); }
