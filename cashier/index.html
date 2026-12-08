@@ -65,7 +65,15 @@
   <div id="pinErr"></div>
 </div>
 
-<div id="v-tables" class="wrap"><div id="tgrid"><div class="empty">جارٍ التحميل…</div></div></div>
+<div id="v-tables" class="wrap"><button class="btn wide" id="resBtn" style="margin:0 0 12px" onclick="__res()">📅 الحجوزات <span id="resCnt"></span></button><div id="tgrid"><div class="empty">جارٍ التحميل…</div></div></div>
+
+<div id="v-res" class="wrap hidden">
+  <div class="head">
+    <button class="btn ghost" onclick="__resBack()">‹ رجوع</button>
+    <div class="ttl">الحجوزات</div>
+  </div>
+  <div id="resBody"><div class="empty">بيجيب الحجوزات…</div></div>
+</div>
 
 <div id="v-bill" class="wrap hidden">
   <div class="head">
@@ -111,7 +119,7 @@
   function toast(t){ var w=$('toast'); $('toastT').textContent=t; w.classList.add('on'); setTimeout(function(){ w.classList.remove('on'); },2200); }
   function showGate(){ $('gate').classList.remove('hidden'); try{ $('pin').focus(); }catch(e){} }
   function hideGate(){ $('gate').classList.add('hidden'); }
-  function view(v){ ['tables','bill','menu'].forEach(function(k){ $('v-'+k).classList.toggle('hidden', k!==v); }); if(v!=='bill'){ clearInterval(BTIMER); BTIMER=null; } }
+  function view(v){ ['tables','bill','menu','res'].forEach(function(k){ $('v-'+k).classList.toggle('hidden', k!==v); }); if(v!=='bill'){ clearInterval(BTIMER); BTIMER=null; } }
 
   function login(){
     var pin=String($('pin').value||'').replace(/[^0-9]/g,'');
@@ -138,10 +146,50 @@
       }
       if(!max) html='<div class="empty">عدد الطاولات مش متحدد في الإعدادات</div>';
       $('tgrid').innerHTML=html;
+      resBadge();
     }).catch(function(e){ if(e&&e.message==='auth') return; $('conn').textContent='انقطاع…'; });
     TIMER=setTimeout(function(){ if(!$('v-tables').classList.contains('hidden')) loadTables(); }, 5000);
   }
 
+  /* ---------- الحجوزات: الطلب بيوصل هنا والكاشير بيأكده ---------- */
+  var RESLAST=0;
+  function resBadge(){
+    if(Date.now()-RESLAST<15000) return;
+    RESLAST=Date.now();
+    api('api=resList').then(function(j){
+      var n=((j&&j.list)||[]).filter(function(r){ return r.status==='new'; }).length;
+      if($('resCnt')) $('resCnt').textContent = n ? ('· '+n+' جديد') : '';
+    }).catch(function(){});
+  }
+  function resLoad(){
+    api('api=resList').then(function(j){
+      var all=(j&&j.list)||[];
+      var list=all.filter(function(r){ return r.status==='new'||r.status==='ok'||r.status==='seat'; });
+      list.sort(function(a,b){ return ((a.date||'')+(a.time||''))<((b.date||'')+(b.time||''))?-1:1; });
+      var pending=list.filter(function(r){ return r.status==='new'; }).length;
+      if($('resCnt')) $('resCnt').textContent = pending ? ('· '+pending+' جديد') : '';
+      var body=$('resBody'); if(!body) return;
+      if(!list.length){ body.innerHTML='<div class="empty">مفيش حجوزات جديدة</div>'; return; }
+      body.innerHTML=list.map(function(r){
+        var lbl={new:'جديد',ok:'مؤكد',seat:'جالس',done:'خلص',no:'مرفوض'}[r.status]||r.status;
+        return '<div class="card"><div style="display:flex;gap:8px;align-items:baseline;margin-bottom:6px"><b style="flex:1;font-size:16px">'+esc(r.date)+' '+esc(r.time)+' · '+esc(r.party)+' أشخاص</b><span style="border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:800">'+esc(lbl)+'</span></div>'
+          +'<div style="opacity:.9;margin-bottom:8px">'+esc(r.name)+' · '+esc(r.phone)+(r.note?(' · '+esc(r.note)):'')+'</div>'
+          +(r.status==='new'
+              ? '<button class="btn green" onclick="__resSet(\''+esc(r.id)+'\',\'ok\')">تأكيد الحجز</button> <button class="btn ghost" onclick="__resSet(\''+esc(r.id)+'\',\'no\')">رفض</button>'
+              : (r.status==='ok' ? '<button class="btn ghost" onclick="__resSet(\''+esc(r.id)+'\',\'seat\')">وصل وجلس</button>' : ''))
+          +'</div>';
+      }).join('');
+    }).catch(function(){ var b=$('resBody'); if(b) b.innerHTML='<div class="empty">مش قادر أجيب الحجوزات</div>'; });
+  }
+  function __res(){ view('res'); resLoad(); }
+  function __resBack(){ view('tables'); loadTables(); }
+  function __resSet(id,st){
+    api('api=resSet&id='+encodeURIComponent(id)+'&s='+encodeURIComponent(st)).then(function(j){
+      if(j&&j.ok){ toast(st==='ok'?'الحجز اتأكد':(st==='no'?'الحجز اترفض':'تم')); resLoad(); }
+      else { toast('مش قادر أحدّث الحجز'); }
+    }).catch(function(){ toast('مشكلة في الاتصال'); });
+  }
+  window.__res=__res; window.__resBack=__resBack; window.__resSet=__resSet;
   function __manualOpen(){ if(!CURT) return; api('api=cashOpen&t='+CURT).then(function(j){ if(j&&j.ok){ toast('الطاولة اتفتحت'); view('tables'); loadTables(); } else { toast('مش متاح'); } }).catch(function(){}); }
   function __manualClose(){ if(!CURT) return; api('api=endTable&t='+CURT).then(function(j){ if(j&&j.ok){ toast('الطاولة اتقفلت'); view('tables'); loadTables(); } else { toast('مش متاح'); } }).catch(function(){}); }
   function applyFeat(){
