@@ -118,7 +118,7 @@
   document.addEventListener('pointercancel',function(){ __pdown=false; __pdirty=false; },true);
   function paint(list){
     var open=(list||[]).filter(function(r){ return r && r.type==='order' && !r.done; });
-    var sig=open.length+'|'+open.map(function(r){ return r.id+':'+(r.status||'new'); }).join(',');
+    var sig=(window.OVTZ||'')+'|'+open.length+'|'+open.map(function(r){ return r.id+':'+(r.status||'new'); }).join(',');
     if(sig===__psig) return;
     if(__pdown){ __pdirty=true; return; }
     __psig=sig;
