@@ -661,6 +661,35 @@ function go(id){
 }
 
 /* ---------- القائمة ---------- */
+function catIconOf(c, ci){
+  /* pick the icon from what the category actually is, not from its position in the menu */
+  var s = String(((c && (c.ar || '')) || '') + ' ' + ((c && (c.en || '')) || '')).toLowerCase();
+  var R = [
+    [['مناقيش','منقوش','manakish','manoush','manaqish'],'manakish'],
+    [['بيتزا','pizza'],'pizza'],
+    [['شيش','shisha','hookah','معسل'],'shisha'],
+    [['تركي','turkish'],'turkish'],
+    [['قهوة باردة','قهوه بارده','آيس كوفي','ايس كوفي','ice coffee','iced coffee','frappe','فرابيه','cold brew'],'icecoffee'],
+    [['مشروب بارد','مشروبات باردة','بارد','cold','iced'],'cold'],
+    [['مشروب ساخن','مشروبات ساخنة','ساخن','hot','شاي','tea'],'hot'],
+    [['غازي','soft','soda','بيبسي','pepsi','كولا','cola','مياه','water'],'soft'],
+    [['عصير','juice','smoothie','سموذي'],'juice'],
+    [['كوكتيل','cocktail','موهيتو','mojito'],'cocktail'],
+    [['حلويات','حلو','dessert','sweet','cake','كيك','كنافة','بسبوسة'],'dessert'],
+    [['فطور','breakfast'],'breakfast'],
+    [['سناك','تسالي','فواكه','snack','fruit','مكسرات'],'snacks'],
+    [['ساندويتش','ساندوتش','sandwich','برجر','burger','شاورما','shawarma','توست'],'sandwich'],
+    [['مقبل','appetizer','starter','مزة','mezze'],'appetizer'],
+    [['شورب','soup'],'soup'],
+    [['سلط','salad'],'salad'],
+    [['باستا','مكرون','pasta','noodle'],'pasta'],
+    [['رئيسي','رئيسية','main','grill','مشوي','أطباق'],'main'],
+    [['عيد ميلاد','birthday'],'birthday'],
+    [['قهو','قهوه','coffee','كوفي','espresso','latte','كافيين'],'coffee']
+  ];
+  for (var i = 0; i < R.length; i++) { var k = R[i][0]; for (var j = 0; j < k.length; j++) { if (s.indexOf(k[j]) >= 0) return R[i][1]; } }
+  return CAT_KEYS[ci] || 'coffee';
+}
 function renderCats(){
   const el = document.getElementById('cats'); el.innerHTML='';
   if(!MENU.length){
@@ -674,7 +703,7 @@ function renderCats(){
     const last = (ci===MENU.length-1) && (MENU.length%2===1);
     b.className = 'cattile' + (last?' wide':'');
     const _bi = biParts(c.ar||c.en||''); const ar = _bi.ar||CAT_AR[ci]||'', en = _bi.en||CAT_EN[ci]||_bi.ar||'';
-    b.innerHTML = '<svg viewBox="0 0 24 24">'+(CAT_ICONS[CAT_KEYS[ci]]||'')+'</svg><span class="cn">'+(lang==='ar'?ar:en)+'</span><span class="cs">'+(lang==='ar'?en:'')+'</span>';
+    b.innerHTML = '<svg viewBox="0 0 24 24">'+(CAT_ICONS[catIconOf(c,ci)]||'')+'</svg><span class="cn">'+(lang==='ar'?ar:en)+'</span><span class="cs">'+(lang==='ar'?en:'')+'</span>';
     b.onclick = ()=>openCat(ci);
     el.appendChild(b);
   });
