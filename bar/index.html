@@ -110,8 +110,18 @@
     api('api=status&id='+encodeURIComponent(id)+'&s='+s).then(function(){ poll(); }).catch(function(){ if(el){ el.disabled=false; } });
   }
 
+  /* a rebuild between the touch and the release eats the tap: skip it while a finger is down,
+     and skip it when the list did not change */
+  var __pdown=false,__pdirty=false,__psig='';
+  document.addEventListener('pointerdown',function(){ __pdown=true; },true);
+  document.addEventListener('pointerup',function(){ __pdown=false; if(__pdirty){ __pdirty=false; setTimeout(function(){ try{ poll(); }catch(e){} },50); } },true);
+  document.addEventListener('pointercancel',function(){ __pdown=false; __pdirty=false; },true);
   function paint(list){
     var open=(list||[]).filter(function(r){ return r && r.type==='order' && !r.done; });
+    var sig=open.length+'|'+open.map(function(r){ return r.id+':'+(r.status||'new'); }).join(',');
+    if(sig===__psig) return;
+    if(__pdown){ __pdirty=true; return; }
+    __psig=sig;
     $('cnt').textContent=open.length+' طلب';
     $('conn').textContent='متصل';
     var g=$('grid');
