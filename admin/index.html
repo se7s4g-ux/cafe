@@ -541,11 +541,12 @@ MAP.adminResOn=['tok','on'];
   setTimeout(function(){ var c=$('resOn'); if(c) c.onchange=function(){ run('adminResOn',[TOK,this.checked?'1':'0'],function(){ resLoad(); }); }; resLoad(); },700);
 
   /* ---- cafe location gate ---- */
-  mk('geoCard','<h2>موقع الكافيه والنطاق</h2><p class="note">لو حطيت موقع الكافيه وحددت نطاق بالمتر، مفيش طلب هيتقبل غير من جوه النطاق ده. لو سبت المكان فاضي، الطلبات بتتقبل من أي مكان زي ما هي. حجز الطاولة شغال من أي مكان.</p>'
+  mk('geoCard','<h2>موقع الكافيه والنطاق</h2><p class="note">لو حطيت موقع الكافيه، مفيش طلب هيتقبل غير من جوه النطاق اللي بتحدده. النطاق بالمتر من نقطة الكافيه، من 30 لـ 500 متر، والافتراضي 100 متر. لو سبت المكان فاضي، الطلبات بتتقبل من أي مكان زي ما هي. حجز الطاولة شغال من أي مكان.</p>'
     +'<div id="geoNow" class="it" style="margin-bottom:10px"></div>'
     +'<button class="btn" id="geoHere" style="width:100%;margin-bottom:8px">استخدم موقعي الحالي</button>'
     +'<div '+ROW+'><input id="geoLat" placeholder="خط العرض" inputmode="decimal" '+INP+' style="margin:0;flex:1"><input id="geoLng" placeholder="خط الطول" inputmode="decimal" '+INP+' style="margin:0;flex:1"></div>'
-    +'<div '+ROW+'><input id="geoR" placeholder="النطاق بالمتر (مثال 150)" inputmode="numeric" '+INP+' style="margin:0;flex:1"><button class="btn" id="geoGo" style="flex:1;margin:0">احفظ النطاق</button></div>'
+    +'<div '+ROW+'><input id="geoR" placeholder="النطاق بالمتر من نقطة الكافيه (30–500، الافتراضي 100)" inputmode="numeric" '+INP+' style="margin:0;flex:1"><button class="btn" id="geoGo" style="flex:1;margin:0">احفظ النطاق</button></div>'
+    +'<div id="geoWarn" class="err" style="min-height:0;font-weight:700;font-size:12.5px;margin-top:6px;display:none">نطاق أقل من 50 متر خطر: دقة الـGPS جوه المكان من 20 لـ 50 متر، فالعميل القاعد جوه الكافيه ممكن يترفض. الأفضل 100 متر أو أكتر.</div>'
     +'<button class="btn" id="geoClear" style="width:100%;background:rgba(255,255,255,.12)">امسح النطاق (اقبل من أي مكان)</button>'
     +'<div class="err" id="geoMsg" style="min-height:20px;font-weight:800;margin-top:8px"></div>');
   function geoPaint(g){
@@ -555,13 +556,14 @@ MAP.adminResOn=['tok','on'];
     if($('geoLat')) $('geoLat').value=String(g.lat);
     if($('geoLng')) $('geoLng').value=String(g.lng);
     if($('geoR')) $('geoR').value=String(g.r);
+    try{ var wG=$('geoWarn'); if(wG) wG.style.display=(g.r>0&&g.r<50)?'block':'none'; }catch(eW){}
   }
   window.ovGeoPaint=geoPaint;
   function geoMsgSet(t,ok){ var m=$('geoMsg'); if(!m) return; m.className='err'+(ok?' ok':''); m.textContent=t||''; }
   function geoSave(lat,lng,r){
     geoMsgSet('بيتحفظ…',false);
     run('adminSetGeo',[TOK,lat,lng,r],function(D){
-      if(!D||!D.ok){ geoMsgSet((D&&D.error==='r')?'النطاق لازم يكون بين 10 و 50000 متر':((D&&D.error==='latlng')?'المكان مش صح، راجع الأرقام':'مقدرتش أحفظ، جرب تاني'),false); return; }
+      if(!D||!D.ok){ geoMsgSet((D&&D.error==='r')?'النطاق لازم يكون بين 30 و 500 متر':((D&&D.error==='latlng')?'المكان مش صح، راجع الأرقام':'مقدرتش أحفظ، جرب تاني'),false); return; }
       geoPaint(D.geo||null);
       if(!D.geo){ if($('geoLat'))$('geoLat').value=''; if($('geoLng'))$('geoLng').value=''; if($('geoR'))$('geoR').value=''; }
       geoMsgSet(D.cleared?'اتمسح — الطلبات بتتقبل من أي مكان':'اتحفظ',true);
@@ -582,6 +584,7 @@ MAP.adminResOn=['tok','on'];
         geoMsgSet((e&&e.code===1)?'المتصفح رفض الموقع. اسمح بالموقع للصفحة دي وجرب تاني':'مش قادر أحدد موقعك، جرب تاني',false);
       },{enableHighAccuracy:true,timeout:12000,maximumAge:0});
     };
+    var grW=$('geoR'); if(grW) grW.oninput=function(){ var v=Number(this.value||0); var w=$('geoWarn'); if(w) w.style.display=(v>0&&v<50)?'block':'none'; };
     var gb=$('geoGo');
     if(gb) gb.onclick=function(){ geoSave(($('geoLat')||{}).value||'', ($('geoLng')||{}).value||'', ($('geoR')||{}).value||''); };
     var cb=$('geoClear');
