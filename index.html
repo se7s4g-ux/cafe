@@ -809,15 +809,13 @@ function closeModal(){ document.getElementById('modalWrap').classList.remove('sh
 function payPick(m){
   const t=T[lang];
   closeModal();
-  sendToStaff({type:'bill', table, items:[{n:(PAY_DEF[m]||PAY_DEF.card).ar, q:1}]});
-  toast(t.billOk);
+  sendToStaff({type:'bill', table, items:[{n:(PAY_DEF[m]||PAY_DEF.card).ar, q:1}]}).then(function(r){ if(r && r.ok){ toast(t.billOk); } }).catch(function(){ toast(T[lang].connErr); });
 }
 function confirmAsk(){
   const t=T[lang];
   closeModal();
   if(!table){ toast(T[lang].tableFirst); askTable(function(){ confirmAsk(); }); return; }
-  toast(pending==='waiter'?t.waiterOk:t.billOk);
-  sendToStaff({type:pending, table}).catch(function(){ toast(T[lang].connErr); });
+  sendToStaff({type:pending, table}).then(function(r){ if(r && r.ok){ toast(pending==='waiter'?t.waiterOk:t.billOk); } }).catch(function(){ toast(T[lang].connErr); });
 }
 function toast(msg){
   const el=document.getElementById('toast');
