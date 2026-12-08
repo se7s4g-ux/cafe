@@ -135,7 +135,7 @@
         return '<div><b>'+i.q+'×</b> '+esc(i.n)+'</div>';
       }).join('');
       return '<div class="ord '+(st==='new'?'new':'')+'" data-id="'+esc(r.id)+'">'
-        +'<div class="top"><span class="tb">'+esc(r.table)+'</span><span class="st '+st+'">'+(LABEL[st]||'')+'</span><span class="tm">'+new Date(r.ts).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})+'</span></div>'
+        +'<div class="top"><span class="tb">'+esc(r.table)+'</span><span class="st '+st+'">'+(LABEL[st]||'')+'</span><span class="tm">'+new Date(r.ts).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',timeZone:(window.OVTZ||undefined)})+'</span></div>'
         +'<div class="it">'+items+'</div>'
         +(nx?'<button onclick="__kit(\''+esc(r.id)+'\',\''+nx[0]+'\')">'+nx[1]+'</button>':'<div class="note">تم التسليم</div>')
         +'</div>';
@@ -163,6 +163,7 @@
   function loadName(){
     if(!SLUG) return;
     fetch(API+'?api=info&k='+encodeURIComponent(SLUG),{cache:'no-store'}).then(function(r){ return r.json(); }).then(function(i){
+      if(i&&i.tz){ window.OVTZ=String(i.tz); try{ if(typeof poll==='function') poll(); }catch(e){} }
       if(i&&i.features&&String(i.features.feat_bar)==='0'){ var gg=$('grid'); if(gg) gg.innerHTML='<div class="empty">شاشة البار مش مفعّلة في التطبيق ده</div>'; var gt=$('gate'); if(gt) gt.classList.add('hidden'); window.__KITOFF=1; }
       if(i&&i.ok&&i.name){ var n=String(i.name); var c=$('cname'); if(c) c.textContent=n; document.title='\u0634\u0627\u0634\u0629 \u0627\u0644\u0628\u0627\u0631 \u2014 '+n; }
     }).catch(function(){});
