@@ -99,7 +99,7 @@
   var SLUG=(function(){ var m=location.search.match(/[?&]c=([a-z0-9-]+)/i); var s=m?m[1].toLowerCase():''; if(!s){ try{ s=localStorage.getItem('ov_slug')||''; }catch(e){ s=''; } } if(!s) s=ck('ov_slug'); if(s){ try{ localStorage.setItem('ov_slug',s); }catch(e){} } return s; })();
   var KEY='ov_ctok_'+(SLUG||'');
   var TOK=''; try{ TOK=localStorage.getItem(KEY)||''; }catch(e){}
-  var CURT=0, CART={}, MENU=null, TIMER=null;
+  var CURT=0, CART={}, MENU=null, TIMER=null, BTIMER=null;
 
   function $(i){ return document.getElementById(i); }
   function esc(t){ return String(t==null?'':t).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
@@ -111,7 +111,7 @@
   function toast(t){ var w=$('toast'); $('toastT').textContent=t; w.classList.add('on'); setTimeout(function(){ w.classList.remove('on'); },2200); }
   function showGate(){ $('gate').classList.remove('hidden'); try{ $('pin').focus(); }catch(e){} }
   function hideGate(){ $('gate').classList.add('hidden'); }
-  function view(v){ ['tables','bill','menu'].forEach(function(k){ $('v-'+k).classList.toggle('hidden', k!==v); }); }
+  function view(v){ ['tables','bill','menu'].forEach(function(k){ $('v-'+k).classList.toggle('hidden', k!==v); }); if(v!=='bill'){ clearInterval(BTIMER); BTIMER=null; } }
 
   function login(){
     var pin=String($('pin').value||'').replace(/[^0-9]/g,'');
@@ -134,12 +134,12 @@
         var o=open[t];
         html+='<div class="tb '+(o?'open':'')+'" onclick="__table('+t+')"><div class="n">'+t+'</div>'
           +'<div class="s">'+(o?('مفتوحة · '+o.count+' طلب'):'فاضية')+'</div>'
-          +(o?'<div class="amt">'+money(o.total)+'</div>':'')+'</div>';
+          +(o?'<div class="amt">'+money(o.total)+cur()+'</div>':'')+'</div>';
       }
       if(!max) html='<div class="empty">عدد الطاولات مش متحدد في الإعدادات</div>';
       $('tgrid').innerHTML=html;
     }).catch(function(e){ if(e&&e.message==='auth') return; $('conn').textContent='انقطاع…'; });
-    TIMER=setTimeout(function(){ if(!$('v-tables').classList.contains('hidden')) loadTables(); }, 8000);
+    TIMER=setTimeout(function(){ if(!$('v-tables').classList.contains('hidden')) loadTables(); }, 5000);
   }
 
   function __manualOpen(){ if(!CURT) return; api('api=cashOpen&t='+CURT).then(function(j){ if(j&&j.ok){ toast('الطاولة اتفتحت'); view('tables'); loadTables(); } else { toast('مش متاح'); } }).catch(function(){}); }
@@ -154,18 +154,21 @@
   }
   window.__manualOpen=__manualOpen; window.__manualClose=__manualClose;
   function openTable(t){
-    CURT=t; $('bT').textContent=t; view('bill'); loadBill();
+    CURT=t; $('bT').textContent=t; $('bLines').removeAttribute('data-loaded'); view('bill'); loadBill();
+    /* the bill stays live: the customer or the kitchen may still be adding to this table */
+    if(!BTIMER) BTIMER=setInterval(function(){ if(!$('v-bill').classList.contains('hidden') && CURT) loadBill(); }, 4000);
   }
   function loadBill(){
+    if(!$('bLines').getAttribute('data-loaded')) $('bLines').innerHTML='<div class="empty">بيجيب حساب الطاولة…</div>';
     $('bTot').textContent='…';
     api('api=cashBill&t='+CURT).then(function(j){
-      var L=j.lines||[];
+      var L=j.lines||[]; $('bLines').setAttribute('data-loaded','1');
       $('bLines').innerHTML = L.length ? L.map(function(x){
         var amt = x.d ? (-Math.abs(x.d)) : (Number(x.p||0)*Number(x.q||0));
         return '<div class="line"><span class="q">'+esc(x.q)+'×</span><span class="nm">'+esc(nm(x.n))+'</span><span class="am">'+money(amt)+'</span></div>';
       }).join('') : '<div class="empty">مفيش طلبات على الطاولة دي</div>';
       $('bTot').textContent=money(j.total)+cur();
-    }).catch(function(){});
+    }).catch(function(){ if(!$('bLines').getAttribute('data-loaded')) $('bLines').innerHTML='<div class="empty">مش قادر أجيب الحساب — بحاول تاني…</div>'; });
   }
 
   function menuOpen(){
@@ -218,6 +221,7 @@
     if(!SLUG) return;
     fetch(API+'?api=info&k='+encodeURIComponent(SLUG),{cache:'no-store'}).then(function(r){ return r.json(); }).then(function(i){
       window.OVFEAT=(i&&i.features)||{}; try{ applyFeat(); }catch(e){}
+      if(i&&i.ok&&i.currency){ window.CUR_LBL=String(i.currency); if(CURT && !$('v-bill').classList.contains('hidden')) loadBill(); }
       if(i&&i.ok&&i.name){ var n=String(i.name); $('cname').textContent=n; document.title='شاشة الكاشير — '+n; }
     }).catch(function(){});
   }
