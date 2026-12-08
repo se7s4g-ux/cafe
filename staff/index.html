@@ -134,6 +134,7 @@ body.adm #viewAdmin{display:block}
   #resStrip .rr button{border:0;border-radius:10px;padding:7px 12px;font:800 12px Cairo,Tahoma,sans-serif;cursor:pointer}
   #resStrip .ok{background:var(--accent);color:var(--on-accent)}
   #resStrip .no{background:rgba(255,255,255,.12);color:var(--ink)}
+html,body{max-width:100%;overflow-x:hidden}
 </style>
 <script>
 /* slug survives a home-screen shortcut that drops ?c= : localStorage + a cookie (iOS standalone apps
@@ -390,7 +391,7 @@ function render(){
         (st==='new'?'':'<span class="st-chip '+st+'">'+(STATUS_LABEL[st]||'')+'</span>')+'</div>';
       if(r.type==='order' && r.items && r.items.length){
         inner += '<div class="items">' + r.items.map(i=>i.d?('<b>'+arOnly(i.n)+'</b> -'+Math.abs(i.d)):('<b>'+i.q+'×</b> '+arOnly(i.n))).join('<br>') + '</div>';
-        inner += '<div class="total">الإجمالي: '+r.total+' ر.س</div>';
+        inner += '<div class="total">الإجمالي: '+r.total+' '+(window.OV_CURRENCY||'')+'</div>';
       } else {
         inner += '<div class="note">'+TYPE_LABEL[r.type]+'</div>';
         if(r.type==='bill' && r.items && r.items[0]){ inner += '<div class="total">الدفع: '+r.items[0].n+'</div>'; }
@@ -481,7 +482,7 @@ function renderTables(){
   var list=(openTables||[]).filter(function(x){ return x && Number(x.t); });
   if(!list.length){ bar.classList.add('hidden'); box.innerHTML=''; return; }
   box.innerHTML=list.map(function(x){
-    var lbl='🏁 طاولة '+x.t+(Number(x.total)?' · '+fmtN(x.total)+' ر.س':'');
+    var lbl='🏁 طاولة '+x.t+(Number(x.total)?' · '+fmtN(x.total)+' '+(window.OV_CURRENCY||''):'');
     return '<button class="tchip" type="button" data-t="'+x.t+'">'+lbl+'</button>';
   }).join('');
   Array.prototype.forEach.call(box.querySelectorAll('.tchip'),function(b){ b.onclick=function(){ askEnd(Number(b.getAttribute('data-t'))); }; });
@@ -508,14 +509,14 @@ function askEnd(t){
     var lines=(j.lines||[]).map(function(x){
       return '<div style="display:flex;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)"><span style="flex:1">'+x.q+'× '+arOnly(x.n)+'</span><span style="font-weight:800">'+fmtN(Number(x.q||0)*Number(x.p||0))+'</span></div>';
     }).join('');
-    ov.querySelector('#endBody').innerHTML='<div style="font-size:16px;font-weight:800;margin-bottom:8px">الإجمالي: '+fmtN(j.total)+' ر.س · '+j.orders+' طلب</div>'+
+    ov.querySelector('#endBody').innerHTML='<div style="font-size:16px;font-weight:800;margin-bottom:8px">الإجمالي: '+fmtN(j.total)+' '+(window.OV_CURRENCY||'')+' · '+j.orders+' طلب</div>'+
       (lines||'<div style="opacity:.7">مفيش أصناف مسجلة على الطاولة</div>')+
       '<button id="endGo" type="button" style="width:100%;margin-top:14px;font-family:inherit;font-size:17px;font-weight:800;padding:14px;border-radius:14px;border:0;background:var(--danger);color:var(--on-danger);cursor:pointer">🏁 إنهاء الطاولة</button>';
     ov.querySelector('#endGo').onclick=function(){
       var go=ov.querySelector('#endGo'); go.disabled=true; go.textContent='بيبعت...';
       if(window.OVFEAT && String(window.OVFEAT.feat_tables_manual)==='0'){ alert('الفتح والغلق اليدوي مش مفعّل في التطبيق ده'); return; }
       api('api=endTable&t='+t).then(function(r){
-        if(r&&r.ok){ close(); flash('تم إنهاء الطاولة '+t+' — '+fmtN(r.total)+' ر.س'); refreshTables(); poll(); }
+        if(r&&r.ok){ close(); flash('تم إنهاء الطاولة '+t+' — '+fmtN(r.total)+' '+(window.OV_CURRENCY||'')); refreshTables(); poll(); }
         else { ov.querySelector('#endMsg').textContent=(r&&r.error==='empty')?'الطاولة مفيهاش طلبات مفتوحة':'مقدرتش أنهي الطاولة'; go.disabled=false; go.textContent='🏁 إنهاء الطاولة'; }
       }).catch(function(){ ov.querySelector('#endMsg').textContent='مشكلة في الاتصال'; go.disabled=false; go.textContent='🏁 إنهاء الطاولة'; });
     };
@@ -945,22 +946,5 @@ setTimeout(function(){ try{ if(STOK) loadRes(); }catch(e){} }, 2500);
 })();
 </script>
 
-
-<script>
-(function(){
-  var PFX='ov_stok';
-  function mk(){
-    if(document.getElementById('ovOut')) return;
-    var h=document.querySelector('header')||document.body;
-    var b=document.createElement('button');
-    b.id='ovOut'; b.type='button'; b.textContent='خروج';
-    b.style.cssText='margin-inline-start:auto;flex:0 0 auto;border:1.5px solid rgba(255,255,255,.35);background:transparent;color:inherit;font:800 14px Cairo,Tahoma,sans-serif;padding:7px 13px;border-radius:12px;cursor:pointer';
-    b.onclick=function(){ try{ Object.keys(localStorage).forEach(function(k){ if(k.indexOf(PFX)===0) localStorage.removeItem(k); }); }catch(e){} location.reload(); };
-    h.appendChild(b);
-  }
-  if(document.readyState!=='loading') mk(); else document.addEventListener('DOMContentLoaded',mk);
-  setTimeout(mk,1500);
-})();
-</script>
 </body>
 </html>
