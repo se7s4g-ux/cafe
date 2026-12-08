@@ -174,7 +174,7 @@ function load(PRE){var _go=function(D){
  var G={},O=[];D.orders.forEach(function(x){var k=String(x.table);if(!G[k]){G[k]={t:k,n:0,sum:0,it:{},open:0};O.push(G[k])}var g=G[k];g.n++;g.sum+=Number(x.total)||0;if(!x.done)g.open++;x.items.forEach(function(t){g.it[t.n]=(g.it[t.n]||0)+Number(t.q)})});
  O.sort(function(a,b){return (parseFloat(a.t)||0)-(parseFloat(b.t)||0)});
  $('tabn').textContent=O.length;
- $('tabs').innerHTML=O.length?O.map(function(g){return'<div class="dev"><div class="nm"><b>طاولة '+E(g.t)+'</b><div class="it">'+Object.keys(g.it).map(function(n){return E(g.it[n]+'× '+splitName(n).t)}).join('<br>')+'</div><div class="it">'+g.n+' طلب · '+(Math.round(g.sum*100)/100)+' '+CUR()</div></div><span class="pill '+(g.open?'p1':'p2')+'">'+(g.open?'جديد':'تم')+'</span></div>'}).join(''):'<div class="empty">مفيش طاولات طلبت النهاردة</div>';
+ $('tabs').innerHTML=O.length?O.map(function(g){return'<div class="dev"><div class="nm"><b>طاولة '+E(g.t)+'</b><div class="it">'+Object.keys(g.it).map(function(n){return E(g.it[n]+'× '+splitName(n).t)}).join('<br>')+'</div><div class="it">'+g.n+' طلب · '+(Math.round(g.sum*100)/100)+' '+CUR()+'</div></div><span class="pill '+(g.open?'p1':'p2')+'">'+(g.open?'جديد':'تم')+'</span></div>'}).join(''):'<div class="empty">مفيش طاولات طلبت النهاردة</div>';
 };if(PRE&&!PRE.error&&PRE.orders)_go(PRE);else run('adminData',[TOK],_go)}
 /* ---------- منيو الكافيه ---------- */
 var MITEMS=[], MEDIT=-1;
