@@ -369,7 +369,7 @@ const TYPE_LABEL = {order:'طلب منيو', waiter:'نداء نادل', bill:'�
 
 function fmtTime(ts){
   const d=new Date(ts);
-  return d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
+  return d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',timeZone:(window.OVTZ||undefined)});
 }
 const STATUS_LABEL={new:'جديد',accepted:'مقبول',preparing:'جاري التجهيز',ready:'جاهز',delivered:'تم التسليم'};
 const NEXT={new:['accepted','قبول الطلب'],accepted:['preparing','بدء التجهيز'],preparing:['ready','جاهز ✓'],ready:['delivered','تم التسليم ✓']};
@@ -722,6 +722,7 @@ window.OV_API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44
   window.OV_SLUG=SLUG;
   if(!SLUG){ovAskSlug();return;}
   fetch('https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44uepsJlbVN0JCQSgDTYsULvgk_8A-K_szLF_GJKHx2K/exec?api=info&k='+encodeURIComponent(SLUG),{cache:'no-store'}).then(function(r){return r.json()}).then(function(i){
+    if(i&&i.tz){ window.OVTZ=String(i.tz); try{ if(typeof render==='function') render(); }catch(e){} }
     window.OVFEAT=(i&&i.features)||{}; try{ ovFeatApply(); }catch(e){}
     if(!i||!i.ok){try{window.ovSetManifest({});}catch(e){} document.title='كافيه غير معروف';var b=document.createElement('div');b.style.cssText='position:fixed;inset:0;z-index:99999;background:#111;color:#fff;font:16px Cairo,Tahoma,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px';b.textContent='الكافيه ده مش موجود أو اللينك غلط.';document.body.appendChild(b);return;}
     var nm=arOnly(i.name||'');
@@ -812,7 +813,7 @@ function printSlip(id){
   if(!name){ try{ var pt=String(document.title||'').split('\u2014'); name=pt[pt.length-1].trim(); }catch(e){ name=''; } }
   if(!name) name=document.title||'';
   var d=new Date(r.ts||Date.now());
-  var when=d.toLocaleDateString('ar-EG')+' '+d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
+  var when=d.toLocaleDateString('ar-EG',{timeZone:(window.OVTZ||undefined)})+' '+d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',timeZone:(window.OVTZ||undefined)});
   var rows=(r.items||[]).map(function(i){
     if(i.d) return '<tr><td colspan="2">'+resEsc(i.n)+'</td><td class="a">-'+Math.abs(i.d)+'</td></tr>';
     var up=(i.p!=null && Number(i.p)>0)?Number(i.p):0;
