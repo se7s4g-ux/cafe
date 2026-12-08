@@ -382,7 +382,7 @@ document.addEventListener('pointerup',function(){ __ptrDown=false; if(__dirty){ 
 document.addEventListener('pointercancel',function(){ __ptrDown=false; __dirty=false; },true);
 function render(){
   const open = requests.filter(r=>!r.done).sort((x,y)=>y.ts-x.ts);
-  var sig = open.length + '|' + open.map(function(r){ return r.id+':'+stOf(r)+':'+r.table; }).join(',');
+  var sig = (window.OVTZ||'') + '|' + open.length + '|' + open.map(function(r){ return r.id+':'+stOf(r)+':'+r.table; }).join(',');
   if(sig === __rsig) return;
   if(__ptrDown){ __dirty=true; return; }
   __rsig = sig;
