@@ -570,7 +570,7 @@ function sendToStaff(payload){
     if(payload && !payload.ck) payload.ck='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
     return cafePost('api=addRequest&p='+encodeURIComponent(JSON.stringify(payload))).then(function(r){
       if(r&&r.ok){ return r; }
-      try{ toast(r&&r.error==='demo'?T[lang].demoLimit:(r&&r.error==='wait'?(lang==='ar'?'استنى ثواني وجرب تاني':'Wait a few seconds and try again'):T[lang].orderFail)); }catch(e){}
+      try{ toast(sendMsg(r)); }catch(e){}
       return r;
     }).catch(function(e){ try{ toast(T[lang].connErr); }catch(e2){} throw e; });
   }catch(e){ return Promise.reject(e); }
@@ -587,6 +587,7 @@ function sendMsg(r){
   if(e==='items') return lang==='ar'?'الصنف ده مش متاح، حدّث الصفحة وجرب':'That item is not available, refresh the page and try again';
   if(e==='total') return lang==='ar'?'الإجمالي مش مقبول، جرب تاني':'The total was not accepted, try again';
   if(e==='off') return lang==='ar'?'الخدمة متوقفة مؤقتًا. كلم الكافيه.':'Service is paused right now. Please call the cafe.';
+  if(e==='type') return lang==='ar'?'الخدمة دي مش متاحة في الكافيه دلوقتي. كلم الكافيه.':'This service is not available at this cafe right now. Please call the cafe.';
   if(e==='nocafe') return lang==='ar'?'الرابط مش صح، امسح QR الكافيه من جديد':'This link is not valid, please scan the cafe QR again';
   return t.orderFail;
 }
