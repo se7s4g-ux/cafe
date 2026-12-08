@@ -219,10 +219,10 @@ window.ovSetManifest=function(b){
 </script>
 </head>
 <body>
-<div id="gate">
+<div id="gate" onclick="gateTap(event)">
   <div class="gate-card">
     <div class="gate-title">الطلبات<span class="ov-suffix"></span></div>
-    <button id="gateBtn" onclick="enableAlerts()">🔔 اضغط لتفعيل الصوت والتنبيهات</button>
+    <button id="gateBtn" onclick="event.stopPropagation();enableAlerts()">🔔 اضغط لتفعيل الصوت والتنبيهات</button>
     <div class="gate-sub">خطوة مطلوبة مرة واحدة كل ما تفتح الصفحة<br>بعد التفعيل هتسمع صوت وتشوف وميض مع كل طلب جديد</div>
     <div class="gate-sub" style="font-size:12px;opacity:.8;margin-top:8px">عشان التنبيه يظهر باسم التطبيق وهو مقفول: متشيلش التطبيق من الشاشة الاخيرة بالسحب، وخلي البطارية للتطبيق وللمتصفح "غير مقيّد" (مسموح بالخلفية)</div>
     <div class="gate-sub" style="font-size:12px;opacity:.85;margin-top:8px;text-align:right;line-height:1.9">اول مرة على التابلت:<br>١) وصّل الشاحن واتركه موصول طول الشيفت<br>٢) البطارية للتطبيق وللمتصفح: غير مقيّد<br>٣) متسحبش التطبيق من الشاشة الاخيرة<br>٤) سيب علامة ☀️ فوق شغالة عشان الشاشة تفضل صاحية<br>٥) اسمح بالإشعارات واتأكد انها مش صامتة في اعدادات الجهاز</div>
@@ -339,6 +339,14 @@ function enableAlerts(){
   beep();
   try{ var el=document.documentElement; (el.requestFullscreen||el.webkitRequestFullscreen).call(el); }catch(e){}
   document.getElementById('gate').classList.add('hidden');
+}
+function gateTap(ev){
+  var g=document.getElementById('gate');
+  if(!g || g.classList.contains('hidden')) return;
+  var hit=false;
+  try{ var b=document.getElementById('addOrdBtn'); var r=b.getBoundingClientRect(); var x=Number(ev&&ev.clientX)||0, y=Number(ev&&ev.clientY)||0; hit=(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom); }catch(e){}
+  enableAlerts();
+  if(hit){ try{ document.getElementById('addOrdBtn').click(); }catch(e){} }
 }
 document.addEventListener('click', initAudio, true);
 document.addEventListener('touchstart', initAudio, true);
@@ -923,11 +931,11 @@ setTimeout(function(){ try{ if(STOK) loadRes(); }catch(e){} }, 2500);
   function paint(){
     var h='';
     (MENU||[]).forEach(function(c){
-      h+='<div style="font-weight:800;color:var(--accent);margin:12px 0 6px">'+esc(c.ar)+'</div>';
+      h+='<div style="font-weight:800;color:var(--accent);margin:12px 0 6px">'+esc(cleanName(c.ar))+'</div>';
       (c.items||[]).forEach(function(it){
         var q=(CART[it.n]&&CART[it.n].q)||0;
         h+='<div style="display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px">'
-          +'<div style="flex:1">'+esc(it.n)+'</div><div style="font-weight:800">'+money(it.p)+'</div>'
+          +'<div style="flex:1">'+esc(cleanName(it.n))+'</div><div style="font-weight:800">'+money(it.p)+'</div>'
           +(q?'<button type="button" data-m="'+esc(it.n)+'" style="font-family:inherit;width:38px;height:38px;border-radius:10px;border:0;background:rgba(255,255,255,.12);color:var(--ink);font-size:20px;font-weight:800;cursor:pointer">−</button><div style="min-width:24px;text-align:center;font-weight:800">'+q+'</div>':'')
           +'<button type="button" data-p="'+esc(it.n)+'" style="font-family:inherit;width:38px;height:38px;border-radius:10px;border:0;background:var(--accent);color:var(--on-accent);font-size:20px;font-weight:800;cursor:pointer">+</button>'
           +'</div>';
@@ -939,6 +947,7 @@ setTimeout(function(){ try{ if(STOK) loadRes(); }catch(e){} }, 2500);
     paintCart();
   }
   function esc(t){ return String(t==null?'':t).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function cleanName(s){ var p=String(s==null?'':s).split('|'); for(var i=0;i<p.length;i++){ if(/[\u0600-\u06FF]/.test(p[i])) return p[i].trim(); } return String(p[0]||'').trim(); }
   function priceOf(n){ (MENU||[]).forEach(function(c){ (c.items||[]).forEach(function(it){ if(it.n===n){ CART[n]=CART[n]||{q:0,p:0}; CART[n].p=Number(it.p)||0; } }); }); }
   function plus(n){ CART[n]=CART[n]||{q:0,p:0}; if(!CART[n].p) priceOf(n); CART[n].q++; paint(); }
   function minus(n){ if(!CART[n]) return; CART[n].q--; if(CART[n].q<=0) delete CART[n]; paint(); }
