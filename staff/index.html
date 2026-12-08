@@ -374,8 +374,18 @@ function fmtTime(ts){
 const STATUS_LABEL={new:'جديد',accepted:'مقبول',preparing:'جاري التجهيز',ready:'جاهز',delivered:'تم التسليم'};
 const NEXT={new:['accepted','قبول الطلب'],accepted:['preparing','بدء التجهيز'],preparing:['ready','جاهز ✓'],ready:['delivered','تم التسليم ✓']};
 function stOf(r){ return r.status || (r.done?'delivered':'new'); }
+/* The board is rebuilt on every poll. A rebuild between the touch and the release throws the tap
+   away, so: never rebuild while a pointer is down, and skip the rebuild when nothing changed. */
+var __ptrDown=false, __dirty=false, __rsig='';
+document.addEventListener('pointerdown',function(){ __ptrDown=true; },true);
+document.addEventListener('pointerup',function(){ __ptrDown=false; if(__dirty){ __dirty=false; setTimeout(function(){ try{ render(); }catch(e){} },50); } },true);
+document.addEventListener('pointercancel',function(){ __ptrDown=false; __dirty=false; },true);
 function render(){
   const open = requests.filter(r=>!r.done).sort((x,y)=>y.ts-x.ts);
+  var sig = open.length + '|' + open.map(function(r){ return r.id+':'+stOf(r)+':'+r.table; }).join(',');
+  if(sig === __rsig) return;
+  if(__ptrDown){ __dirty=true; return; }
+  __rsig = sig;
   document.getElementById('openCount').textContent = open.length;
   ['order','waiter','bill'].forEach(type=>{
     const list = open.filter(r=>r.type===type);
@@ -499,8 +509,8 @@ function askEnd(t){
   if(!t) return;
   var ov=document.createElement('div');
   ov.id='endOv';
-  ov.style.cssText='position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.78);display:flex;align-items:flex-start;justify-content:center;padding:18px;overflow:auto';
-  ov.innerHTML='<div style="max-width:560px;width:100%;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><div style="flex:1;font-size:18px;font-weight:800">إنهاء الطاولة '+t+'</div><button id="endX" type="button" style="font-family:inherit;font-size:16px;font-weight:800;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer">✕</button></div><div id="endBody" style="opacity:.85;font-weight:700">بيجيب حساب الطاولة...</div><div id="endMsg" style="min-height:20px;font-weight:800;color:var(--danger);margin-top:8px"></div></div>';
+  ov.style.cssText='position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.78);display:flex;align-items:flex-start;justify-content:center;padding:14px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain';
+  ov.innerHTML='<div style="max-width:560px;width:100%;max-height:calc(100dvh - 28px);overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><div style="flex:1;font-size:18px;font-weight:800">إنهاء الطاولة '+t+'</div><button id="endX" type="button" style="font-family:inherit;font-size:16px;font-weight:800;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer">✕</button></div><div id="endBody" style="opacity:.85;font-weight:700">بيجيب حساب الطاولة...</div><div id="endMsg" style="min-height:20px;font-weight:800;color:var(--danger);margin-top:8px"></div></div>';
   document.body.appendChild(ov);
   var close=function(){ ov.remove(); };
   ov.querySelector('#endX').onclick=close;
