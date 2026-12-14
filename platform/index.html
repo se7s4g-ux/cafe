@@ -267,7 +267,7 @@ function base(){
   return location.origin + p;
 }
 function link(slug){ return base() + '?c=' + slug; }
-function staffLink(slug){ return base() + 'staff/?c=' + slug; }
+function staffLink(slug){ return base() + (slug === 'ov-cofee' ? 'staff/ov-cofee-team.html?c=' : 'staff/?c=') + slug; }
 
 function showLogin(){ $('app').classList.add('hide'); $('login').classList.remove('hide'); }
 function ghReveal(){ try{ if(/[?&](gh|ghtoken|token)=1(&|$)/.test(location.search)){ var c=$('ghcard'); if(c) c.style.display=''; } }catch(e){} }
