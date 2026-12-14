@@ -167,10 +167,10 @@ function load(PRE){var _go=function(D){
  if(D.autoClose){$('acOn').checked=!!D.autoClose.on;$('acH').value=String(D.autoClose.hour);$('acM').value=String(D.autoClose.min);$('aclast').textContent=D.autoClose.last?('آخر إغلاق تلقائي: '+D.autoClose.last):'لسه محصلش إغلاق تلقائي';}
  window.OV_GEO=D.geo||null;try{ if(window.ovGeoPaint) window.ovGeoPaint(window.OV_GEO); }catch(eG){}
  $('ordc').textContent=D.orders.length;$('rev').textContent=D.revenue;$('calls').textContent=D.calls+' / '+D.bills;
- $('soldc').textContent=D.sold.length;$('ordn').textContent=D.orders.length;$('devc').textContent=D.devices.length;
+ if($('soldc'))$('soldc').textContent=D.sold.length;$('ordn').textContent=D.orders.length;$('devc').textContent=D.devices.length;
  $('devs').innerHTML=D.devices.length?D.devices.map(function(d){var on=(D.nowMs-d.last)<90000&&d.status==='active';
   return '<div class="dev"><div class="nm"><b><span class="dot'+(on?'':' off')+'"></span>'+E(d.label)+'</b><div class="it">أضيف '+fdate(d.first)+' — '+ago(d.last,D.nowMs)+'</div></div><span class="pill '+(d.status==='active'?'p2':'p3')+'">'+(d.status==='active'?'نشط':'موقوف')+'</span><div class="acts"><button class="sm" data-a="'+(d.status==='active'?'pause':'activate')+'" data-i="'+E(d.id)+'">'+(d.status==='active'?'إيقاف':'تفعيل')+'</button><button class="sm del" data-a="delete" data-i="'+E(d.id)+'">حذف</button></div></div>'}).join(''):'<div class="empty">مفيش أجهزة اتسجلت لسه. أول ما شاشة الطاقم تتفتح هتظهر هنا.</div>';
- $('sold').innerHTML=D.sold.length?'<table><tr><th>الصنف</th><th>الكمية</th></tr>'+D.sold.map(function(x){return'<tr><td>'+E(splitName(x.n).t)+'</td><td class="q">× '+x.q+'</td></tr>'}).join('')+'</table>':'<div class="empty">مفيش مبيعات لسه النهاردة</div>';
+ if($('sold'))$('sold').innerHTML=D.sold.length?'<table><tr><th>الصنف</th><th>الكمية</th></tr>'+D.sold.map(function(x){return'<tr><td>'+E(splitName(x.n).t)+'</td><td class="q">× '+x.q+'</td></tr>'}).join('')+'</table>':'<div class="empty">مفيش مبيعات لسه النهاردة</div>';
  $('ords').innerHTML=D.orders.length?'<table><tr><th>الوقت</th><th>طاولة</th><th>الطلب</th><th>الحالة</th></tr>'+D.orders.map(function(x,i){return'<tr><td>'+D.times[i]+'</td><td class="q">'+x.table+'</td><td>'+x.items.map(function(t){return E(t.q+'× '+splitName(t.n).t)}).join('<br>')+'<div class="it">'+x.total+' '+CUR()+'</div></td><td><span class="pill '+(x.done?'p2':'p1')+'">'+(x.done?'تم':'جديد')+'</span></td></tr>'}).join('')+'</table>':'<div class="empty">مفيش طلبات النهاردة</div>';
  var G={},O=[];D.orders.forEach(function(x){var k=String(x.table);if(!G[k]){G[k]={t:k,n:0,sum:0,it:{},open:0};O.push(G[k])}var g=G[k];g.n++;g.sum+=Number(x.total)||0;if(!x.done)g.open++;x.items.forEach(function(t){g.it[t.n]=(g.it[t.n]||0)+Number(t.q)})});
  O.sort(function(a,b){return (parseFloat(a.t)||0)-(parseFloat(b.t)||0)});
@@ -224,7 +224,7 @@ function renderMenu(){
           '<input id="eC'+i+'" value="'+E(it.category||'')+'" placeholder="القسم" style="padding:10px;border-radius:10px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line);width:100%;margin-bottom:6px">'+
           '<input id="eD'+i+'" value="'+E(it.desc||'')+'" placeholder="وصف قصير" style="padding:10px;border-radius:10px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line);width:100%;margin-bottom:6px">'+
           '<input id="eI'+i+'" value="'+E(it.img||'')+'" placeholder="لينك صورة" style="padding:10px;border-radius:10px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line);width:100%;margin-bottom:8px">'+
-          '<select id="eK'+i+'" style="padding:10px;border-radius:10px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line);width:100%;margin-bottom:8px"><option value="kitchen"'+(it.dest==='bar'?'':' selected')+'>بيتجه للمطبخ</option><option value="bar"'+(it.dest==='bar'?' selected':'')+'>بيتجه للبار</option></select>'
+          (window.OV_CLASSIC?'':'<select id="eK'+i+'" style="padding:10px;border-radius:10px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line);width:100%;margin-bottom:8px"><option value="kitchen"'+(it.dest==='bar'?'':' selected')+'>بيتجه للمطبخ</option><option value="bar"'+(it.dest==='bar'?' selected':'')+'>بيتجه للبار</option></select>')
           '<div class="acts" style="width:100%"><button class="sm" data-msave="'+i+'">حفظ</button><button class="sm" data-mcancel="1">إلغاء</button></div></div>';
       }
       return '<div class="dev"><div class="nm"><b>'+E(it.name)+(it.hide?' <span class="pill p3">مخفي</span>':'')+'</b><div class="it">'+it.price+' '+E(CUR())+(it.desc?' — '+E(it.desc):'')+(splitName(it.name).e?'<br><span dir="ltr">'+E(splitName(it.name).e)+'</span>':'')+'</div></div>'+
@@ -331,6 +331,13 @@ window.OV_API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44
   if(!SLUG){document.documentElement.innerHTML='<body style="font:16px Cairo,Tahoma,sans-serif;padding:40px;text-align:center;color:#333"><h2>الرابط ناقص</h2><p>افتح لينك الكافيه كامل، فيه <b>?c=</b> في الآخر.</p></body>';return;}
   fetch('https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44uepsJlbVN0JCQSgDTYsULvgk_8A-K_szLF_GJKHx2K/exec?api=info&k='+encodeURIComponent(SLUG),{cache:'no-store'}).then(function(r){return r.json()}).then(function(i){
     if(!i||!i.ok){document.title='كافيه غير معروف';var b=document.createElement('div');b.style.cssText='position:fixed;inset:0;z-index:99999;background:#111;color:#fff;font:16px Cairo,Tahoma,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px';b.textContent='الكافيه ده مش موجود أو اللينك غلط.';document.body.appendChild(b);return;}
+    window.OV_CLASSIC=i.roleProfile==='orders-admin-v1';
+    if(window.OV_CLASSIC){
+      ['repCard','resCard','taxCard','legalCard','pubCard','tzCard','mDest','rw_cashier','rw_kitchen','rw_bar'].forEach(function(id){var el=document.getElementById(id);if(el)el.remove();});
+      var rn=$('rolesNote');if(rn)rn.textContent='رمز شاشة الطلبات للطاقم فقط.';
+      Array.prototype.forEach.call(document.querySelectorAll('[id^="eK"]'),function(el){el.remove();});
+      var gn=$('geoCard');if(gn){var p=gn.querySelector('p');if(p)p.textContent=p.textContent.replace(' حجز الطاولة شغال من أي مكان.','');}
+    }
     var nm=i.name||'';
     try{ localStorage.setItem('ov_brand_'+SLUG, JSON.stringify({n:nm,a:i.accent||'',g:i.bg||'',l:i.logo||''})); }catch(e){}
     var _cl=document.getElementById('cnameL'),_ch=document.getElementById('cnameH'),_lt=((nm||'').trim().charAt(0)||'');
@@ -510,6 +517,7 @@ MAP.adminResOn=['tok','on'];
     $('repBody').innerHTML=h;
   }
   function repLoad(){
+    if(!$('repCard'))return;
     var d=$('repDays')?$('repDays').value:'7';
     run('adminReport',[TOK,d],repRender);
   }
@@ -537,7 +545,7 @@ MAP.adminResOn=['tok','on'];
       b.onclick=function(){ run('adminResSet',[TOK,b.getAttribute('data-r'),b.getAttribute('data-s')],function(){ resLoad(); }); };
     });
   }
-  function resLoad(){ run('adminResList',[TOK],resPaint); }
+  function resLoad(){ if(!$('resCard'))return; run('adminResList',[TOK],resPaint); }
   setTimeout(function(){ var c=$('resOn'); if(c) c.onchange=function(){ run('adminResOn',[TOK,this.checked?'1':'0'],function(){ resLoad(); }); }; resLoad(); },700);
 
   /* ---- cafe location gate ---- */
@@ -613,7 +621,7 @@ MAP.adminResOn=['tok','on'];
     $('bizPhone').value=D.phone||''; $('bizEmail').value=D.email||'';
     $('taxNext').textContent='\u0631\u0642\u0645 \u0627\u0644\u0641\u0627\u062a\u0648\u0631\u0629 \u0627\u0644\u062c\u0627\u064a: '+(D.next||'')+(D.on?'':' (\u0627\u0644\u0641\u0648\u0627\u062a\u064a\u0631 \u0627\u0644\u0636\u0631\u064a\u0628\u064a\u0629 \u0645\u0648\u0642\u0648\u0641\u0629)');
   }
-  function taxLoad(){ run('adminTax',[TOK],taxPaint); }
+  function taxLoad(){ if(!$('taxCard'))return; run('adminTax',[TOK],taxPaint); }
   setTimeout(function(){
     var b=$('taxSave'); if(!b) return;
     b.onclick=function(){
@@ -635,7 +643,7 @@ MAP.adminResOn=['tok','on'];
     +'<div class="note" style="margin-bottom:6px">الخصوصية</div><textarea id="lgPrivacy" '+TA+'></textarea>'
     +'<button class="btn" id="lgSave">حفظ الصفحات</button><div class="err" id="lgMsg"></div>');
   function lgPaint(D){ if(D&&D.ok) OK.legal=1; if(!D||!D.ok) return; $('lgTerms').value=D.terms||''; $('lgRefund').value=D.refund||''; $('lgPrivacy').value=D.privacy||''; }
-  function legalLoad(){ run('adminLegal',[TOK],lgPaint); }
+  function legalLoad(){ if(!$('legalCard'))return; run('adminLegal',[TOK],lgPaint); }
   setTimeout(function(){
     var b=$('lgSave'); if(!b) return;
     b.onclick=function(){
@@ -652,14 +660,14 @@ MAP.adminResOn=['tok','on'];
   var RIN='style="width:100%;box-sizing:border-box;padding:11px;border-radius:11px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line);font-family:inherit;font-size:14px"';
   var RB='style="padding:11px 16px"';
   function roleRow(r,label,hint){
-    return '<div class="note" style="margin-top:10px">'+label+'</div>'
+    return '<div id="rw_'+r+'"><div class="note" style="margin-top:10px">'+label+'</div>'
       +'<div style="margin-bottom:8px"><input id="rc_'+r+'" inputmode="numeric" autocomplete="off" placeholder="'+hint+'" '+RIN+'></div>'
       +'<div style="display:flex;gap:8px;margin-bottom:6px">'
       +'<button class="btn" id="rs_'+r+'" style="flex:1;padding:11px 16px">حفظ</button>'
       +'<button class="btn" id="rx_'+r+'" style="flex:1;padding:11px 16px">إيقاف</button>'
-      +'</div><div class="err" id="rm_'+r+'"></div>';
+      +'</div><div class="err" id="rm_'+r+'"></div></div>';
   }
-  mk('rolesCard','<h2>أكواد الأقسام</h2><p class="note">كل قسم بيدخل بكوده من شاشته: الكاشير من شاشة الكاشير، المطبخ من شاشة المطبخ، الستاف من شاشة الستاف (بتعرض طلبات المطبخ والبار مع بعض)، والبار من شاشة البار. الكود بيفتح شاشته بس ومش بيفتح شاشة حد تاني. عايز تقفل شاشة حد؟ اضغط إيقاف.</p>'
+  mk('rolesCard','<h2>أكواد الأقسام</h2><p class="note" id="rolesNote">كل قسم بيدخل بكوده من شاشته: الكاشير من شاشة الكاشير، المطبخ من شاشة المطبخ، الستاف من شاشة الستاف (بتعرض طلبات المطبخ والبار مع بعض)، والبار من شاشة البار. الكود بيفتح شاشته بس ومش بيفتح شاشة حد تاني. عايز تقفل شاشة حد؟ اضغط إيقاف.</p>'
     +roleRow('cashier','الكاشير','رمز من 4 لـ 8 أرقام')
     +roleRow('kitchen','المطبخ','رمز من 4 لـ 8 أرقام')
     +roleRow('staff','الستاف','رمز من 4 لـ 8 أرقام')
@@ -698,6 +706,14 @@ MAP.adminResOn=['tok','on'];
       var x=$('rx_'+r); if(x) x.onclick=function(){ if(confirm('إيقاف رمز '+ROLE_NAME[r]+'؟ اللي داخل بيه هيخرج.')) roleSet(r,''); };
     });
     rolesLoad();
+    /* classic preset (orders-admin-v1) has no cashier/kitchen/bar roles: keep only the staff row */
+    try{
+      fetch(EXEC+'?api=info&k='+encodeURIComponent(window.OV_SLUG||''),{cache:'no-store'}).then(function(r){return r.json()}).then(function(inf){
+        if(!inf||!inf.ok||inf.roleProfile!=='orders-admin-v1') return;
+        ['cashier','kitchen','bar'].forEach(function(rr){ var w=$('rw_'+rr); if(w)w.remove(); });
+        var nt=$('rolesNote'); if(nt) nt.textContent='القالب الكلاسيكي: رمز شاشة الطلبات للطاقم فقط.';
+      }).catch(function(){});
+    }catch(eRP){}
   },1100);
 
   /* the kitchen screen is a feature tick now (feat_kitchen), no separate card */
