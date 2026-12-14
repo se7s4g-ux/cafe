@@ -274,6 +274,7 @@
     if(!SLUG) return;
     fetch(API+'?api=info&k='+encodeURIComponent(SLUG),{cache:'no-store'}).then(function(r){ return r.json(); }).then(function(i){
       window.OVFEAT=(i&&i.features)||{}; try{ applyFeat(); }catch(e){}
+      if(i&&i.ok&&i.roleProfile==='orders-admin-v1'){TOK=''; var g=$('gate'); g.textContent='الطلبات والإدارة بتتتابع من شاشة الطاقم بس.'; g.classList.remove('hidden'); return;}
       if(i&&i.ok&&i.currency){ window.CUR_LBL=String(i.currency); if(CURT && !$('v-bill').classList.contains('hidden')) loadBill(); }
       if(i&&i.ok&&i.name){ var n=String(i.name); $('cname').textContent=n; document.title='شاشة الكاشير — '+n; }
     }).catch(function(){});
@@ -285,7 +286,7 @@
     function sub(){
       var pw=String($('admPw').value||''); if(pw.length<4){ $('admPwErr').textContent='باسورد قصير'; return; }
       $('admPwErr').textContent='…';
-      raw('api=adminLogin&pw='+encodeURIComponent(pw)).then(function(j){
+      raw('api=adminLogin&screen=cashier&pw='+encodeURIComponent(pw)).then(function(j){
         if(j&&j.ok&&j.token){ TOK=j.token; try{ void 0; }catch(e){} try{ $('admPw').value=''; }catch(e){} $('admPwErr').textContent=''; hideGate(); view('tables'); loadTables(); }
         else { $('admPwErr').textContent=(j&&j.error==='locked')?'محاولات كتير، استنى شوية':'باسورد غلط'; }
       }).catch(function(){ $('admPwErr').textContent='مشكلة في الاتصال'; });
