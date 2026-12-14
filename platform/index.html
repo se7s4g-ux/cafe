@@ -259,7 +259,7 @@ function base(){
   return location.origin + p;
 }
 function link(slug){ return base() + '?c=' + slug; }
-function staffLink(slug){ return base() + (slug === 'ov-cofee' ? 'staff/ov-cofee-team.html?c=' : 'staff/?c=') + slug; }
+function staffLink(slug, prof){ return base() + ((slug === 'ov-cofee' && prof !== 'orders-admin-v1') ? 'staff/ov-cofee-team.html?c=' : 'staff/?c=') + slug; }
 
 function showLogin(){ $('app').classList.add('hide'); $('login').classList.remove('hide'); }
 function ghReveal(){ try{ if(/[?&](gh|ghtoken|token)=1(&|$)/.test(location.search)){ var c=$('ghcard'); if(c) c.style.display=''; } }catch(e){} }
@@ -305,6 +305,7 @@ function secRow(k, lbl, c){
   return '<div class="cr"><span class="k">' + lbl + ':</span> <code>••••••</code></div>';
 }
 function credLine(lbl, v){ return '<div class="cr"><span class="k">' + lbl + ':</span> <code>' + (v || '') + '</code></div>'; }
+function credLines(cd, pw){ return ('cashier' in cd ? credLine('كاشير', cd.cashier) : '') + ('kitchen' in cd ? credLine('مطبخ', cd.kitchen) : '') + ('staff' in cd ? credLine('ستاف', cd.staff) : '') + ('bar' in cd ? credLine('بار', cd.bar) : '') + credLine('باسورد المدير', pw); }
 var RVSLUG = '';
 function openReveal(sl, nm){
   RVSLUG = sl;
@@ -331,7 +332,7 @@ function openReset(sl, nm){
     var cd = r.codes || {};
     $('rsbody').innerHTML =
       '<div style="background:rgba(255,180,0,.12);border:1px solid rgba(255,180,0,.4);padding:8px;border-radius:8px;font-size:13px;margin-bottom:10px">الأكواد القديمة اتلغت. الأجهزة اللي كانت داخلة خرجت. الإصدار ده متسجل في سجل التدقيق.</div>' +
-      credLine('كاشير', cd.cashier) + credLine('مطبخ', cd.kitchen) + credLine('ستاف', cd.staff) + credLine('بار', cd.bar) + credLine('باسورد المدير', r.password);
+      credLines(cd, r.password);
     $('rsbox').style.display = 'flex';
     load();
   }).catch(function(){ alert('مشكلة في الاتصال.'); });
@@ -355,7 +356,7 @@ $('rvgo').onclick = function(){
     var cd = r.codes || {};
     $('rvbody').innerHTML =
       '<div style="background:rgba(255,180,0,.12);border:1px solid rgba(255,180,0,.4);padding:8px;border-radius:8px;font-size:13px;margin-bottom:10px">الإظهار ده متسجل في سجل التدقيق. اقفل الشاشة بعد ما تنقلهم.</div>' +
-      credLine('كاشير', cd.cashier) + credLine('مطبخ', cd.kitchen) + credLine('ستاف', cd.staff) + credLine('بار', cd.bar) + credLine('باسورد المدير', r.password);
+      credLines(cd, r.password);
     $('rvpw').value = '';
     $('rvask').style.display = 'none'; $('rvshow').style.display = '';
   }).catch(function(){ $('rvgo').disabled = false; $('rverr').textContent = 'مشكلة في الاتصال.'; });
@@ -373,9 +374,9 @@ function load(){
       tr.innerHTML = '<td><img class="rowlg" id="lg-' + c.slug + '" style="display:none" alt=""><div class="nm" style="display:inline-block">' + c.name + '</div><div class="sub">' + c.tables + ' طاولة · ' + c.currency + '</div></td>' +
         '<td><div class="lnk"><code>' + c.slug + '</code>' +
           '<button class="ghost mini" data-copy="' + link(c.slug) + '">نسخ لينك العميل</button>' +
-          '<button class="ghost mini" data-copy="' + staffLink(c.slug) + '">نسخ لينك الطاقم (فيه الإدارة)</button></div></td>' +
+          '<button class="ghost mini" data-copy="' + staffLink(c.slug, c.roleProfile) + '">نسخ لينك الطاقم (فيه الإدارة)</button></div></td>' +
         '<td><span class="pill' + (on?'':' off') + '">' + (on?'شغال':'موقوف') + '</span></td>' +
-        '<td>' + secRow('cashier', 'كاشير', c) + secRow('kitchen', 'مطبخ', c) + secRow('staff', 'ستاف', c) + secRow('bar', 'بار', c) +
+        '<td>' + (c.roleProfile === 'orders-admin-v1' ? secRow('staff', 'ستاف', c) : secRow('cashier', 'كاشير', c) + secRow('kitchen', 'مطبخ', c) + secRow('staff', 'ستاف', c) + secRow('bar', 'بار', c)) +
           '<div class="cr"><span class="k">باسورد المدير:</span> <code>••••••</code></div>' +
           '<div class="cr" style="margin-top:6px">' +
             '<button class="ghost mini" data-reveal="' + c.slug + '" data-nm="' + c.name + '">إظهار</button>' +
@@ -383,7 +384,7 @@ function load(){
         '<td><div class="acts">' +
           '<button class="ghost" data-logo="' + c.slug + '" data-nm="' + c.name + '" data-has="' + (c.hasLogo ? 1 : 0) + '">لوجو</button>' +
           '<button class="ghost" data-menu="' + c.slug + '">منيو</button>' +
-          '<button class="ghost" data-feat="' + c.slug + '" data-nm="' + c.name + '">المميزات</button>' +
+          (c.roleProfile === 'orders-admin-v1' ? '' : '<button class="ghost" data-feat="' + c.slug + '" data-nm="' + c.name + '">المميزات</button>') +
           '<button class="ghost" data-qr="' + c.slug + '" data-nm="' + c.name + '" data-tb="' + c.tables + '">QR الطاولات</button>' +
           '<button class="ghost" data-slug="' + c.slug + '" data-st="' + (on?'off':'active') + '">' + (on?'إيقاف':'تشغيل') + '</button>' +
           '<button class="ghost" data-del="' + c.slug + '" data-nm="' + c.name + '">مسح</button>' +
@@ -683,17 +684,8 @@ function featTreeWire(c){
     };
   });
 }
-var createDefaults=null;
-function loadFeatDefs(){
-  return post('api=platformInfo&tok=' + encodeURIComponent(TOK)).then(function(r){
-    if(!r||!r.ok||!Array.isArray(r.defs)||!r.defs.length) return null;
-    var o={}, keys=r.defs.map(function(d){return d[0];});
-    keys.forEach(function(k){o[k]='1';});
-    (r.groups||[]).forEach(function(g){
-      if((g[2]||[]).filter(function(k){return keys.indexOf(k)>=0;}).length>1)o['grp_'+g[0]]='1';
-    });
-    createDefaults=o; return o;
-  }).catch(function(){return null;});
+function loadFeatDefs(sl){
+  return post('api=platformInfo&tok='+encodeURIComponent(TOK)).then(function(r){return !!(r&&r.ok&&r.createProfile==='orders-admin-v1'&&(r.creationsOpen||(sl&&r.canarySlug===sl)));}).catch(function(){return false;});
 }
 
 $('addbtn').onclick = function(){
@@ -701,13 +693,13 @@ $('addbtn').onclick = function(){
   if(!nm || !sl){ $('addout').innerHTML = '<div class="err">اكتب الاسم والكود.</div>'; return; }
   $('addout').innerHTML = 'بيتجهز...';
   var _bgv = $('bg').value;
-  Promise.all([iconData(LG_NEW, 192, _bgv, nm), iconData(LG_NEW, 512, _bgv, nm), createDefaults||loadFeatDefs()]).then(function(ic){
-    if(!ic[2])return {error:'defaults_unavailable'};
+  Promise.all([iconData(LG_NEW, 192, _bgv, nm), iconData(LG_NEW, 512, _bgv, nm), loadFeatDefs(sl)]).then(function(ic){
+    if(!ic[2])return {error:'creation_paused'};
     var q = 'api=platformAdd&tok=' + encodeURIComponent(TOK) +
       '&name=' + encodeURIComponent(nm) + '&slug=' + encodeURIComponent(sl) +
       '&accent=' + encodeURIComponent($('ac').value) + '&bg=' + encodeURIComponent(_bgv) +
       '&currency=' + encodeURIComponent($('cu').value) + '&tables=' + encodeURIComponent($('tb').value) +
-      '&ft=' + encodeURIComponent(JSON.stringify(ic[2])) +
+      '&profile=orders-admin-v1' +
       (LG_NEW ? '&logo=' + encodeURIComponent(LG_NEW) : '') +
       (ic[0] ? '&i192=' + encodeURIComponent(ic[0]) + '&i512=' + encodeURIComponent(ic[1]) : '');
     return post(q);
@@ -717,8 +709,8 @@ $('addbtn').onclick = function(){
       $('addout').innerHTML =
         '<div class="ok">اتجهز ✔</div>' +
         '<div style="margin-top:8px">لينك الزبون:<br><code>' + link(r.slug) + '</code></div>' +
-        '<div style="margin-top:10px">كاشير: <code>' + (cdA.cashier || '') + '</code> · مطبخ: <code>' + (cdA.kitchen || '') + '</code></div>' +
-        '<div style="margin-top:4px">ستاف: <code>' + (cdA.staff || r.pin || '') + '</code> · بار: <code>' + (cdA.bar || '') + '</code></div>' +
+        (('cashier' in cdA || 'kitchen' in cdA) ? '<div style="margin-top:10px">كاشير: <code>' + (cdA.cashier || '') + '</code> · مطبخ: <code>' + (cdA.kitchen || '') + '</code></div>' : '') +
+        '<div style="margin-top:4px">ستاف: <code>' + (cdA.staff || r.pin || '') + '</code>' + ('bar' in cdA ? ' · بار: <code>' + (cdA.bar || '') + '</code>' : '') + '</div>' +
         '<div style="margin-top:4px">باسورد المدير: <code>' + (r.password || '') + '</code></div>' +
         '<div style="margin-top:8px;color:var(--muted);font-size:13px">الأكواد دي بتتسجل في سجل التدقيق وقت الإنشاء، وتقدر تشوفها تاني من «إظهار» في صف الكافيه (بكلمة سر المنصة).</div>' +
         '<div style="margin-top:8px;font-size:13px;color:' + (r.assets && r.assets.manifest ? 'var(--ok)' : 'var(--danger)') + '">' +
@@ -726,7 +718,7 @@ $('addbtn').onclick = function(){
       $('nm').value = ''; $('sl').value = '';
       load();
     } else {
-      var m = {defaults_unavailable:'إعدادات الكافيه الافتراضية لسه ما اتحمّلتش. جرب تاني.',exists:'الكود ده مستخدم قبل كده.', badslug:'الكود لازم حروف انجليزي صغيرة/أرقام، ٢ حرف على الأقل.', badname:'اكتب اسم الكافيه.', auth:'الجلسة خلصت، سجل دخول تاني.'};
+      var m = {creation_paused:'إنشاء الكافيهات الجديدة متوقف مؤقتاً.',exists:'الكود ده مستخدم قبل كده.', badslug:'الكود لازم حروف انجليزي صغيرة/أرقام، ٢ حرف على الأقل.', badname:'اكتب اسم الكافيه.', auth:'الجلسة خلصت، سجل دخول تاني.'};
       $('addout').innerHTML = '<div class="err">' + (m[r && r.error] || 'حصلت مشكلة.') + '</div>';
     }
   }).catch(function(){ $('addout').innerHTML = '<div class="err">مشكلة في الاتصال.</div>'; });
@@ -823,4 +815,3 @@ if(TOK) showApp(); else showLogin();
 </script>
 </body>
 </html>
-

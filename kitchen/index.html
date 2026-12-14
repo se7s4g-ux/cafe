@@ -177,7 +177,7 @@
     function sub(){
       var pw=String($('admPw').value||''); if(pw.length<4){ $('admPwErr').textContent='باسورد قصير'; return; }
       $('admPwErr').textContent='…';
-      raw('api=adminLogin&pw='+encodeURIComponent(pw)).then(function(j){
+      raw('api=adminLogin&screen=kitchen&pw='+encodeURIComponent(pw)).then(function(j){
         if(j&&j.ok&&j.token){ TOK=j.token; try{ localStorage.setItem(KEY,j.token); }catch(e){} try{ $('admPw').value=''; }catch(e){} $('admPwErr').textContent=''; hideGate(); poll(); }
         else { $('admPwErr').textContent=(j&&j.error==='locked')?'محاولات كتير، استنى شوية':'باسورد غلط'; }
       }).catch(function(){ $('admPwErr').textContent='مشكلة في الاتصال'; });

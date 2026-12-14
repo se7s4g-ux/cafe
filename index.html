@@ -537,7 +537,7 @@ let lang='ar', table=0, curCat=0, cart={}, pending=null;
 const EXEC_URL='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44uepsJlbVN0JCQSgDTYsULvgk_8A-K_szLF_GJKHx2K/exec';
 var OV_SLUG_EARLY=(function(){var s=ovSlugResolve();if(s){window.OV_SLUG=s;ovStampUrl(s);}return s;})();
 let CAFE_DEMO=false;
-fetch(EXEC_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:'api=info&k='+encodeURIComponent(window.OV_SLUG||'')}).then(function(r){return r.json()}).then(function(i){ if(i&&i.ok){ if(i.geo && i.geo.r) window.OV_GEO=i.geo; CAFE_DEMO=!!i.demo; if(i.maxTables) window.OV_TABLES=+i.maxTables||0; if(i.demo){ var b=document.createElement('div'); b.textContent='نسخة تجريبية - Demo'; b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;background:#b3261e;color:#fff;text-align:center;font:700 13px Cairo,Tahoma,sans-serif;padding:4px'; document.body.appendChild(b);} } }).catch(function(){});
+fetch(EXEC_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:'api=info&k='+encodeURIComponent(window.OV_SLUG||'')}).then(function(r){return r.json()}).then(function(i){ if(i&&i.ok){ window.OV_CLASSIC=i.roleProfile==='orders-admin-v1'; if(i.geo && i.geo.r) window.OV_GEO=i.geo; CAFE_DEMO=!!i.demo; if(i.maxTables) window.OV_TABLES=+i.maxTables||0; if(i.demo){ var b=document.createElement('div'); b.textContent='نسخة تجريبية - Demo'; b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;background:#b3261e;color:#fff;text-align:center;font:700 13px Cairo,Tahoma,sans-serif;padding:4px'; document.body.appendChild(b);} } }).catch(function(){});
 function cafePost(q){
   /* Apps Script can drop the first request (cold start, stale mobile connection, an HTML
      error page). Retry on a network error or a non-JSON reply. Every order carries a ck,
@@ -857,6 +857,7 @@ function resPaint(){
 }
 var RES_T=null;
 function resPoll(){
+  if(window.OV_CLASSIC)return;
   if(RES_T) clearInterval(RES_T);
   RES_T=setInterval(function(){ var r=resStored(); if(!r || r.status!=='new'){ clearInterval(RES_T); RES_T=null; return; } resCheck(false); },20000);
 }
@@ -977,6 +978,13 @@ window.OV_API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44
   fetch('https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44uepsJlbVN0JCQSgDTYsULvgk_8A-K_szLF_GJKHx2K/exec?api=info&k='+encodeURIComponent(SLUG),{cache:'no-store'}).then(function(r){return r.json()}).then(function(i){
     window.OVFEAT=(i&&i.features)||{}; try{ if(window.ovLangApply) window.ovLangApply(window.OVFEAT); }catch(e){} try{ ovFeatApply(); }catch(e){}
     if(!i||!i.ok){document.title='كافيه غير معروف';var b=document.createElement('div');b.style.cssText='position:fixed;inset:0;z-index:99999;background:#111;color:#fff;font:16px Cairo,Tahoma,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px';b.textContent='الكافيه ده مش موجود أو اللينك غلط.';document.body.appendChild(b);return;}
+    if(i.roleProfile==='orders-admin-v1'){
+      window.OV_CLASSIC=true;
+      ['resStatus','resWrap','perks','ovFoot','rateBtn'].forEach(function(id){var el=document.getElementById(id);if(el)el.remove();});
+      var rb=document.querySelector('[onclick="resOpen()"]');if(rb)rb.remove();
+      T.ar.billSub='اطلب الحساب من الطاقم'; T.en.billSub='Ask staff for the bill';
+      var bl=document.querySelector('[data-t="billSub"]');if(bl)bl.textContent=T[lang].billSub;
+    }
     var nm=i.name||'';
     if(nm)document.title=nm;
     if(nm){ try{ localStorage.setItem('ov_brand_'+SLUG, JSON.stringify({n:nm,a:i.accent||'',g:i.bg||'',l:i.logo||''})); }catch(e){} }
@@ -1008,6 +1016,7 @@ var PERK = { code: '', disc: 0, use: false, val: 0, bal: 0, pv: 0, min: 100, rea
 function perkEl(id) { return document.getElementById(id); }
 function perkMoney(x) { return Math.max(0, Math.round((x) * 100) / 100); }
 function perkRefresh() {
+  if(window.OV_CLASSIC)return;
   var b = perkEl('perks'); if (!b) return;
   var has = (typeof cart !== 'undefined') && Object.keys(cart).length > 0;
   b.classList.toggle('show', !!has);

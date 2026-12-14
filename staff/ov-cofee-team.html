@@ -19,11 +19,19 @@ html,body{margin:0;background:#0a1a12;color:#fff;font:16px Tahoma,Arial,sans-ser
     document.getElementById('cashier').setAttribute('aria-pressed',String(role==='cashier'));
     host.appendChild(frame);active=role;
   }
+  function showLegacy(){
   nav.hidden=false;
   ['staff','cashier'].forEach(function(role){document.getElementById(role).onclick=function(){show(role);};});
   // Empty the frame before history caching; an earlier login is never kept as a back entry.
   addEventListener('pagehide',clear);
   addEventListener('pageshow',function(e){if(e.persisted)show('staff');});
   show('staff');
+  }
+  var api='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44uepsJlbVN0JCQSgDTYsULvgk_8A-K_szLF_GJKHx2K/exec';
+  fetch(api+'?api=info&k='+encodeURIComponent(slug),{cache:'no-store'}).then(function(r){return r.json();}).then(function(i){
+    if(!i||!i.ok){host.textContent='الكافيه مش متاح حالياً';return;}
+    if(i.roleProfile==='orders-admin-v1'){location.replace('./?c='+encodeURIComponent(slug));return;}
+    showLegacy();
+  }).catch(function(){host.textContent='مشكلة في الاتصال، حدّث الصفحة وحاول تاني.';});
 })();
 </script></body></html>
