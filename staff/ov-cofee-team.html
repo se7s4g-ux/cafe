@@ -1,0 +1,29 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>طاقم الكافيه</title>
+<style>
+html,body{margin:0;background:#0a1a12;color:#fff;font:16px Tahoma,Arial,sans-serif;height:100%;overflow:hidden}body{display:flex;flex-direction:column;height:100dvh}nav{display:flex;align-items:center;gap:8px;padding:max(8px,env(safe-area-inset-top)) 12px 8px;background:#10291d;border-bottom:1px solid #617265}nav b{flex:1;font-size:.9rem}button{font:inherit;color:#fff;background:#183529;border:1px solid #83978b;border-radius:9px;padding:9px 12px;min-height:42px;cursor:pointer}button[aria-pressed=true]{background:#e2be67;color:#161d17;border-color:#e2be67;font-weight:bold}main{flex:1;min-height:0}iframe{display:block;width:100%;height:100%;border:0;background:#0a1a12}[hidden]{display:none}form{padding:20px}input{font:inherit;padding:10px;max-width:50vw}
+</style></head><body><nav aria-label="تبديل الشاشة" hidden><b>شاشات الطاقم</b><button id="staff" type="button">الستاف</button><button id="cashier" type="button">الكاشير</button></nav><main id="screen"></main>
+<form id="pick" hidden><label for="code">كود الكافيه</label> <input id="code" required pattern="[a-zA-Z0-9-]{2,}" autocomplete="off" autocapitalize="none"> <button>فتح</button></form>
+<script>
+(function(){
+  var q=new URLSearchParams(location.search), slug='ov-cofee', nav=document.querySelector('nav'), host=document.getElementById('screen'), active='';
+  if(q.has('c')&&q.get('c')!==slug){host.textContent='الرابط ده مخصص لـ OV فقط';return;}
+  q.set('c',slug); if(location.search!=='?'+q.toString()) history.replaceState(null,'',location.pathname+'?'+q.toString());
+  function clear(){host.replaceChildren();active='';}
+  function show(role){
+    if(active===role)return;
+    clear();
+    var frame=document.createElement('iframe'); frame.title=role==='cashier'?'شاشة الكاشير':'شاشة الستاف';
+    var args=new URLSearchParams({c:slug,shared:'1'}); if(role==='staff'&&q.get('demo')==='1')args.set('demo','1');
+    frame.src=(role==='cashier'?'ov-cofee-cashier.html':'ov-cofee-board.html')+'?'+args.toString();
+    document.getElementById('staff').setAttribute('aria-pressed',String(role==='staff'));
+    document.getElementById('cashier').setAttribute('aria-pressed',String(role==='cashier'));
+    host.appendChild(frame);active=role;
+  }
+  nav.hidden=false;
+  ['staff','cashier'].forEach(function(role){document.getElementById(role).onclick=function(){show(role);};});
+  // Empty the frame before history caching; an earlier login is never kept as a back entry.
+  addEventListener('pagehide',clear);
+  addEventListener('pageshow',function(e){if(e.persisted)show('staff');});
+  show('staff');
+})();
+</script></body></html>
