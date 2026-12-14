@@ -414,7 +414,7 @@ function render(){
         inner += '<div class="note">'+TYPE_LABEL[r.type]+'</div>';
         if(r.type==='bill' && r.items && r.items[0]){ inner += '<div class="total">الدفع: '+r.items[0].n+'</div>'; }
       }
-      if(r.type==='order'){ inner += '<button class="step-btn" onclick="printSlip(\''+r.id+'\')">🖨 طباعة الإيصال</button>'; }
+      if(r.type==='order' && window.OV_PROFILE_READY && !window.OV_CLASSIC){ inner += '<button class="step-btn" onclick="printSlip(\''+r.id+'\')">🖨 طباعة الإيصال</button>'; }
       const nx = NEXT[st];
       if(nx){ inner += '<button class="step-btn'+(st==='preparing'?' ready':'')+'" onclick="setStatus(\''+r.id+'\',\''+nx[0]+'\')">'+nx[1]+'</button>'; }
       div.innerHTML=inner;
@@ -532,7 +532,7 @@ function askEnd(t){
       '<button id="endGo" type="button" style="width:100%;margin-top:14px;font-family:inherit;font-size:17px;font-weight:800;padding:14px;border-radius:14px;border:0;background:var(--danger);color:var(--on-danger);cursor:pointer">🏁 إنهاء الطاولة</button>';
     ov.querySelector('#endGo').onclick=function(){
       var go=ov.querySelector('#endGo'); go.disabled=true; go.textContent='بيبعت...';
-      if(window.OVFEAT && String(window.OVFEAT.feat_tables_manual)==='0'){ alert('الفتح والغلق اليدوي مش مفعّل في التطبيق ده'); return; }
+      if(!window.OV_CLASSIC && window.OVFEAT && String(window.OVFEAT.feat_tables_manual)==='0'){ alert('الفتح والغلق اليدوي مش مفعّل في التطبيق ده'); return; }
       api('api=endTable&t='+t).then(function(r){
         if(r&&r.ok){ close(); flash('تم إنهاء الطاولة '+t+' — '+fmtN(r.total)+' '+(window.OV_CURRENCY||'')); refreshTables(); poll(); }
         else { ov.querySelector('#endMsg').textContent=(r&&r.error==='empty')?'الطاولة مفيهاش طلبات مفتوحة':'مقدرتش أنهي الطاولة'; go.disabled=false; go.textContent='🏁 إنهاء الطاولة'; }
@@ -731,6 +731,7 @@ window.OV_API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44
   if(!SLUG){ovAskSlug();return;}
   fetch('https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44uepsJlbVN0JCQSgDTYsULvgk_8A-K_szLF_GJKHx2K/exec?api=info&k='+encodeURIComponent(SLUG),{cache:'no-store'}).then(function(r){return r.json()}).then(function(i){
     if(i&&i.tz){ window.OVTZ=String(i.tz); try{ if(typeof render==='function') render(); }catch(e){} }
+    if(i&&i.ok){window.OV_PROFILE_READY=true;window.OV_CLASSIC=i.roleProfile==='orders-admin-v1';if(window.OV_CLASSIC){['resStrip','addOrdBtn'].forEach(function(id){var el=document.getElementById(id);if(el)el.remove();});}try{__rsig='';render();}catch(e){}}
     window.OVFEAT=(i&&i.features)||{}; try{ ovFeatApply(); }catch(e){}
     if(!i||!i.ok){try{window.ovSetManifest({});}catch(e){} document.title='كافيه غير معروف';var b=document.createElement('div');b.style.cssText='position:fixed;inset:0;z-index:99999;background:#111;color:#fff;font:16px Cairo,Tahoma,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px';b.textContent='الكافيه ده مش موجود أو اللينك غلط.';document.body.appendChild(b);return;}
     var nm=arOnly(i.name||'');
