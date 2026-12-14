@@ -113,14 +113,6 @@ code{white-space:nowrap;word-break:keep-all}
     <div class="lgnote" id="lgn">لو سبتها فاضية، هيظهر أول حرف من اسم الكافيه زي دلوقتي. الصورة بتتصغر تلقائي قبل الحفظ.</div>
     <label>العملة</label><input id="cu" value="ج.م">
     <label>عدد الطاولات</label><input id="tb" type="number" value="20" min="1" max="200">
-    <div style="display:flex;align-items:center;gap:8px;margin-top:14px">
-      <label style="margin:0;flex:1">المميزات اللي تبدأ شغالة في الكافيه الجديد</label>
-      <button id="cfeatFoldBtn" class="ghost mini" type="button" aria-expanded="false" title="فتح المميزات">▾</button>
-    </div>
-    <div id="cfeatBody" style="display:none">
-      <div id="featBox" style="margin:6px 0 4px"></div>
-      <div style="font-size:12px;color:var(--muted);margin-bottom:10px">اللي مش متعلّم عليه ما يظهرش للعميل ولا لموظفينه. تقدر تغيرها بعدين من كارت المميزات في صفحة المدير.</div>
-    </div>
     <button id="addbtn">إضافة وتجهيز</button>
     <div id="addout" style="margin-top:12px"></div>
   </div>
@@ -691,31 +683,31 @@ function featTreeWire(c){
     };
   });
 }
+var createDefaults=null;
 function loadFeatDefs(){
-  post('api=platformInfo&tok=' + encodeURIComponent(TOK)).then(function(r){
-    if(!r || !r.ok || !r.defs) return;
-    var box = $('featBox'); if(!box || box.getAttribute('data-on') === '1') return;
-    var all = {}; r.defs.forEach(function(d){ all[d[0]] = 1; });
-    var gall = {}; (r.groups || []).forEach(function(g){ gall[g[0]] = 1; });
-    box.innerHTML = featTreeHtml(r.defs, r.groups || [], all, gall);
-    featTreeWire(box);
-    box.setAttribute('data-on', '1');
-  }).catch(function(){});
+  return post('api=platformInfo&tok=' + encodeURIComponent(TOK)).then(function(r){
+    if(!r||!r.ok||!Array.isArray(r.defs)||!r.defs.length) return null;
+    var o={}, keys=r.defs.map(function(d){return d[0];});
+    keys.forEach(function(k){o[k]='1';});
+    (r.groups||[]).forEach(function(g){
+      if((g[2]||[]).filter(function(k){return keys.indexOf(k)>=0;}).length>1)o['grp_'+g[0]]='1';
+    });
+    createDefaults=o; return o;
+  }).catch(function(){return null;});
 }
-try { loadFeatDefs(); } catch(e){}
-[1200,2500,4000,7000,11000].forEach(function(ms){ setTimeout(function(){ try { loadFeatDefs(); } catch(e){} }, ms); });
 
 $('addbtn').onclick = function(){
   var nm = $('nm').value.trim(), sl = $('sl').value.trim().toLowerCase();
   if(!nm || !sl){ $('addout').innerHTML = '<div class="err">اكتب الاسم والكود.</div>'; return; }
   $('addout').innerHTML = 'بيتجهز...';
   var _bgv = $('bg').value;
-  Promise.all([iconData(LG_NEW, 192, _bgv, nm), iconData(LG_NEW, 512, _bgv, nm)]).then(function(ic){
+  Promise.all([iconData(LG_NEW, 192, _bgv, nm), iconData(LG_NEW, 512, _bgv, nm), createDefaults||loadFeatDefs()]).then(function(ic){
+    if(!ic[2])return {error:'defaults_unavailable'};
     var q = 'api=platformAdd&tok=' + encodeURIComponent(TOK) +
       '&name=' + encodeURIComponent(nm) + '&slug=' + encodeURIComponent(sl) +
       '&accent=' + encodeURIComponent($('ac').value) + '&bg=' + encodeURIComponent(_bgv) +
       '&currency=' + encodeURIComponent($('cu').value) + '&tables=' + encodeURIComponent($('tb').value) +
-      '&ft=' + encodeURIComponent(JSON.stringify((function(){ var o = {}, bs = document.querySelectorAll('#featBox [data-fk]'); for (var i = 0; i < bs.length; i++) o[bs[i].getAttribute('data-fk')] = bs[i].checked ? '1' : '0'; var gs = document.querySelectorAll('#featBox [data-gk]'); for (var gi = 0; gi < gs.length; gi++) o[gs[gi].getAttribute('data-gk')] = gs[gi].checked ? '1' : '0'; return o; })())) +
+      '&ft=' + encodeURIComponent(JSON.stringify(ic[2])) +
       (LG_NEW ? '&logo=' + encodeURIComponent(LG_NEW) : '') +
       (ic[0] ? '&i192=' + encodeURIComponent(ic[0]) + '&i512=' + encodeURIComponent(ic[1]) : '');
     return post(q);
@@ -734,7 +726,7 @@ $('addbtn').onclick = function(){
       $('nm').value = ''; $('sl').value = '';
       load();
     } else {
-      var m = {exists:'الكود ده مستخدم قبل كده.', badslug:'الكود لازم حروف انجليزي صغيرة/أرقام، ٢ حرف على الأقل.', badname:'اكتب اسم الكافيه.', auth:'الجلسة خلصت، سجل دخول تاني.'};
+      var m = {defaults_unavailable:'إعدادات الكافيه الافتراضية لسه ما اتحمّلتش. جرب تاني.',exists:'الكود ده مستخدم قبل كده.', badslug:'الكود لازم حروف انجليزي صغيرة/أرقام، ٢ حرف على الأقل.', badname:'اكتب اسم الكافيه.', auth:'الجلسة خلصت، سجل دخول تاني.'};
       $('addout').innerHTML = '<div class="err">' + (m[r && r.error] || 'حصلت مشكلة.') + '</div>';
     }
   }).catch(function(){ $('addout').innerHTML = '<div class="err">مشكلة في الاتصال.</div>'; });
@@ -832,21 +824,3 @@ if(TOK) showApp(); else showLogin();
 </body>
 </html>
 
-<script>
-/* المميزات في نموذج الكافيه الجديد: بيتقفل ويتفتح بسهم، مقفول من الأول وبيفتكر حالته */
-(function(){
-  var KEY='ov_plat_cfeatfold';
-  function apply(fold){
-    var body=document.getElementById('cfeatBody'), b=document.getElementById('cfeatFoldBtn');
-    if(!body||!b) return;
-    body.style.display = fold ? 'none' : '';
-    b.textContent = fold ? '▾' : '▴';
-    b.setAttribute('aria-expanded', fold ? 'false' : 'true');
-    b.title = fold ? 'فتح المميزات' : 'طي المميزات';
-  }
-  var folded=true; try{ var v=localStorage.getItem(KEY); if(v!==null) folded=(v==='1'); }catch(e){}
-  apply(folded);
-  var b=document.getElementById('cfeatFoldBtn');
-  if(b) b.onclick=function(){ folded=!folded; try{ localStorage.setItem(KEY, folded?'1':'0'); }catch(e){} apply(folded); };
-})();
-</script>
