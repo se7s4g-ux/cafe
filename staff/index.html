@@ -262,9 +262,14 @@ window.SF=(function(){
   "🔔 أعد تفعيل الإشعارات": "🔔 Re-enable notifications",
   "اللغة": "Language"
 };
-  var enabled=ovSlugResolve()==='ov-cofee', lang='ar', key='ov_staff_language_ov-cofee', bindings=new WeakMap();
-  if(enabled){try{if(localStorage.getItem(key)==='en')lang='en';}catch(e){} document.documentElement.setAttribute('data-sf-ov','');}
-  function applyDoc(){if(enabled){document.documentElement.lang=lang; document.documentElement.dir=lang==='en'?'ltr':'rtl';}}
+  var slug=ovSlugResolve(), isOv=slug==='ov-cofee', enabled=isOv, lang='ar', key='ov_staff_language_'+slug, bindings=new WeakMap();
+  function pref(){try{return localStorage.getItem(key)==='en'?'en':'ar';}catch(e){return 'ar';}}
+  if(enabled)lang=pref();
+  function applyDoc(){document.documentElement.toggleAttribute('data-sf-ov',enabled);document.documentElement.lang=lang;document.documentElement.dir=lang==='en'?'ltr':'rtl';}
+  function configure(profile){
+    var next=isOv||profile==='orders-admin-v1'; if(enabled===next)return;
+    enabled=next;lang=enabled?pref():'ar';applyDoc();paint(document);reset();
+  }
   applyDoc();
   function t(k){var v=Object.prototype.hasOwnProperty.call(table,k)?table[k]:null;return Array.isArray(v)?v[lang==='en'?1:0]:(lang==='en'&&v?v:k);}
   function clear(el){if(el){bindings.delete(el);el.removeAttribute('data-sf-bound');}}
@@ -287,7 +292,7 @@ window.SF=(function(){
   function name(v){if(lang!=='en')return arOnly(v);var p=String(v==null?'':v).split('|').map(function(a){return a.trim();}).filter(Boolean);return p.find(function(a){return /[a-z]/i.test(a)&&!/[\u0600-\u06ff]/.test(a);})||arOnly(v);}
   function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   function currency(){var s=window.OV_CURRENCY||'';var map={'ر.س':'SAR','ج.م':'EGP','د.إ':'AED','د.ك':'KWD','ر.ق':'QAR','ر.ع':'OMR','د.ب':'BHD'};return lang==='en'?(map[s]||s):s;}
-  return {t:t,paint:paint,msg:msg,bind:bind,clear:clear,name:name,esc:esc,currency:currency,lang:function(){return lang;},locale:function(){return lang==='en'?'en':'ar-EG';}};
+  return {t:t,paint:paint,msg:msg,bind:bind,clear:clear,name:name,esc:esc,currency:currency,configure:configure,lang:function(){return lang;},locale:function(){return lang==='en'?'en':'ar-EG';}};
 })();
 
 window.ovAskSlug=function(msg){
@@ -899,7 +904,7 @@ window.OV_API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44
   if(!SLUG){ovAskSlug();return;}
   fetch('https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44uepsJlbVN0JCQSgDTYsULvgk_8A-K_szLF_GJKHx2K/exec?api=info&k='+encodeURIComponent(SLUG),{cache:'no-store'}).then(function(r){return r.json()}).then(function(i){
     if(i&&i.tz){ window.OVTZ=String(i.tz); try{ if(typeof render==='function') render(); }catch(e){} }
-    if(i&&i.ok){window.OV_PROFILE_READY=true;window.OV_CLASSIC=i.roleProfile==='orders-admin-v1';if(window.OV_CLASSIC){['resStrip','addOrdBtn'].forEach(function(id){var el=document.getElementById(id);if(el)el.remove();});}try{__rsig='';render();}catch(e){}}
+    if(i&&i.ok){window.OV_PROFILE_READY=true;window.OV_CLASSIC=i.roleProfile==='orders-admin-v1';SF.configure(i.roleProfile);if(window.OV_CLASSIC){['resStrip','addOrdBtn'].forEach(function(id){var el=document.getElementById(id);if(el)el.remove();});}try{__rsig='';render();}catch(e){}}
     window.OVFEAT=(i&&i.features)||{}; try{ ovFeatApply(); }catch(e){}
     if(!i||!i.ok){try{window.ovSetManifest({});}catch(e){} document.title=SF.t("كافيه غير معروف");var b=document.createElement('div');b.style.cssText='position:fixed;inset:0;z-index:99999;background:#111;color:#fff;font:16px Cairo,Tahoma,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px';b.textContent=SF.t("الكافيه ده مش موجود أو اللينك غلط.");document.body.appendChild(b);return;}
     var nm=arOnly(i.name||'');
