@@ -337,7 +337,7 @@ window.OV_API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44
       Array.prototype.forEach.call(document.querySelectorAll('[id^="eK"]'),function(el){el.remove();});
       var gn=$('geoCard');if(gn){var p=gn.querySelector('p');if(p)p.textContent=p.textContent.replace(' حجز الطاولة شغال من أي مكان.','');}
       var extraLogout=$('ovOut');if(extraLogout)extraLogout.remove();
-      var settings=$('settingsBody');if(gn&&settings){gn.style.margin='0 0 14px';settings.insertBefore(gn,settings.firstChild);}
+      var settings=$('settingsBody');if(gn&&settings){gn.style.margin='0 0 14px';settings.insertBefore(gn,settings.lastElementChild);}
     }
     var nm=i.name||'';
     try{ localStorage.setItem('ov_brand_'+SLUG, JSON.stringify({n:nm,a:i.accent||'',g:i.bg||'',l:i.logo||''})); }catch(e){}
