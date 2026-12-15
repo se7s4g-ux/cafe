@@ -334,6 +334,19 @@ window.ovAskSlug=function(msg){
 
 .menu-view-note{display:none}
 html[data-ov-view-menu] .menu-view-note{display:block;color:var(--muted);font-size:14px;line-height:1.6;margin:11px 16px 3px;padding:10px 12px;border:1px solid var(--line);background:var(--card);border-radius:12px;text-align:start}
+/* OV-only browse menu, modelled on the original category tiles and large photo cards. */
+html[data-ov-view-menu] #s-menu{width:min(100%,1220px);margin-inline:auto}
+html[data-ov-view-menu] #items.ov-photo-grid{display:grid!important;grid-template-columns:minmax(0,1fr);gap:14px;padding-top:12px}
+html[data-ov-view-menu] #items .ov-photo-card{min-width:0;overflow:hidden;display:flex;flex-direction:column;align-items:stretch;gap:0;padding:0;margin:0;background:var(--card)}
+html[data-ov-view-menu] .ov-photo-frame{width:100%;aspect-ratio:16/10;background:var(--card2);display:grid;place-items:center;overflow:hidden}
+html[data-ov-view-menu] .ov-photo-frame img{display:block;width:100%;height:100%;min-width:0;min-height:0;object-fit:contain}
+html[data-ov-view-menu] .ov-photo-card .info{padding:15px 16px 17px;display:flex;flex-direction:column;gap:4px}
+html[data-ov-view-menu] .ov-photo-card .name{font-size:18px;line-height:1.35}
+html[data-ov-view-menu] .ov-photo-card .desc{font-size:13px;line-height:1.5;margin-bottom:4px}
+html[data-ov-view-menu] .ov-photo-card .price{font-size:17px;padding-top:6px;margin-top:auto}
+@media(min-width:660px){html[data-ov-view-menu] #items.ov-photo-grid,html[data-ov-view-menu] #cats{grid-template-columns:repeat(3,minmax(0,1fr))}html[data-ov-view-menu] #cats .wide{grid-column:auto}}
+@media(min-width:1000px){html[data-ov-view-menu] #items.ov-photo-grid ,html[data-ov-view-menu] #cats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
 html[data-ov-view-menu] #s-menu .cart-bar{display:none!important}
 </style>
 <script>(function(){function h(){var p=document.getElementById('perks');if(p)p.style.display='none';}if(document.readyState!=='loading')h();else document.addEventListener('DOMContentLoaded',h);})();</script>
@@ -638,6 +651,19 @@ if(qp.get('t')) table = +qp.get('t') || table;
 var CUR_EN={'\u0631.\u0633':'SAR','\u062c.\u0645':'EGP','\u062f.\u0625':'AED','\u062f.\u0643':'KWD','\u0631.\u0642':'QAR','\u062f.\u0628':'BHD','\u0631.\u0639':'OMR','\u062f.\u0623':'JOD','\u0644.\u0633':'SYP','\u062f.\u0644':'LYD','\u062f.\u062a':'TND','\u062f.\u062c':'DZD','\u062f.\u0645':'MAD'};
 function CUR(){ var c=(window.OV_CURRENCY||'').trim(); if(lang==='en'){ if(!c) return T.en.sar; if(CUR_EN[c]) return CUR_EN[c]; } return c || T[lang].sar; }
 window.ovRefresh=function(){ try{ applyLang(); }catch(e){} };
+const OV_PHOTO_ROOT='https://se7s4g-ux.github.io/cafe/assets/ovcafe/';
+const OV_ORIGINAL_PHOTO_REPAIRS=new Map([["الشيشة | Shisha","تفاحتين فاخر | Premium Double Apple","ov050.jpg","product_53_20260725_224030_13a761-75c278361988.jpg"],["الشيشة | Shisha","تغير راس | Head Change","ov051.jpg","product_55_20260728_161232_66c15a-ecd1cbeb6a25.jpg"],["الشيشة | Shisha","تفاحتين نعناع | Double Apple Mint","ov052.jpg","product_56_20260725_224947_116452-75c278361988.jpg"],["الشيشة | Shisha","تفاحتين مكس | Double Apple Mix","ov053.jpg","product_57_20260725_225052_8bdf0a-75c278361988.jpg"],["الشيشة | Shisha","لي قزاز الشيشة | Hookah Base Change","ov054.jpg","ov050.jpg"],["الشيشة | Shisha","بلوبيري | Blueberry","ov055.jpg","ov051.jpg"],["الشيشة | Shisha","عنب توت | Grape Berry","ov056.jpg","ov052.jpg"],["الشيشة | Shisha","ليمون نعناع | Lemon Mint","ov057.jpg","product_127_20260728_164624_265ab4-9e68154a6f5f.jpg"],["الشيشة | Shisha","لوف | Love","ov058.jpg","product_128_20260728_164758_864f0c-7ac5d9b63285.jpg"],["الشيشة | Shisha","عنب ساده | Plain Grape","ov059.jpg","product_129_20260728_165839_4a62b1-9bff2589bac3.jpg"],["الشيشة | Shisha","نعناع ساده | Plain Mint","ov060.jpg","ov053.jpg"],["الشيشة | Shisha","خوخ فاخر | Premium Peach","ov061.jpg","product_141_20260812_131833_8cb936-807178508a4b.jpg"],["الشيشة | Shisha","فرولة فاخر | Premium Strawberry","ov062.jpg","product_142_20260812_132002_892f59-9bff2589bac3.jpg"],["الشيشة | Shisha","عنب نعناع | Grape Mint","ov063.jpg","product_175_20260823_002129_2b51c3-32a1b0b10bad.jpg"],["الشيشة | Shisha","تفحتين نعناع | Double Apple Mint","ov064.jpg","product_188_20260825_205006_a0efb4-32a1b0b10bad.jpg"],["ساندوتشات | Sandwiches","بيف كساديا | Beef Quesadilla","ov065.jpg","ov054.jpg"],["ساندوتشات | Sandwiches","كاساديا دجاج | Chicken Quesadilla","ov066.jpg","ov055.jpg"],["ساندوتشات | Sandwiches","برجر لحم | Beef Burger","ov067.jpg","ov056.jpg"],["ساندوتشات | Sandwiches","ساندوتش بيض | Egg Sandwich","ov068.jpg","product_189_20260825_210033_31f4bf-bd2722ce7834.jpg"],["ساندوتشات | Sandwiches","زنجر  دجاج | Zinger Chicken","ov069.jpg","ov057.jpg"],["ساندوتشات | Sandwiches","ساندوتش ستيك مشروم | Steak Mushroom Sandwich","ov070.jpg","ov058.jpg"],["ساندوتشات | Sandwiches","ساندويتش فاهيتا دجاج | Chicken Fajita Sandwich","ov071.jpg","ov059.jpg"],["ساندوتشات | Sandwiches","ساندويتش فاهيتا لحم | Beef Fajita Sandwich","ov072.jpg","ov060.jpg"],["الكوكتيلات | Cocktails","فلوريدا | Florida","ov073.jpg","ov061.jpg"],["الكوكتيلات | Cocktails","باور | Power","ov074.jpg","ov062.jpg"],["الكوكتيلات | Cocktails","أصفهاني | Isfahani","ov075.jpg","ov063.jpg"],["العصائر الطازجة | Fresh Juices","أفوكادو | Avocado","ov076.jpg","ov064.jpg"],["العصائر الطازجة | Fresh Juices","شمام | Cantaloupe","ov077.jpg","ov065.jpg"],["العصائر الطازجة | Fresh Juices","موز بالحليب | Banana with Milk","ov078.jpg","ov066.jpg"],["العصائر الطازجة | Fresh Juices","جوافة | Guava","ov079.jpg","ov067.jpg"],["العصائر الطازجة | Fresh Juices","مانجو | Mango","ov080.jpg","ov062.jpg"],["العصائر الطازجة | Fresh Juices","برتقال | Orange","ov081.jpg","ov069.jpg"],["العصائر الطازجة | Fresh Juices","أناناس | Pineapple","ov082.jpg","ov070.jpg"],["العصائر الطازجة | Fresh Juices","فراولة | Strawberry","ov083.jpg","ov071.jpg"],["العصائر الطازجة | Fresh Juices","بطيخ | Watermelon","ov084.jpg","ov072.jpg"],["المقبلات | Appetizers","تندر تشكن | Chicken Tenders","ov085.jpg","ov073.jpg"],["المقبلات | Appetizers","فرايز | French Fries","ov086.jpg","ov074.jpg"],["المقبلات | Appetizers","موتزاريلا ستيكس | Mozzarella Sticks","ov087.jpg","ov075.jpg"],["المقبلات | Appetizers","أونيون رينجز | Onion Rings","ov088.jpg","ov076.jpg"],["المشروبات الساخنه | Hot Drinks","يانسون | Anise","ov089.jpg","ov077.jpg"],["المشروبات الساخنه | Hot Drinks","شاي فواكه | Fruit Tea","ov090.jpg","ov078.jpg"],["المشروبات الساخنه | Hot Drinks","شاي أخضر | Green Tea","ov091.jpg","ov079.jpg"],["المشروبات الساخنه | Hot Drinks","ليمون زنجبيل بالعسل | Lemon Ginger with Honey","ov092.jpg","ov080.jpg"],["المشروبات الساخنه | Hot Drinks","هوت شوكليت | Hot Chocolate","ov093.jpg","ov081.jpg"],["المشروبات الساخنه | Hot Drinks","هوت سيدر | Hot Cider","ov094.jpg","ov082.jpg"],["المشروبات الساخنه | Hot Drinks","شاي كرك | Karak Tea","ov095.jpg","ov083.jpg"],["المشروبات الساخنه | Hot Drinks","شاي بالحليب | Tea with Milk","ov096.jpg","ov084.jpg"],["المشروبات الساخنه | Hot Drinks","شاي أحمر | Black Tea","ov097.jpg","product_45_20260725_214103_71a50e-4acf208d4ae2.jpg"],["المشروبات الساخنه | Hot Drinks","شاي طائفي | Taifi Tea","ov098.jpg","product_46_20260725_220032_6cf7fa-d481b0250ff2.jpg"],["المشروبات الساخنه | Hot Drinks","سحلب بالمكسرات | Sahlab with Nuts","ov099.jpg","product_131_20260828_235313_aede3d-c9be0d02d4dd.jpg"],["المشروبات الساخنه | Hot Drinks","سحلب بالفاكهه | Sahlab with Fruit","ov100.jpg","product_132_20260828_235853_73536d-73d166fe8c54.jpg"],["المشروبات الساخنه | Hot Drinks","شاي عالجمر | Charcoal Tea","ov101.jpg","ov085.jpg"],["المشروبات الساخنه | Hot Drinks","براد شاي عالجمر | Charcoal Tea Pot","ov102.jpg","ov086.jpg"],["المشروبات الساخنه | Hot Drinks","مشروب ساخن فتلتين | Hot Drink (Two Wicks)","ov103.jpg","ov087.jpg"],["المشروبات الساخنه | Hot Drinks","القهوة العربية | Arabic Coffee","ov104.jpg","product_114_20260727_175520_9645cd-c8f63d81c760.jpg"],["قهوه تركي | Turkish Coffee","كاسة قهوة عربي | Cup of Arabic Coffee","ov105.jpg","product_139_20260809_172142_633726-4222bff71a0a.jpg"],["قهوه تركي | Turkish Coffee","قهوة بندق | Hazelnut Coffee","ov106.jpg","ov088.jpg"],["قهوه تركي | Turkish Coffee","قهوة نوتيلا | Nutella Coffee","ov107.jpg","ov089.jpg"],["قهوه تركي | Turkish Coffee","قهوة تركي دبل | Double Turkish Coffee","ov108.jpg","ov090.jpg"],["قهوه تركي | Turkish Coffee","قهوة تركي سنجل | Single Turkish Coffee","ov109.jpg","ov091.jpg"],["قهوه تركي | Turkish Coffee","قهوه  فرنسي | French Coffee","ov110.jpg","ov092.jpg"],["المشروبات الغازيه | Soft Drinks","بيبسي | Pepsi","ov111.jpg","ov093.jpg"],["المشروبات الغازيه | Soft Drinks","7UP","ov112.jpg","ov094.jpg"],["المشروبات الغازيه | Soft Drinks","كود رد | Code Red","ov113.jpg","ov095.jpg"],["المشروبات الغازيه | Soft Drinks","هليستون | Hell Storm","ov114.jpg","ov096.jpg"],["المشروبات الغازيه | Soft Drinks","مياه غازية | Sparkling Water","","product_191_20260830_170858_506c75-4f5dbaf89836.jpg"]].map(([cat,item,before,after])=>[JSON.stringify([cat,item]),[before,after]]));
+function ovReferencePhoto(category,item){
+  const existing=String(item.img||'');
+  const change=OV_ORIGINAL_PHOTO_REPAIRS.get(JSON.stringify([category,item.n]));
+  if(!change||existing!==(change[0]?OV_PHOTO_ROOT+change[0]:''))return existing;
+  if(change[1].startsWith('product_'))return (window.OV_ORIGINAL_PHOTO_PACK||{})[change[1]]||'';
+  return OV_PHOTO_ROOT+change[1];
+}
+function ovLoadOriginalPhotoPack(){
+  if(!window.ovGuestMenuOnly())return Promise.resolve();
+  return new Promise(function(done){var script=document.createElement('script');script.src='assets/ovcafe/ov-photo-repair-v1.js';script.onload=done;script.onerror=done;document.head.appendChild(script);});
+}
 function loadMenu(){
   var s = window.OV_SLUG || OV_SLUG_EARLY || '';
   if(!s){ MENU=[]; MENU_LOADED=true; try{applyLang();}catch(e){} return; }
@@ -645,6 +671,7 @@ function loadMenu(){
     .then(function(r){ return r.json(); })
     .then(function(j){ if(j && j.ok && Array.isArray(j.cats)) MENU=j.cats; if(j && j.currency) window.OV_CURRENCY=j.currency; })
     .catch(function(){})
+    .then(function(){ return ovLoadOriginalPhotoPack(); })
     .then(function(){ MENU_LOADED=true; try{ applyLang(); }catch(e){} });
 }
 function applyLang(){
@@ -737,12 +764,14 @@ function showGrid(){
   inCat=false;
   document.getElementById('cats').style.display='grid';
   document.getElementById('items').style.display='none';
+  document.getElementById('items').classList.remove('ov-photo-grid');
   updateHead(); window.scrollTo(0,0);
 }
 function openCat(ci){
   curCat=ci; inCat=true;
   document.getElementById('cats').style.display='none';
   document.getElementById('items').style.display='block';
+  document.getElementById('items').classList.toggle('ov-photo-grid',window.ovGuestMenuOnly());
   renderItems(); updateHead(); window.scrollTo(0,0);
 }
 function openMenu(){ showGrid(); go('s-menu'); }
@@ -756,6 +785,20 @@ function renderItems(){
     const q = cart[key]||0;
     const row = document.createElement('div');
     row.className='item';
+    if(window.ovGuestMenuOnly()){
+      row.classList.add('ov-photo-card');
+      const name=bi(it.n,lang), imageUrl=ovReferencePhoto(MENU[curCat].ar,it);
+      if(/^https?:\/\//i.test(imageUrl)||/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(imageUrl)){
+        const frame=document.createElement('div'), picture=document.createElement('img');
+        frame.className='ov-photo-frame'; picture.alt=''; picture.loading=i<4?'eager':'lazy'; picture.decoding='async';
+        picture.addEventListener('error',()=>frame.remove(),{once:true}); picture.src=imageUrl;
+        frame.appendChild(picture); row.appendChild(frame);
+      }
+      const info=document.createElement('div'); info.className='info';
+      const add=(tag,cls,text)=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;info.appendChild(e);};
+      add('h3','name',name); if(it.d)add('p','desc',bi(it.d,lang)); add('p','price',it.p+' '+CUR());
+      row.appendChild(info); el.appendChild(row); return;
+    }
     const img = it.img ? `<img class="thumb" loading="lazy" src="${it.img}" alt="">` : '';
     row.innerHTML = `${img}<div class="info"><div class="name">${bi(it.n,lang)}</div>
       ${it.d?`<div class="desc">${bi(it.d,lang)}</div>`:''}
