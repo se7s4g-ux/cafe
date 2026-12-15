@@ -17,6 +17,12 @@ self.addEventListener('message', function (e) {
 });
 
 self.addEventListener('push', function (e) {
+  // A hint only. Foreground Staff still reads its own authenticated list.
+  e.waitUntil(self.clients.matchAll({ type: 'window' }).then(function (pages) {
+    pages.forEach(function (page) {
+      if (page.visibilityState === 'visible') page.postMessage({ type: 'ov-orders-changed' });
+    });
+  }).catch(function () {}));
   e.waitUntil((async function () {
     var items = [], dev = '';
     try { dev = await cfgGet('dev'); } catch (err) {}
