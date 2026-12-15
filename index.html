@@ -65,6 +65,9 @@ window.ovStampUrl=function(slug){
     history.replaceState(null,'',u);
   }catch(e){}
 };
+// Scope the view-only menu to the exact live OV café, including a cached home-screen URL.
+window.ovGuestMenuOnly=(function(){ var sl=ovSlugResolve();return function(){return sl==='ov-cofee';}; })();
+if(window.ovGuestMenuOnly())document.documentElement.setAttribute('data-ov-view-menu','');
 window.ovAskSlug=function(msg){
   var d=document.createElement('div');
   d.style.cssText='position:fixed;inset:0;z-index:2147483650;background:#111;color:#fff;font:16px Cairo,Tahoma,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;text-align:center;gap:14px;direction:rtl';
@@ -328,6 +331,10 @@ window.ovAskSlug=function(msg){
   .res-box .r2{display:flex;gap:8px}
   .res-box .send{border:0;border-radius:999px;padding:14px;background:var(--accent);color:var(--on-accent);font:800 15px Cairo,Tahoma,sans-serif;cursor:pointer}
   .res-box .close{border:0;background:transparent;color:var(--ink);opacity:.6;font:700 13px Cairo,Tahoma,sans-serif;padding:6px;cursor:pointer}
+
+.menu-view-note{display:none}
+html[data-ov-view-menu] .menu-view-note{display:block;color:var(--muted);font-size:14px;line-height:1.6;margin:11px 16px 3px;padding:10px 12px;border:1px solid var(--line);background:var(--card);border-radius:12px;text-align:start}
+html[data-ov-view-menu] #s-menu .cart-bar{display:none!important}
 </style>
 <script>(function(){function h(){var p=document.getElementById('perks');if(p)p.style.display='none';}if(document.readyState!=='loading')h();else document.addEventListener('DOMContentLoaded',h);})();</script>
 </head>
@@ -430,6 +437,7 @@ window.ovAskSlug=function(msg){
     <h2 id="menuH" data-t="menuTitle">المنيو</h2>
     <span class="table-pill"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 10h16M6 10v9M18 10v9M8 10V4h8v6"/></svg> <span id="menuTable"></span></span>
   </div>
+  <p class="menu-view-note" data-t="viewMenuNote">المنيو للعرض فقط. للطلب، كلم النادل.</p>
   <div class="catgrid" id="cats"></div>
   <div id="items" style="display:none"></div>
   <div class="cart-bar">
@@ -478,7 +486,7 @@ const T = {
     dir:'rtl', toggle:'EN',
     table:'طاولة', tagline:'اطلب من طاولتك بدون انتظار', tagline2:'اطلب أو نادِ النادل بضغطة واحدة',
     chooseLang:'اختر اللغة', welcome:'أهلاً بيك', heroHint:'كل اللي تحتاجه من مكانك',
-    rate:'تقييم', menu:'المنيو', menuSub:'تصفح الأصناف واطلب',
+    rate:'تقييم', menu:'المنيو', menuSub:'تصفح الأصناف واطلب', viewMenuNote:'المنيو للعرض فقط. للطلب، كلم النادل.',
     waiter:'نداء النادل', waiterSub:'نداء مباشر لطاولتك فوراً',
     bill:'طلب الفاتورة', billSub:'كاشير أو دفع إلكتروني',
     menuTitle:'المنيو', sendOrder:'إرسال الطلب', sar:'ر.س',
@@ -495,7 +503,7 @@ const T = {
     dir:'ltr', toggle:'ع',
     table:'Table', tagline:'Order from your table, no waiting', tagline2:'Order or call the waiter in one tap',
     chooseLang:'Choose language', welcome:'Welcome', heroHint:'Everything you need, right from your seat',
-    rate:'Rate us', menu:'Menu', menuSub:'Browse items and order',
+    rate:'Rate us', menu:'Menu', menuSub:'Browse items and order', viewMenuNote:'Browse the menu. To order, ask your waiter.',
     waiter:'Call Waiter', waiterSub:'Instant call to your table',
     bill:'Request Bill', billSub:'Cashier or e-payment',
     menuTitle:'Menu', sendOrder:'Send Order', sar:'SAR',
@@ -647,6 +655,11 @@ function applyLang(){
   document.querySelectorAll('[data-t]').forEach(el=>{
     const k = el.dataset.t;
     if(t[k]) el.textContent = t[k];
+    if(window.ovGuestMenuOnly()){
+      if(k==='menuSub')el.textContent=lang==='en'?'Browse items and prices':'تصفح الأصناف والأسعار';
+      if(k==='tagline')el.textContent=lang==='en'?'Browse the menu from your table':'شوف المنيو من طاولتك';
+      if(k==='tagline2')el.textContent=lang==='en'?'Browse the menu or call your waiter':'شوف المنيو أو نادي النادل';
+    }
   });
   document.getElementById('langToggle').textContent = t.toggle;
   ['langTable','homeTable','heroTable','menuTable'].forEach(id=>{
@@ -747,14 +760,15 @@ function renderItems(){
     row.innerHTML = `${img}<div class="info"><div class="name">${bi(it.n,lang)}</div>
       ${it.d?`<div class="desc">${bi(it.d,lang)}</div>`:''}
       <div class="price">${it.p} ${CUR()}</div></div>
-      <div class="qty"><button onclick="chg('${key}',-1)">−</button>
+      ${window.ovGuestMenuOnly()?'':`<div class="qty"><button onclick="chg('${key}',-1)">−</button>
       <span class="n" id="q_${key}">${q}</span>
-      <button onclick="chg('${key}',1)">+</button></div>`;
+      <button onclick="chg('${key}',1)">+</button></div>`}`;
     el.appendChild(row);
   });
   updateTotal();
 }
 function chg(key,d){
+  if(window.ovGuestMenuOnly())return;
   const wasEmpty = Object.keys(cart).length===0;
   cart[key] = Math.max(0,(cart[key]||0)+d);
   if(d>0 && wasEmpty){ try{ cafePost('api=tableStart&t='+table).catch(function(){}); }catch(e){} }
@@ -781,6 +795,7 @@ var OBK='ov_outbox_'+(window.OV_SLUG||''), OB_DEFINITE={table:1,type:1,items:1,t
 function obSave(o){ try{ localStorage.setItem(OBK,JSON.stringify(o)); }catch(e){} }
 function obClear(){ try{ localStorage.removeItem(OBK); }catch(e){} var b=document.getElementById('obBar'); if(b) b.remove(); }
 function obBar(show){
+  if(window.ovGuestMenuOnly())return;
   var b=document.getElementById('obBar');
   if(!show){ if(b) b.remove(); return; }
   var t=T[lang];
@@ -877,6 +892,7 @@ function resCheck(showToast){
 }
 window.resCheck=resCheck; window.resOpen=function(){ resOpen(); };
 function obDeliver(o,round){
+  if(window.ovGuestMenuOnly())return Promise.resolve();
   const t=T[lang];
   var payload={type:'order', table:o.table, items:o.items, total:o.total, ck:o.ck};
   if(o.extra){ for(var ek in o.extra){ if(Object.prototype.hasOwnProperty.call(o.extra,ek)) payload[ek]=o.extra[ek]; } }
@@ -890,8 +906,9 @@ function obDeliver(o,round){
     obBar(true);
   });
 }
-function placeOrder(){ geoAsk(function(){ placeOrderGo(); }); }
+function placeOrder(){ if(!window.ovGuestMenuOnly())geoAsk(function(){ placeOrderGo(); }); }
 function placeOrderGo(){
+  if(window.ovGuestMenuOnly())return;
   const t=T[lang];
   if(total===0){ toast(t.empty); return; }
   if(!table){ toast(t.tableFirst); askTable(function(){ placeOrder(); }); return; }
@@ -917,7 +934,7 @@ function placeOrderGo(){
   else { cart={}; renderItems(); setTimeout(()=>go('s-home'),500); obDeliver(o,0); }
 }
 /* an order saved a moment ago that never got its answer (page closed mid-send): send it again, same ck */
-(function(){ try{ OBK='ov_outbox_'+(window.OV_SLUG||''); var o=JSON.parse(localStorage.getItem(OBK)||'null'); if(!o) return; if(Date.now()-o.ts>180000){ localStorage.removeItem(OBK); return; } o.cart=null; setTimeout(function(){ obDeliver(o,0); },1200); }catch(e){} })();
+(function(){ try{ if(window.ovGuestMenuOnly())return; OBK='ov_outbox_'+(window.OV_SLUG||''); var o=JSON.parse(localStorage.getItem(OBK)||'null'); if(!o) return; if(Date.now()-o.ts>180000){ localStorage.removeItem(OBK); return; } o.cart=null; setTimeout(function(){ obDeliver(o,0); },1200); }catch(e){} })();
 
 /* ---------- نداء / فاتورة ---------- */
 function ask(kind){
