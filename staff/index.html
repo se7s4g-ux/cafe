@@ -120,6 +120,7 @@ window.ovFeatApply=function(){
 .tabs{display:flex;gap:8px;padding:10px 20px 0}
 .tabbtn{flex:1;font-family:inherit;cursor:pointer;border:1px solid var(--line);background:rgba(var(--accent-rgb),.08);color:var(--muted);border-radius:12px;padding:10px;font-weight:800;font-size:15px}
 .tabbtn.on{background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:var(--on-accent);border-color:var(--accent)}
+:where(.step-btn,.tchip,.tabbtn){touch-action:manipulation}
 #viewOrders{display:contents}
 #viewAdmin{display:none;flex:1}
 #viewAdmin iframe{width:100%;height:calc(100dvh - 135px);min-height:480px;border:0;display:block}
@@ -515,7 +516,15 @@ function flash(t){
   clearTimeout(window.__flashT);
   window.__flashT=setTimeout(function(){ ba.classList.add('hidden'); },6000);
 }
-function refreshTables(){ return api('api=tables').then(function(ts){ if(Array.isArray(ts)){ openTables=ts; renderTables(); } }).catch(function(){}); }
+var __tablePending=null, __tablePollQueued=false;
+function refreshTables(force){
+  if(__tablePending){
+    if(force) return __tablePending.then(function(){return refreshTables(false);});
+    return __tablePending;
+  }
+  __tablePending=api('api=tables').then(function(ts){ if(Array.isArray(ts)){ openTables=ts; renderTables(); } }).catch(function(){}).then(function(){__tablePending=null;});
+  return __tablePending;
+}
 function askEnd(t){
   if(!t) return;
   var ov=document.createElement('div');
@@ -537,7 +546,7 @@ function askEnd(t){
       var go=ov.querySelector('#endGo'); go.disabled=true; go.textContent='بيبعت...';
       if(!window.OV_CLASSIC && window.OVFEAT && String(window.OVFEAT.feat_tables_manual)==='0'){ alert('الفتح والغلق اليدوي مش مفعّل في التطبيق ده'); return; }
       api('api=endTable&t='+t).then(function(r){
-        if(r&&r.ok){ close(); flash('تم إنهاء الطاولة '+t+' — '+fmtN(r.total)+' '+(window.OV_CURRENCY||'')); refreshTables(); poll(); }
+        if(r&&r.ok){ close(); flash('تم إنهاء الطاولة '+t+' — '+fmtN(r.total)+' '+(window.OV_CURRENCY||'')); refreshTables(true); poll(); }
         else { ov.querySelector('#endMsg').textContent=(r&&r.error==='empty')?'الطاولة مفيهاش طلبات مفتوحة':'مقدرتش أنهي الطاولة'; go.disabled=false; go.textContent='🏁 إنهاء الطاولة'; }
       }).catch(function(){ ov.querySelector('#endMsg').textContent='مشكلة في الاتصال'; go.disabled=false; go.textContent='🏁 إنهاء الطاولة'; });
     };
@@ -559,7 +568,10 @@ function poll(){
       __pf=0;
       document.getElementById('conn').classList.remove('off');
       document.getElementById('connTxt').textContent='متصل';
-      if((__pn++)%2===0) return api('api=tables').then(function(ts){ if(Array.isArray(ts)){ openTables=ts; renderTables(); } }).catch(function(){});
+      if((__pn++)%2===0){
+        if(window.OV_CLASSIC){ if(!__tablePending) __tablePollQueued=true; }
+        else return refreshTables(false);
+      }
     }).catch(function(e){
       if(e&&(e.message==='auth'||e.message==='auth-stale')) return;
       /* one slow or busy reply is normal on the shared server: only show offline after 3 failures in a row, and keep retrying with backoff */
@@ -568,7 +580,11 @@ function poll(){
         document.getElementById('conn').classList.add('off');
         document.getElementById('connTxt').textContent='انقطع الاتصال';
       } else { document.getElementById('connTxt').textContent='متصل'; }
-    }).then(function(){ __pi=false; pollNext(__pf? Math.min(POLL_SECONDS*1000*Math.pow(1.6,__pf),20000) : POLL_SECONDS*1000); });
+    }).then(function(){
+      __pi=false;
+      pollNext(__pf? Math.min(POLL_SECONDS*1000*Math.pow(1.6,__pf),20000) : POLL_SECONDS*1000);
+      if(__tablePollQueued){ __tablePollQueued=false; refreshTables(false); }
+    });
 }
 
 /* ---------- وضع تجريبي ---------- */
