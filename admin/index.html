@@ -333,10 +333,11 @@ window.OV_API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44
     if(!i||!i.ok){document.title='كافيه غير معروف';var b=document.createElement('div');b.style.cssText='position:fixed;inset:0;z-index:99999;background:#111;color:#fff;font:16px Cairo,Tahoma,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px';b.textContent='الكافيه ده مش موجود أو اللينك غلط.';document.body.appendChild(b);return;}
     window.OV_CLASSIC=i.roleProfile==='orders-admin-v1';
     if(window.OV_CLASSIC){
-      ['repCard','resCard','taxCard','legalCard','pubCard','tzCard','mDest','rw_cashier','rw_kitchen','rw_bar'].forEach(function(id){var el=document.getElementById(id);if(el)el.remove();});
-      var rn=$('rolesNote');if(rn)rn.textContent='رمز شاشة الطلبات للطاقم فقط.';
+      ['repCard','resCard','taxCard','legalCard','pubCard','tzCard','mDest','rolesCard'].forEach(function(id){var el=document.getElementById(id);if(el)el.remove();});
       Array.prototype.forEach.call(document.querySelectorAll('[id^="eK"]'),function(el){el.remove();});
       var gn=$('geoCard');if(gn){var p=gn.querySelector('p');if(p)p.textContent=p.textContent.replace(' حجز الطاولة شغال من أي مكان.','');}
+      var extraLogout=$('ovOut');if(extraLogout)extraLogout.remove();
+      var settings=$('settingsBody');if(gn&&settings){gn.style.margin='0 0 14px';settings.insertBefore(gn,settings.firstChild);}
     }
     var nm=i.name||'';
     try{ localStorage.setItem('ov_brand_'+SLUG, JSON.stringify({n:nm,a:i.accent||'',g:i.bg||'',l:i.logo||''})); }catch(e){}
@@ -426,7 +427,7 @@ window.OV_API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44
   var tz=document.getElementById('tzCard'),menu=document.getElementById('menuCard');
   if(!tz||!menu)return;
   function byTitle(t){var h=document.querySelectorAll('.card > h2');for(var i=0;i<h.length;i++){if(h[i].textContent.replace(/\s+/g,' ').trim().indexOf(t)===0)return h[i].parentNode;}return null;}
-  var pw=byTitle('تغيير كلمة السر'),pin=byTitle('تغيير رمز الموظفين'),ac=byTitle('الإغلاق التلقائي');
+  var pw=byTitle('تغيير كلمة السر'),pin=document.getElementById('pinCard'),ac=document.getElementById('acCard');
   var card=document.createElement('div');card.className='card';card.id='settingsCard';
   var h=document.createElement('h2');h.textContent='الإعدادات';
   var b=document.createElement('button');b.type='button';b.id='setFold';b.className='sm';b.style.cssText='margin-inline-start:10px;padding:2px 10px;cursor:pointer';
@@ -667,7 +668,7 @@ MAP.adminResOn=['tok','on'];
       +'<button class="btn" id="rx_'+r+'" style="flex:1;padding:11px 16px">إيقاف</button>'
       +'</div><div class="err" id="rm_'+r+'"></div></div>';
   }
-  mk('rolesCard','<h2>أكواد الأقسام</h2><p class="note" id="rolesNote">كل قسم بيدخل بكوده من شاشته: الكاشير من شاشة الكاشير، المطبخ من شاشة المطبخ، الستاف من شاشة الستاف (بتعرض طلبات المطبخ والبار مع بعض)، والبار من شاشة البار. الكود بيفتح شاشته بس ومش بيفتح شاشة حد تاني. عايز تقفل شاشة حد؟ اضغط إيقاف.</p>'
+  if(!window.OV_CLASSIC) mk('rolesCard','<h2>أكواد الأقسام</h2><p class="note" id="rolesNote">كل قسم بيدخل بكوده من شاشته: الكاشير من شاشة الكاشير، المطبخ من شاشة المطبخ، الستاف من شاشة الستاف (بتعرض طلبات المطبخ والبار مع بعض)، والبار من شاشة البار. الكود بيفتح شاشته بس ومش بيفتح شاشة حد تاني. عايز تقفل شاشة حد؟ اضغط إيقاف.</p>'
     +roleRow('cashier','الكاشير','رمز من 4 لـ 8 أرقام')
     +roleRow('kitchen','المطبخ','رمز من 4 لـ 8 أرقام')
     +roleRow('staff','الستاف','رمز من 4 لـ 8 أرقام')
@@ -682,7 +683,7 @@ MAP.adminResOn=['tok','on'];
       var inp=$('rc_'+r); if(inp) inp.placeholder = on ? 'الكود متسجل — اكتب كود جديد لتغييره' : 'مفيش كود — اكتب رمز من 4 لـ 8 أرقام';
     });
   }
-  function rolesLoad(){ run('adminRoles',[TOK],rolePaint); }
+  function rolesLoad(){ if(!$('rolesCard')) return; run('adminRoles',[TOK],rolePaint); }
   function roleSet(r,pin){
     run('adminRoleSet',[TOK,r,pin],function(res){
       var m=$('rm_'+r); if(!m) return;
@@ -706,14 +707,6 @@ MAP.adminResOn=['tok','on'];
       var x=$('rx_'+r); if(x) x.onclick=function(){ if(confirm('إيقاف رمز '+ROLE_NAME[r]+'؟ اللي داخل بيه هيخرج.')) roleSet(r,''); };
     });
     rolesLoad();
-    /* classic preset (orders-admin-v1) has no cashier/kitchen/bar roles: keep only the staff row */
-    try{
-      fetch(EXEC+'?api=info&k='+encodeURIComponent(window.OV_SLUG||''),{cache:'no-store'}).then(function(r){return r.json()}).then(function(inf){
-        if(!inf||!inf.ok||inf.roleProfile!=='orders-admin-v1') return;
-        ['cashier','kitchen','bar'].forEach(function(rr){ var w=$('rw_'+rr); if(w)w.remove(); });
-        var nt=$('rolesNote'); if(nt) nt.textContent='القالب الكلاسيكي: رمز شاشة الطلبات للطاقم فقط.';
-      }).catch(function(){});
-    }catch(eRP){}
   },1100);
 
   /* the kitchen screen is a feature tick now (feat_kitchen), no separate card */
@@ -740,7 +733,7 @@ MAP.adminResOn=['tok','on'];
 (function(){
   var PFX='ov_adm';
   function mk(){
-    if(document.getElementById('ovOut')) return;
+    if(window.OV_CLASSIC||document.getElementById('ovOut')) return;
     var h=document.querySelector('header')||document.body;
     var b=document.createElement('button');
     b.id='ovOut'; b.type='button'; b.textContent='خروج';
