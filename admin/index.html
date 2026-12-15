@@ -155,7 +155,7 @@ var EXEC='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44uepsJ
 var MAP={adminData:['tok'],adminLogin:['pw'],adminLogout:['tok'],adminDevAction:['tok','id','act'],adminChangePw:['tok','old','nw'],adminChangePin:['tok','pin'],adminClearShift:['tok'],adminSetAutoClose:['tok','on','hour','min'],adminSetTimezone:['tok','tz'],adminSetPublic:['tok','review','pay'],adminRotateTopic:['tok'],adminTestNotify:['tok'],adminMenuGet:['tok'],adminMenuSave:['tok','json'],adminTax:['tok'],adminTaxSave:['tok','on','name','vat','addr','cr','rate','prefix','phone','email'],adminLegal:['tok'],adminLegalSave:['tok','terms','refund','privacy'],adminRoles:['tok'],adminRoleSet:['tok','r','pin'],adminSetGeo:['tok','lat','lng','r']};
 MAP.platformMenuGet=['tok'];MAP.platformMenuSave=['tok','json'];
 function run(fn,args,ok){if(PTOK&&(fn==='adminMenuGet'||fn==='adminMenuSave')){args=[PTOK].concat(args.slice(1));fn=(fn==='adminMenuGet'?'platformMenuGet':'platformMenuSave');}var q='api='+fn,k=MAP[fn];for(var i=0;i<k.length;i++)q+='&'+k[i]+'='+encodeURIComponent(args[i]);
- fetch(EXEC,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:q+'&k='+encodeURIComponent(window.OV_SLUG||'')}).then(function(r){return r.json()}).then(ok).catch(function(){var e=document.getElementById('lerr');if(e&&!document.getElementById('login').classList.contains('hidden')){e.textContent='مشكلة في الاتصال، جرب تاني';var b=document.getElementById('lbtn');if(b)b.disabled=false}})}
+ fetch(EXEC,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:q+'&k='+encodeURIComponent(window.OV_SLUG||'')}).then(function(r){return r.json()}).then(ok,function(){if(fn!=='adminLogin')return;var e=document.getElementById('lerr');if(e&&!document.getElementById('login').classList.contains('hidden')){e.textContent='مشكلة في الاتصال، جرب تاني';var b=document.getElementById('lbtn');if(b)b.disabled=false}}).catch(function(err){console.error('Admin render failed for '+fn,err);})}
 function showLogin(){TOK=null;try{localStorage.removeItem(OVAK)}catch(e){}$('app').classList.add('hidden');$('login').classList.remove('hidden');$('pw').value=''}
 function fdate(ms){var n=Number(ms);if(!n)return '';try{return new Date(n).toLocaleString('ar-EG',{timeZone:(window.OVTZ||undefined),day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});}catch(e){return new Date(n).toISOString().slice(0,16).replace('T',' ');}}
 function ago(ms,now){var s=Math.max(0,Math.round((now-ms)/1000));if(s<90)return 'متصل الآن';var m=Math.round(s/60);if(m<60)return 'آخر ظهور منذ '+m+' د';var h=Math.round(m/60);if(h<24)return 'آخر ظهور منذ '+h+' س';return 'آخر ظهور منذ '+Math.round(h/24)+' يوم'}
@@ -286,7 +286,7 @@ function saveMenu(){
   });
 }
 if(document.getElementById('mAdd'))document.getElementById('mAdd').onclick=addItem;
-function doLogin(){var pw=$('pw').value;if(!pw)return;$('lbtn').disabled=true;run('adminLogin',[pw],function(r){$('lbtn').disabled=false;
+function doLogin(){var pw=$('pw').value;if(!pw||$('lbtn').disabled)return;$('lerr').textContent='';$('lerr').style.color='';$('lbtn').disabled=true;run('adminLogin',[pw],function(r){$('lbtn').disabled=false;
  if(r&&r.ok){TOK=r.token;try{localStorage.setItem(OVAK,TOK)}catch(e){}$('lerr').textContent='';load(r.d)}
  else if(r&&r.error==='off'){$('lerr').style.color='var(--ink)';$('lerr').innerHTML='الكافيه موقوف دلوقتي.<br><span style="font-weight:400;font-size:13px;color:var(--muted)">رجع التشغيل من لوحة الكافيهات وبعدين حدّث الصفحة.</span>'} else $('lerr').textContent=(r&&r.error==='locked')?'محاولات كتير غلط. استنى 5 دقايق وجرب تاني.':'كلمة السر غلط'})}
 $('lbtn').onclick=doLogin;$('pw').onkeydown=function(e){if(e.key==='Enter')doLogin()};
@@ -546,7 +546,7 @@ MAP.adminResOn=['tok','on'];
       b.onclick=function(){ run('adminResSet',[TOK,b.getAttribute('data-r'),b.getAttribute('data-s')],function(){ resLoad(); }); };
     });
   }
-  function resLoad(){ if(!$('resCard'))return; run('adminResList',[TOK],resPaint); }
+  function resLoad(){ if(!TOK||!$('resCard'))return; run('adminResList',[TOK],resPaint); }
   setTimeout(function(){ var c=$('resOn'); if(c) c.onchange=function(){ run('adminResOn',[TOK,this.checked?'1':'0'],function(){ resLoad(); }); }; resLoad(); },700);
 
   /* ---- cafe location gate ---- */
@@ -622,7 +622,7 @@ MAP.adminResOn=['tok','on'];
     $('bizPhone').value=D.phone||''; $('bizEmail').value=D.email||'';
     $('taxNext').textContent='\u0631\u0642\u0645 \u0627\u0644\u0641\u0627\u062a\u0648\u0631\u0629 \u0627\u0644\u062c\u0627\u064a: '+(D.next||'')+(D.on?'':' (\u0627\u0644\u0641\u0648\u0627\u062a\u064a\u0631 \u0627\u0644\u0636\u0631\u064a\u0628\u064a\u0629 \u0645\u0648\u0642\u0648\u0641\u0629)');
   }
-  function taxLoad(){ if(!$('taxCard'))return; run('adminTax',[TOK],taxPaint); }
+  function taxLoad(){ if(!TOK||!$('taxCard'))return; run('adminTax',[TOK],taxPaint); }
   setTimeout(function(){
     var b=$('taxSave'); if(!b) return;
     b.onclick=function(){
@@ -644,7 +644,7 @@ MAP.adminResOn=['tok','on'];
     +'<div class="note" style="margin-bottom:6px">الخصوصية</div><textarea id="lgPrivacy" '+TA+'></textarea>'
     +'<button class="btn" id="lgSave">حفظ الصفحات</button><div class="err" id="lgMsg"></div>');
   function lgPaint(D){ if(D&&D.ok) OK.legal=1; if(!D||!D.ok) return; $('lgTerms').value=D.terms||''; $('lgRefund').value=D.refund||''; $('lgPrivacy').value=D.privacy||''; }
-  function legalLoad(){ if(!$('legalCard'))return; run('adminLegal',[TOK],lgPaint); }
+  function legalLoad(){ if(!TOK||!$('legalCard'))return; run('adminLegal',[TOK],lgPaint); }
   setTimeout(function(){
     var b=$('lgSave'); if(!b) return;
     b.onclick=function(){
@@ -683,7 +683,7 @@ MAP.adminResOn=['tok','on'];
       var inp=$('rc_'+r); if(inp) inp.placeholder = on ? 'الكود متسجل — اكتب كود جديد لتغييره' : 'مفيش كود — اكتب رمز من 4 لـ 8 أرقام';
     });
   }
-  function rolesLoad(){ if(!$('rolesCard')) return; run('adminRoles',[TOK],rolePaint); }
+  function rolesLoad(){ if(!TOK||!$('rolesCard')) return; run('adminRoles',[TOK],rolePaint); }
   function roleSet(r,pin){
     run('adminRoleSet',[TOK,r,pin],function(res){
       var m=$('rm_'+r); if(!m) return;
