@@ -554,12 +554,18 @@ function askEnd(t){
 }
 
 var __pi=false,__pf=0,__pn=0,__pt=null;
+var __pollStarted=0,__pushRefresh=false;
+function pushRefresh(){
+  if(!window.OV_CLASSIC||!STOK||window.__blocked||__pf||document.visibilityState!=='visible') return;
+  __pushRefresh=true;
+  if(!__pi) pollNext(Math.max(0,1000-(Date.now()-__pollStarted)));
+}
 function pollNext(ms){ clearTimeout(__pt); __pt=setTimeout(poll,ms); }
 function poll(){
   if(window.__blocked) return;
   if(!LIVE) return;
   if(__pi) return;
-  __pi=true; clearTimeout(__pt); devPing();
+  __pi=true; __pushRefresh=false; __pollStarted=Date.now(); clearTimeout(__pt); devPing();
   api('api=list').then(list=>{
       if(!Array.isArray(list)) throw new Error('bad');
       const srvIds=new Set(list.map(function(r){return r.id;}));
@@ -584,6 +590,7 @@ function poll(){
       __pi=false;
       pollNext(__pf? Math.min(POLL_SECONDS*1000*Math.pow(1.6,__pf),20000) : POLL_SECONDS*1000);
       if(__tablePollQueued){ __tablePollQueued=false; refreshTables(false); }
+      if(__pushRefresh) pushRefresh();
     });
 }
 
@@ -737,6 +744,9 @@ async function ovPush(ask){
     ovPushBtn(true,'🔔 أعد تفعيل الإشعارات'); return 'srv';
   }catch(e){ ovPushBtn(true,'🔔 فعّل إشعارات التطبيق'); return 'err'; }
 }
+try{ navigator.serviceWorker.addEventListener('message', function(e){
+  if(e.source===navigator.serviceWorker.controller && e.data && e.data.type==='ov-orders-changed') pushRefresh();
+}); }catch(e){}
 try{ navigator.serviceWorker.addEventListener('controllerchange', function(){ var t=''; try{t=localStorage.getItem(OVK('ov_ntok'))||''}catch(e){} if(t) ovTellSw(t); }); }catch(e){}
 setTimeout(function(){ var t=''; try{ t=localStorage.getItem(OVK('ov_ntok'))||''; }catch(e){} if(t) ovTellSw(t); ovPush(false); }, 2500);
 
