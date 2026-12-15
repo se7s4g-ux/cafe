@@ -745,16 +745,21 @@ $('pwbtn').onclick = function(){
 
 var QRC = {slug:'', name:'', tables:0};
 function openQr(slug, name, tables){
-  QRC = {slug:slug, name:name||slug, tables:Number(tables)||20};
+  var max = Number(tables);
+  if(!Number.isInteger(max) || max < 1 || max > 200) max = 0;
+  QRC = {slug:slug, name:name||slug, tables:max};
   $('qrn2').textContent = QRC.name;
-  $('qrn').value = QRC.tables;
+  $('qrn').max = $('qrone').max = max || 1;
+  $('qrn').value = max || ''; $('qrone').value = '';
+  $('qrall').disabled = $('qr1').disabled = !max;
   $('qrbox').classList.remove('hide');
-  $('qrmsg').textContent = '';
-  try{ CafeQr.preview($('qrprev'), CafeQr.link(slug,1), 150); }catch(e){}
+  $('qrmsg').textContent = !max ? 'عدد طاولات الكافيه مش متاح. حدّث القائمة وجرب تاني.' : '';
+  $('qrprev').style.display = max ? '' : 'none';
+  if(max){ try{ CafeQr.preview($('qrprev'), CafeQr.link(slug,1), 150); }catch(e){} }
   $('qrbox').scrollIntoView({behavior:'smooth', block:'start'});
 }
 function qrGo(tables){
-  if(!QRC.slug) return;
+  if(!QRC.slug || !QRC.tables || !tables.length || tables.some(function(t){return !qrTableOk(t);})) return;
   var m = $('qrmsg'); m.style.color = 'var(--muted)'; m.textContent = 'بيتجهز...';
   CafeQr.build({name:QRC.name, slug:QRC.slug, tables:tables}).then(function(blob){
     var a = document.createElement('a');
@@ -765,15 +770,16 @@ function qrGo(tables){
     m.style.color = 'var(--ok)'; m.textContent = 'اتنزل ✔';
   }).catch(function(){ m.style.color = 'var(--danger)'; m.textContent = 'حصلت مشكلة في التجهيز، جرب تاني.'; });
 }
+function qrTableOk(n){ return Number.isInteger(n) && n >= 1 && n <= QRC.tables; }
 $('qrall').onclick = function(){
-  var n = Number($('qrn').value || QRC.tables);
-  if(!(n >= 1 && n <= 200)){ $('qrmsg').textContent = 'اكتب عدد طاولات من ١ لـ ٢٠٠.'; return; }
+  var n = Number($('qrn').value);
+  if(!qrTableOk(n)){ $('qrmsg').textContent = 'اكتب عدد طاولات صحيح من 1 لـ ' + QRC.tables + '.'; return; }
   var t = []; for(var i=1;i<=n;i++) t.push(i);
   qrGo(t);
 };
 $('qr1').onclick = function(){
   var n = Number($('qrone').value);
-  if(!(n >= 1 && n <= 200)){ $('qrmsg').textContent = 'اكتب رقم طاولة من ١ لـ ٢٠٠.'; return; }
+  if(!qrTableOk(n)){ $('qrmsg').textContent = 'اكتب رقم طاولة صحيح من 1 لـ ' + QRC.tables + '.'; return; }
   qrGo([n]);
 };
 
