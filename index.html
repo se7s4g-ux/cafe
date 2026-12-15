@@ -307,6 +307,8 @@ window.ovAskSlug=function(msg){
     font-size:14.5px;font-weight:700;opacity:0;transition:all .3s;z-index:20;white-space:nowrap
   }
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  body.classic-touch :where(button,[role=button]){touch-action:manipulation}
+  body.classic-touch .toast{transition:opacity .12s,transform .12s}
 
   /* ---- perks (coupon + points) ---- */
   .perks{display:none;flex-direction:column;gap:8px;padding:10px 12px;margin-bottom:8px;background:var(--card);border:1.5px solid var(--accent-soft);border-radius:16px}
@@ -467,7 +469,7 @@ window.ovAskSlug=function(msg){
     <button class="close" onclick="resClose()" id="resCloseBtn">إغلاق</button>
   </div>
 </div>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 /* ---------- الترجمة ---------- */
@@ -879,7 +881,7 @@ function obDeliver(o,round){
   var payload={type:'order', table:o.table, items:o.items, total:o.total, ck:o.ck};
   if(o.extra){ for(var ek in o.extra){ if(Object.prototype.hasOwnProperty.call(o.extra,ek)) payload[ek]=o.extra[ek]; } }
   return cafePost('api=addRequest&p='+encodeURIComponent(JSON.stringify(payload))).then(function(r){
-    if(r&&r.ok){ obClear(); try{ perkReset(); }catch(eP){} toast(t.orderOk+(r.total!=null?(' - '+r.total):'')); return; }
+    if(r&&r.ok){ obClear(); try{ perkReset(); }catch(eP){} toast((window.OV_CLASSIC?resL('طلبك وصل للطاقم ✓','Order sent to staff ✓'):t.orderOk)+(r.total!=null?(' - '+r.total):'')); return; }
     var e=r&&r.error;
     if(e && OB_DEFINITE[e]){ obClear(); if(o.cart){ cart=o.cart; try{ renderItems(); }catch(x){} try{ go('s-menu'); }catch(x){} } geoRefuse(r,sendMsg(r)); return; }
     throw new Error(e||'retry');
@@ -910,8 +912,9 @@ function placeOrderGo(){
   var o={ck:ck, table:table, items:items, total:total, ts:now, cart:JSON.parse(JSON.stringify(cart)), extra:extra};
   obSave(o); OBK='ov_outbox_'+(window.OV_SLUG||'');
   ORDERING=true; setTimeout(function(){ ORDERING=false; }, 3000);
-  toast(t.orderSending); cart={}; renderItems(); setTimeout(()=>go('s-home'),500);
-  obDeliver(o,0);
+  toast(window.OV_CLASSIC?resL('جاري إرسال الطلب…','Sending your order…'):t.orderSending);
+  if(window.OV_CLASSIC){ obDeliver(o,0); cart={}; renderItems(); go('s-home'); }
+  else { cart={}; renderItems(); setTimeout(()=>go('s-home'),500); obDeliver(o,0); }
 }
 /* an order saved a moment ago that never got its answer (page closed mid-send): send it again, same ck */
 (function(){ try{ OBK='ov_outbox_'+(window.OV_SLUG||''); var o=JSON.parse(localStorage.getItem(OBK)||'null'); if(!o) return; if(Date.now()-o.ts>180000){ localStorage.removeItem(OBK); return; } o.cart=null; setTimeout(function(){ obDeliver(o,0); },1200); }catch(e){} })();
@@ -929,23 +932,34 @@ function ask(kind){
   document.getElementById('modalWrap').classList.add('show');
 }
 function closeModal(){ document.getElementById('modalWrap').classList.remove('show'); }
-function payPick(m){
+var SERVICE_SENDING={};
+function sendService(kind,method){
   const t=T[lang];
   closeModal();
-  geoAsk(function(pos){ var pl={type:'bill', table:table, items:[{n:(PAY_DEF[m]||PAY_DEF.card).ar, q:1}]}; if(pos){ pl.lat=pos.lat; pl.lng=pos.lng; pl.acc=pos.acc; }
-    sendToStaff(pl).then(function(r){ if(r && r.ok){ toast(t.billOk); } }).catch(function(){ toast(T[lang].connErr); }); });
+  if(!table){ toast(t.tableFirst); askTable(function(){ sendService(kind,method); }); return; }
+  if(SERVICE_SENDING[kind]) return;
+  geoAsk(function(pos){
+    if(SERVICE_SENDING[kind]) return;
+    SERVICE_SENDING[kind]=true;
+    var pl={type:kind,table:table};
+    if(kind==='bill') pl.items=[{n:(PAY_DEF[method]||PAY_DEF.card).ar,q:1}];
+    if(pos){ pl.lat=pos.lat; pl.lng=pos.lng; pl.acc=pos.acc; }
+    var notice=window.OV_CLASSIC?toast(kind==='waiter'?resL('جاري نداء النادل…','Calling the waiter…'):resL('جاري طلب الفاتورة…','Requesting the bill…'),true):null;
+    sendToStaff(pl).then(function(r){ if(r&&r.ok) toast(kind==='waiter'?t.waiterOk:t.billOk); }).catch(function(){}).finally(function(){
+      delete SERVICE_SENDING[kind];
+      if(notice!==null&&notice===TOAST_SEQ) document.getElementById('toast').classList.remove('show');
+    });
+  });
 }
-function confirmAsk(){
-  const t=T[lang];
-  closeModal();
-  if(!table){ toast(T[lang].tableFirst); askTable(function(){ confirmAsk(); }); return; }
-  geoAsk(function(pos){ var pl={type:pending, table:table}; if(pos){ pl.lat=pos.lat; pl.lng=pos.lng; pl.acc=pos.acc; }
-    sendToStaff(pl).then(function(r){ if(r && r.ok){ toast(pending==='waiter'?t.waiterOk:t.billOk); } }).catch(function(){ toast(T[lang].connErr); }); });
-}
-function toast(msg){
+function payPick(m){ sendService('bill',m); }
+function confirmAsk(){ sendService(pending); }
+var TOAST_TIMER,TOAST_SEQ=0;
+function toast(msg,sticky){
   const el=document.getElementById('toast');
   el.textContent=msg; el.classList.add('show');
-  setTimeout(()=>el.classList.remove('show'),2200);
+  clearTimeout(TOAST_TIMER);
+  if(!sticky) TOAST_TIMER=setTimeout(()=>el.classList.remove('show'),2200);
+  return ++TOAST_SEQ;
 }
 
 /* ---------- شاشة البداية للمعاينة: ?screen=lang|home|menu ---------- */
@@ -979,7 +993,7 @@ window.OV_API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44
     window.OVFEAT=(i&&i.features)||{}; try{ if(window.ovLangApply) window.ovLangApply(window.OVFEAT); }catch(e){} try{ ovFeatApply(); }catch(e){}
     if(!i||!i.ok){document.title='كافيه غير معروف';var b=document.createElement('div');b.style.cssText='position:fixed;inset:0;z-index:99999;background:#111;color:#fff;font:16px Cairo,Tahoma,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px';b.textContent='الكافيه ده مش موجود أو اللينك غلط.';document.body.appendChild(b);return;}
     if(i.roleProfile==='orders-admin-v1'){
-      window.OV_CLASSIC=true;
+      window.OV_CLASSIC=true; document.body.classList.add('classic-touch');
       ['resStatus','resWrap','perks','ovFoot','rateBtn'].forEach(function(id){var el=document.getElementById(id);if(el)el.remove();});
       var rb=document.querySelector('[onclick="resOpen()"]');if(rb)rb.remove();
       T.ar.billSub='اطلب الحساب من الطاقم'; T.en.billSub='Ask staff for the bill';
