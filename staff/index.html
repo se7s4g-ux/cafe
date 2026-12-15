@@ -136,6 +136,19 @@ body.adm #viewAdmin{display:block}
   #resStrip .ok{background:var(--accent);color:var(--on-accent)}
   #resStrip .no{background:rgba(255,255,255,.12);color:var(--ink)}
 html,body{max-width:100%;overflow-x:hidden}
+.sf-switch[hidden]{display:none!important}
+.sf-switch{display:inline-flex;gap:4px;direction:ltr;flex:0 0 auto}
+.sf-switch button{border:1px solid var(--line);border-radius:10px;background:var(--card2);color:var(--ink);font:800 14px/1.15 Cairo,Tahoma,sans-serif;min-height:44px;padding:7px 11px;cursor:pointer;touch-action:manipulation}
+.sf-switch button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.sf-switch button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+html[data-sf-ov] header{flex-wrap:wrap;gap:8px}
+html[data-sf-ov] header h1{min-width:98px}
+html[data-sf-ov] #gate{overflow:auto}
+html[data-sf-ov] .gate-card{margin:auto}
+html[data-sf-ov] .gate-card .sf-switch{margin-bottom:12px}
+html[data-sf-ov] #pinGate{overflow:auto}
+html[data-sf-ov] #bigAlert{max-width:calc(100% - 24px);line-height:1.3;text-align:center;white-space:normal;pointer-events:none}
+@media(max-width:460px){html[data-sf-ov] header{padding:10px 12px}html[data-sf-ov] header h1{font-size:16px}html[data-sf-ov] header .stat{padding:6px 11px;font-size:12px}html[data-sf-ov] header .logo-ring{width:36px;height:36px}html[data-sf-ov] .sf-switch button{padding-inline:8px}}
 </style>
 <script>
 /* slug survives a home-screen shortcut that drops ?c= : localStorage + a cookie (iOS standalone apps
@@ -159,6 +172,124 @@ window.ovStampUrl=function(slug){
   }catch(e){}
 };
 window.arOnly=function(s){ s=(s==null?'':String(s)); var p=s.split('|').map(function(x){return x.trim();}).filter(function(x){return x.length>0;}); if(p.length<2) return s; var a=p.filter(function(x){return /[\u0600-\u06FF]/.test(x);}); return a.length?a.join(' - '):p[0]; };
+
+/* OV Staff language preference, independent of the order session and Customer/Admin. */
+window.SF=(function(){
+  var table={
+  "الطلبات": "Orders",
+  "🔔 اضغط لتفعيل الصوت والتنبيهات": "Tap to enable sound and alerts",
+  "خطوة مطلوبة مرة واحدة كل ما تفتح الصفحة": "Do this once each time you open the app.",
+  "بعد التفعيل هتسمع صوت وتشوف وميض مع كل طلب جديد": "You’ll hear a sound and see a flash for each new request.",
+  "alertBackground": [
+    "عشان التنبيه يظهر باسم التطبيق وهو مقفول: متشيلش التطبيق من الشاشة الاخيرة بالسحب، وخلي البطارية للتطبيق وللمتصفح \"غير مقيّد\" (مسموح بالخلفية)",
+    "For alerts with the app closed, don’t swipe the app away from recent apps. Allow unrestricted battery use for the app and browser."
+  ],
+  "اول مرة على التابلت:": "First time on this tablet:",
+  "١) وصّل الشاحن واتركه موصول طول الشيفت": "1. Keep the tablet plugged in during the shift.",
+  "٢) البطارية للتطبيق وللمتصفح: غير مقيّد": "2. Allow unrestricted battery use for the app and browser.",
+  "٣) متسحبش التطبيق من الشاشة الاخيرة": "3. Don’t swipe the app away from recent apps.",
+  "٤) سيب علامة ☀️ فوق شغالة عشان الشاشة تفضل صاحية": "4. Leave the ☀️ button on to keep the screen awake.",
+  "٥) اسمح بالإشعارات واتأكد انها مش صامتة في اعدادات الجهاز": "5. Allow notifications and check that they aren’t muted.",
+  "متصل": "Connected",
+  "☀️ صاحية": "☀️ Stay awake",
+  "الطلبات المفتوحة:": "Open requests:",
+  "🛎 الطلبات": "🛎 Orders",
+  "⚙️ الإدارة": "⚙️ Admin",
+  "الطاولات النشطة:": "Active tables:",
+  "طلبات المنيو": "Menu orders",
+  "نداء النادل": "Waiter calls",
+  "طلبات الفاتورة": "Bill requests",
+  "ادخل رمز الموظفين": "Enter staff PIN",
+  "دخول": "Sign in",
+  "باسورد المدير": "Manager password",
+  "دخول كمدير": "Sign in as manager",
+  "الكافيه موقوف دلوقتي.": "The café is paused.",
+  "رجع التشغيل من لوحة الكافيهات وبعدين حدّث الصفحة.": "Resume it from the café control panel, then refresh.",
+  "الإجمالي:": "Total:",
+  "مفيش أصناف مسجلة على الطاولة": "No items recorded for this table",
+  "🏁 إنهاء الطاولة": "Close table",
+  "السيرفر مشغول، بحاول تاني...": "Server busy. Retrying…",
+  "السيرفر مشغول، جرب تاني بعد شوية": "Server busy. Try again shortly.",
+  "محاولات كتير. استنى 5 دقايق": "Too many attempts. Wait 5 minutes.",
+  "الرمز غلط": "Incorrect PIN",
+  "باسورد غلط": "Incorrect password",
+  "مشكلة في الاتصال": "Connection problem",
+  "إخفاء": "Hide",
+  "انقطع الاتصال": "Connection lost",
+  "بيبعت...": "Sending…",
+  "مش قادر أجيب حساب الطاولة": "Couldn’t load the table bill",
+  "الطاولة مفيهاش طلبات مفتوحة": "No open orders at this table",
+  "مقدرتش أنهي الطاولة": "Couldn’t close the table",
+  "الفتح والغلق اليدوي مش مفعّل في التطبيق ده": "Manual table opening and closing is off for this app",
+  "🌙 هتقفل": "🌙 Screen may sleep",
+  "⚠️ هتقفل": "⚠️ Screen may sleep",
+  "الجهاز رفض إبقاء الشاشة صاحية. وصّل الشاحن وطفّي وضع توفير الطاقة": "Couldn’t keep the screen awake. Plug in the tablet and turn off battery saver.",
+  "اضغط لتشغيل او ايقاف إبقاء الشاشة صاحية": "Toggle keeping the screen awake",
+  "كافيه غير معروف": "Unknown café",
+  "الكافيه ده مش موجود أو اللينك غلط.": "This café couldn’t be found. Check the link.",
+  "الخدمة متوقفة مؤقتًا. كلم الكافيه.": "Service is paused. Contact the café.",
+  "تم حذف هذا الجهاز": "This device was removed",
+  "تم إيقاف هذا الجهاز": "This device is paused",
+  "الجهاز ده اتشال من النظام. كلم الإدارة لو محتاج تستخدمه.": "This device was removed. Contact a manager for access.",
+  "الإدارة أوقفت الشاشة دي مؤقتاً. كلم الإدارة عشان تتفعل تاني.": "A manager paused this screen. Contact them to turn it back on.",
+  "إدارة الكافيه": "Café admin",
+  "طلب منيو": "Menu order",
+  "نداء نادل": "Waiter call",
+  "طلب فاتورة": "Bill request",
+  "جديد": "New",
+  "مقبول": "Accepted",
+  "جاري التجهيز": "Preparing",
+  "جاهز": "Ready",
+  "تم التسليم": "Delivered",
+  "قبول الطلب": "Accept request",
+  "بدء التجهيز": "Start preparing",
+  "جاهز ✓": "Mark ready ✓",
+  "تم التسليم ✓": "Mark delivered ✓",
+  "لا يوجد طلبات حالياً": "No open requests",
+  "طاولة ": "Table ",
+  "الدفع: ": "Payment: ",
+  "كاش": "Cash",
+  "شبكة": "Card",
+  "دفع إلكتروني": "Online payment",
+  "🖨 طباعة الإيصال": "🖨 Print receipt",
+  " طلب": " orders",
+  "بيجيب حساب الطاولة...": "Loading table bill…",
+  "إنهاء الطاولة ": "Close table ",
+  "تم إنهاء الطاولة ": "Table closed: ",
+  "إغلاق": "Close",
+  "طلب جديد": "New request",
+  "🔔 فعّل إشعارات التطبيق": "🔔 Enable app notifications",
+  "🔔 أعد تفعيل الإشعارات": "🔔 Re-enable notifications",
+  "اللغة": "Language"
+};
+  var enabled=ovSlugResolve()==='ov-cofee', lang='ar', key='ov_staff_language_ov-cofee', bindings=new WeakMap();
+  if(enabled){try{if(localStorage.getItem(key)==='en')lang='en';}catch(e){} document.documentElement.setAttribute('data-sf-ov','');}
+  function applyDoc(){if(enabled){document.documentElement.lang=lang; document.documentElement.dir=lang==='en'?'ltr':'rtl';}}
+  applyDoc();
+  function t(k){var v=Object.prototype.hasOwnProperty.call(table,k)?table[k]:null;return Array.isArray(v)?v[lang==='en'?1:0]:(lang==='en'&&v?v:k);}
+  function clear(el){if(el){bindings.delete(el);el.removeAttribute('data-sf-bound');}}
+  function bind(el,fn){if(!el)return; el.removeAttribute('data-sf');bindings.set(el,fn);el.setAttribute('data-sf-bound','');el.textContent=fn();}
+  function msg(el,k){bind(el,function(){return t(k);});}
+  function paint(root){root=root||document;
+    root.querySelectorAll('[data-sf]').forEach(function(el){el.textContent=t(el.getAttribute('data-sf'));});
+    root.querySelectorAll('[data-sf-bound]').forEach(function(el){var fn=bindings.get(el);if(fn)el.textContent=fn();});
+    var set={'data-sf-placeholder':'placeholder','data-sf-aria':'aria-label','data-sf-title':'title'};
+    Object.keys(set).forEach(function(k){root.querySelectorAll('['+k+']').forEach(function(el){el.setAttribute(set[k],t(el.getAttribute(k)));});});
+    root.querySelectorAll('[data-sf-switch]').forEach(function(el){el.hidden=!enabled;el.querySelectorAll('button[data-sf-lang]').forEach(function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-sf-lang')===lang));});});
+  }
+  function reset(){if(typeof render==='function'){__rsig='';render();} if(typeof renderTables==='function')renderTables();if(typeof wlPaint==='function')wlPaint();}
+  document.addEventListener('DOMContentLoaded',function(){paint(document);});
+  document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('button[data-sf-lang]');if(!b||!enabled)return;
+    // A language tap on the sound gate must not accidentally dismiss it or ask for push permission.
+    e.preventDefault();e.stopPropagation();var v=b.getAttribute('data-sf-lang');if(v===lang||!['ar','en'].includes(v))return;
+    lang=v;try{localStorage.setItem(key,v);}catch(x){} applyDoc();paint(document);reset();
+  },true);
+  function name(v){if(lang!=='en')return arOnly(v);var p=String(v==null?'':v).split('|').map(function(a){return a.trim();}).filter(Boolean);return p.find(function(a){return /[a-z]/i.test(a)&&!/[\u0600-\u06ff]/.test(a);})||arOnly(v);}
+  function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function currency(){var s=window.OV_CURRENCY||'';var map={'ر.س':'SAR','ج.م':'EGP','د.إ':'AED','د.ك':'KWD','ر.ق':'QAR','ر.ع':'OMR','د.ب':'BHD'};return lang==='en'?(map[s]||s):s;}
+  return {t:t,paint:paint,msg:msg,bind:bind,clear:clear,name:name,esc:esc,currency:currency,lang:function(){return lang;},locale:function(){return lang==='en'?'en':'ar-EG';}};
+})();
+
 window.ovAskSlug=function(msg){
   var d=document.createElement('div');
   d.style.cssText='position:fixed;inset:0;z-index:2147483650;background:#111;color:#fff;font:16px Cairo,Tahoma,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;text-align:center;gap:14px;direction:rtl';
@@ -221,48 +352,49 @@ window.ovSetManifest=function(b){
 </head>
 <body>
 <div id="gate" onclick="gateTap(event)">
-  <div class="gate-card">
-    <div class="gate-title">الطلبات<span class="ov-suffix"></span></div>
-    <button id="gateBtn" onclick="event.stopPropagation();enableAlerts()">🔔 اضغط لتفعيل الصوت والتنبيهات</button>
-    <div class="gate-sub">خطوة مطلوبة مرة واحدة كل ما تفتح الصفحة<br>بعد التفعيل هتسمع صوت وتشوف وميض مع كل طلب جديد</div>
-    <div class="gate-sub" style="font-size:12px;opacity:.8;margin-top:8px">عشان التنبيه يظهر باسم التطبيق وهو مقفول: متشيلش التطبيق من الشاشة الاخيرة بالسحب، وخلي البطارية للتطبيق وللمتصفح "غير مقيّد" (مسموح بالخلفية)</div>
-    <div class="gate-sub" style="font-size:12px;opacity:.85;margin-top:8px;text-align:right;line-height:1.9">اول مرة على التابلت:<br>١) وصّل الشاحن واتركه موصول طول الشيفت<br>٢) البطارية للتطبيق وللمتصفح: غير مقيّد<br>٣) متسحبش التطبيق من الشاشة الاخيرة<br>٤) سيب علامة ☀️ فوق شغالة عشان الشاشة تفضل صاحية<br>٥) اسمح بالإشعارات واتأكد انها مش صامتة في اعدادات الجهاز</div>
+  <div class="gate-card"><div class="sf-switch" data-sf-switch hidden role="group" aria-label="اللغة" data-sf-aria="اللغة"><button type="button" data-sf-lang="ar" lang="ar">عربي</button><button type="button" data-sf-lang="en" lang="en">English</button></div>
+    <div class="gate-title"><span data-sf="الطلبات">الطلبات</span><span class="ov-suffix"></span></div>
+    <button id="gateBtn" onclick="event.stopPropagation();enableAlerts()"><span data-sf="🔔 اضغط لتفعيل الصوت والتنبيهات">🔔 اضغط لتفعيل الصوت والتنبيهات</span></button>
+    <div class="gate-sub"><span data-sf="خطوة مطلوبة مرة واحدة كل ما تفتح الصفحة">خطوة مطلوبة مرة واحدة كل ما تفتح الصفحة</span><br><span data-sf="بعد التفعيل هتسمع صوت وتشوف وميض مع كل طلب جديد">بعد التفعيل هتسمع صوت وتشوف وميض مع كل طلب جديد</span></div>
+    <div class="gate-sub" style="font-size:12px;opacity:.8;margin-top:8px"><span data-sf="alertBackground">عشان التنبيه يظهر باسم التطبيق وهو مقفول: متشيلش التطبيق من الشاشة الاخيرة بالسحب، وخلي البطارية للتطبيق وللمتصفح "غير مقيّد" (مسموح بالخلفية)</span></div>
+    <div class="gate-sub" style="font-size:12px;opacity:.85;margin-top:8px;text-align:start;line-height:1.9"><span data-sf="اول مرة على التابلت:">اول مرة على التابلت:</span><br><span data-sf="١) وصّل الشاحن واتركه موصول طول الشيفت">١) وصّل الشاحن واتركه موصول طول الشيفت</span><br><span data-sf="٢) البطارية للتطبيق وللمتصفح: غير مقيّد">٢) البطارية للتطبيق وللمتصفح: غير مقيّد</span><br><span data-sf="٣) متسحبش التطبيق من الشاشة الاخيرة">٣) متسحبش التطبيق من الشاشة الاخيرة</span><br><span data-sf="٤) سيب علامة ☀️ فوق شغالة عشان الشاشة تفضل صاحية">٤) سيب علامة ☀️ فوق شغالة عشان الشاشة تفضل صاحية</span><br><span data-sf="٥) اسمح بالإشعارات واتأكد انها مش صامتة في اعدادات الجهاز">٥) اسمح بالإشعارات واتأكد انها مش صامتة في اعدادات الجهاز</span></div>
   </div>
 </div>
 <div id="bigAlert" class="hidden"></div>
 <header>
   <div class="logo-ring ov-ring"></div>
-  <h1>الطلبات<span class="ov-suffix"></span></h1>
-  <span class="stat"><span class="conn" id="conn"></span> <span id="connTxt">متصل</span></span>
-  <span class="stat" id="wlChip" role="button" style="cursor:pointer;user-select:none;white-space:nowrap">☀️ صاحية</span>
-  <span class="stat">الطلبات المفتوحة: <span id="openCount">0</span></span>
+  <h1><span data-sf="الطلبات">الطلبات</span><span class="ov-suffix"></span></h1>
+  <div class="sf-switch" data-sf-switch hidden role="group" aria-label="اللغة" data-sf-aria="اللغة"><button type="button" data-sf-lang="ar" lang="ar">عربي</button><button type="button" data-sf-lang="en" lang="en">English</button></div>
+  <span class="stat"><span class="conn" id="conn"></span> <span id="connTxt"><span data-sf="متصل">متصل</span></span></span>
+  <span class="stat" id="wlChip" role="button" style="cursor:pointer;user-select:none;white-space:nowrap"><span data-sf="☀️ صاحية">☀️ صاحية</span></span>
+  <span class="stat"><span data-sf="الطلبات المفتوحة:">الطلبات المفتوحة:</span> <span id="openCount">0</span></span>
 </header>
-<div class="tabs"><button class="tabbtn on" id="tabOrd" type="button">🛎 الطلبات</button><button class="tabbtn" id="tabAdm" type="button">⚙️ الإدارة</button></div>
+<div class="tabs"><button class="tabbtn on" id="tabOrd" type="button"><span data-sf="🛎 الطلبات">🛎 الطلبات</span></button><button class="tabbtn" id="tabAdm" type="button"><span data-sf="⚙️ الإدارة">⚙️ الإدارة</span></button></div>
 <div style="padding:10px 14px 0"><button id="addOrdBtn" type="button" style="font-family:inherit;font-size:16px;font-weight:800;padding:12px 18px;border-radius:14px;border:0;background:var(--accent);color:var(--on-accent);cursor:pointer">➕ إضافة طلب</button></div>
 <div id="viewOrders">
 <div id="resStrip" class="hidden"></div>
-<div id="tblBar" class="tblbar hidden"><span class="tbtitle">الطاولات النشطة:</span><span id="tblChips" style="display:contents"></span></div>
+<div id="tblBar" class="tblbar hidden"><span class="tbtitle"><span data-sf="الطاولات النشطة:">الطاولات النشطة:</span></span><span id="tblChips" style="display:contents"></span></div>
 
 <div class="cols">
   <div class="col">
     <h2><span class="ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5c3-1.5 6-1.5 8 0v14c-2-1.5-5-1.5-8 0z"/><path d="M22 5c-3-1.5-6-1.5-8 0v14c2-1.5 5-1.5 8 0z"/></svg></span>
-      طلبات المنيو <span class="count" id="cOrder">0</span></h2>
+      <span data-sf="طلبات المنيو">طلبات المنيو</span> <span class="count" id="cOrder">0</span></h2>
     <div id="colOrder"></div>
   </div>
   <div class="col">
     <h2><span class="ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></span>
-      نداء النادل <span class="count" id="cWaiter">0</span></h2>
+      <span data-sf="نداء النادل">نداء النادل</span> <span class="count" id="cWaiter">0</span></h2>
     <div id="colWaiter"></div>
   </div>
   <div class="col">
     <h2><span class="ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18l-2.5-1.5L14 21l-2-1.5L10 21l-2.5-1.5L5 21z"/><path d="M9 8h6M9 12h6"/></svg></span>
-      طلبات الفاتورة <span class="count" id="cBill">0</span></h2>
+      <span data-sf="طلبات الفاتورة">طلبات الفاتورة</span> <span class="count" id="cBill">0</span></h2>
     <div id="colBill"></div>
   </div>
 </div>
 
 </div>
-<div id="viewAdmin"><iframe id="admFrame" title="إدارة الكافيه"></iframe></div>
+<div id="viewAdmin"><iframe id="admFrame" title="إدارة الكافيه" data-sf-title="إدارة الكافيه"></iframe></div>
 <script>
 (function(){var b=document.body,f=document.getElementById('admFrame'),o=document.getElementById('tabOrd'),a=document.getElementById('tabAdm');
 function show(adm){b.classList.toggle('adm',adm);o.classList.toggle('on',!adm);a.classList.toggle('on',adm);
@@ -282,7 +414,7 @@ function devOverlay(st){
   if(!el){ el=document.createElement('div'); el.id='devBlock';
     el.style.cssText='position:fixed;inset:0;z-index:2147483647;background:radial-gradient(circle at top,#234d35 0,#07160f 60%,#030906 100%);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;font-family:Cairo,Tahoma,Arial,sans-serif';
     document.body.appendChild(el); }
-  el.innerHTML='<div style="width:76px;height:76px;border-radius:50%;border:2px solid var(--accent);display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--accent);font-size:26px;margin-bottom:18px">•</div><div style="font-size:22px;font-weight:800;color:var(--accent);margin-bottom:10px">'+(st==='deleted'?'تم حذف هذا الجهاز':'تم إيقاف هذا الجهاز')+'</div><div style="font-size:15px;line-height:1.8;opacity:.85">'+(st==='deleted'?'الجهاز ده اتشال من النظام. كلم الإدارة لو محتاج تستخدمه.':'الإدارة أوقفت الشاشة دي مؤقتاً. كلم الإدارة عشان تتفعل تاني.')+'</div>';
+  el.innerHTML='<div style="width:76px;height:76px;border-radius:50%;border:2px solid var(--accent);display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--accent);font-size:26px;margin-bottom:18px">•</div><div style="font-size:22px;font-weight:800;color:var(--accent);margin-bottom:10px">'+(st==='deleted'?SF.t("تم حذف هذا الجهاز"):SF.t("تم إيقاف هذا الجهاز"))+'</div><div style="font-size:15px;line-height:1.8;opacity:.85">'+(st==='deleted'?SF.t("الجهاز ده اتشال من النظام. كلم الإدارة لو محتاج تستخدمه."):SF.t("الإدارة أوقفت الشاشة دي مؤقتاً. كلم الإدارة عشان تتفعل تاني."))+'</div>';
 }
 function devPing(){
   if(Date.now()-__devLast < 25000) return; __devLast = Date.now();
@@ -303,24 +435,24 @@ function showPin(){
   if(document.getElementById('pinGate')) return;
   var g=document.createElement('div'); g.id='pinGate';
   g.style.cssText='position:fixed;inset:0;z-index:2147483646;background:radial-gradient(circle at top,var(--bg-top) 0,var(--bg) 55%,var(--bg-bot) 100%);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;padding:24px;text-align:center';
-  g.innerHTML='<div style="font-size:22px;font-weight:800;color:var(--ink)">ادخل رمز الموظفين</div><input id="pinIn" type="password" inputmode="numeric" autocomplete="off" style="font-family:inherit;font-size:26px;text-align:center;padding:12px;border-radius:12px;border:2px solid var(--accent);background:var(--card);color:var(--ink);width:230px;max-width:100%"><button id="pinGo" style="font-family:inherit;font-size:18px;font-weight:800;padding:12px 40px;border-radius:12px;border:0;background:var(--accent);color:var(--on-accent);cursor:pointer">دخول</button><div id="pinErr" style="min-height:22px;color:var(--danger);font-weight:700"></div><div id="pwSw" style="margin-top:16px;font-size:13px;font-weight:700;font-family:Cairo,Tahoma,sans-serif;color:var(--muted);text-decoration:underline;cursor:pointer">باسورد المدير</div><div id="pwBox" style="display:none;flex-direction:column;align-items:center;gap:10px;margin-top:10px"><input id="admPw" type="password" autocomplete="off" placeholder="باسورد المدير" style="font:700 22px Cairo,Tahoma,sans-serif;text-align:center;padding:12px;border-radius:14px;border:2px solid var(--accent);background:#12291c;color:var(--ink);width:240px;max-width:80vw"><button id="admPwGo" style="border:0;border-radius:999px;padding:14px 40px;background:var(--accent);color:var(--on-accent);font:800 17px Cairo,Tahoma,sans-serif">دخول كمدير</button><div id="admPwErr" style="color:var(--danger);font-weight:700;min-height:18px"></div></div>';
-  document.body.appendChild(g);
-  var go=async function(){ var v=document.getElementById('pinIn').value; if(!v) return; var e=document.getElementById('pinErr'); e.textContent='';
-    try{ var r=null; for(var _t=0;_t<3;_t++){ try{ r=await rawApi('api=roleLogin&r=staff&pin='+encodeURIComponent(v)); }catch(_e){ r=null; } if(r&&r.error!=='busy'&&r.error!=='server') break; e.textContent='السيرفر مشغول، بحاول تاني...'; await new Promise(function(z){ setTimeout(z,1500); }); } if(!r) throw new Error('net'); e.textContent='';  if(r&&r.ok){ STOK=r.token; try{localStorage.setItem(OVK('ov_stok'),STOK)}catch(x){} g.remove(); try{ ovPush(false); }catch(x){} try{ if(r.boot&&Array.isArray(r.boot.list)){ ingest(r.boot.list); if(Array.isArray(r.boot.tables)){ openTables=r.boot.tables; renderTables(); } var _c=document.getElementById('conn'); if(_c)_c.classList.remove('off'); var _ct=document.getElementById('connTxt'); if(_ct)_ct.textContent='متصل'; } }catch(x){} if(typeof poll==='function') poll(); }
-      else if(r&&r.error==='off'){ e.style.color='var(--ink)'; e.innerHTML='الكافيه موقوف دلوقتي.<br><span style="font-weight:400;font-size:13px;color:var(--muted)">رجع التشغيل من لوحة الكافيهات وبعدين حدّث الصفحة.</span>'; }
-      else if(r&&(r.error==='busy'||r.error==='server')) e.textContent='السيرفر مشغول، جرب تاني بعد شوية'; else e.textContent=(r&&r.error==='locked')?'محاولات كتير. استنى 5 دقايق':'الرمز غلط'; }catch(x){ e.textContent='مشكلة في الاتصال'; } };
-  document.getElementById('pwSw').onclick=function(){ var bx=document.getElementById('pwBox'); var on=(bx.style.display==='none'); bx.style.display=on?'flex':'none'; this.textContent=on?'إخفاء':'باسورد المدير'; if(on){ try{ document.getElementById('admPw').focus(); }catch(e){} } };
-  var goAdm=async function(){ var v=document.getElementById('admPw').value; if(!v) return; var e=document.getElementById('admPwErr'); e.textContent='…';
+  g.innerHTML='<div class="sf-switch" data-sf-switch hidden role="group" aria-label="اللغة" data-sf-aria="اللغة"><button type="button" data-sf-lang="ar" lang="ar">عربي</button><button type="button" data-sf-lang="en" lang="en">English</button></div><div style="font-size:22px;font-weight:800;color:var(--ink)"><span data-sf="ادخل رمز الموظفين">ادخل رمز الموظفين</span></div><input id="pinIn" aria-label="ادخل رمز الموظفين" data-sf-aria="ادخل رمز الموظفين" type="password" inputmode="numeric" autocomplete="off" style="font-family:inherit;font-size:26px;text-align:center;padding:12px;border-radius:12px;border:2px solid var(--accent);background:var(--card);color:var(--ink);width:230px;max-width:100%"><button id="pinGo" style="font-family:inherit;font-size:18px;font-weight:800;padding:12px 40px;border-radius:12px;border:0;background:var(--accent);color:var(--on-accent);cursor:pointer"><span data-sf="دخول">دخول</span></button><div id="pinErr" style="min-height:22px;color:var(--danger);font-weight:700"></div><div id="pwSw" style="margin-top:16px;font-size:13px;font-weight:700;font-family:Cairo,Tahoma,sans-serif;color:var(--muted);text-decoration:underline;cursor:pointer" data-sf="باسورد المدير">باسورد المدير</div><div id="pwBox" style="display:none;flex-direction:column;align-items:center;gap:10px;margin-top:10px"><input id="admPw" type="password" autocomplete="off" placeholder="باسورد المدير" data-sf-placeholder="باسورد المدير" style="font:700 22px Cairo,Tahoma,sans-serif;text-align:center;padding:12px;border-radius:14px;border:2px solid var(--accent);background:#12291c;color:var(--ink);width:240px;max-width:80vw"><button id="admPwGo" style="border:0;border-radius:999px;padding:14px 40px;background:var(--accent);color:var(--on-accent);font:800 17px Cairo,Tahoma,sans-serif"><span data-sf="دخول كمدير">دخول كمدير</span></button><div id="admPwErr" style="color:var(--danger);font-weight:700;min-height:18px"></div></div>';
+  document.body.appendChild(g); SF.paint(g);
+  var go=async function(){ var v=document.getElementById('pinIn').value; if(!v) return; var e=document.getElementById('pinErr'); SF.msg(e,'');
+    try{ var r=null; for(var _t=0;_t<3;_t++){ try{ r=await rawApi('api=roleLogin&r=staff&pin='+encodeURIComponent(v)); }catch(_e){ r=null; } if(r&&r.error!=='busy'&&r.error!=='server') break; SF.msg(e,"السيرفر مشغول، بحاول تاني..."); await new Promise(function(z){ setTimeout(z,1500); }); } if(!r) throw new Error('net'); SF.msg(e,'');  if(r&&r.ok){ STOK=r.token; try{localStorage.setItem(OVK('ov_stok'),STOK)}catch(x){} g.remove(); try{ ovPush(false); }catch(x){} try{ if(r.boot&&Array.isArray(r.boot.list)){ ingest(r.boot.list); if(Array.isArray(r.boot.tables)){ openTables=r.boot.tables; renderTables(); } var _c=document.getElementById('conn'); if(_c)_c.classList.remove('off'); var _ct=document.getElementById('connTxt'); if(_ct)SF.msg(_ct,"متصل"); } }catch(x){} if(typeof poll==='function') poll(); }
+      else if(r&&r.error==='off'){ e.style.color='var(--ink)'; e.innerHTML='<span data-sf="الكافيه موقوف دلوقتي.">الكافيه موقوف دلوقتي.</span><br><span style="font-weight:400;font-size:13px;color:var(--muted)"><span data-sf="رجع التشغيل من لوحة الكافيهات وبعدين حدّث الصفحة.">رجع التشغيل من لوحة الكافيهات وبعدين حدّث الصفحة.</span></span>'; SF.clear(e); SF.paint(e); }
+      else if(r&&(r.error==='busy'||r.error==='server')) SF.msg(e,"السيرفر مشغول، جرب تاني بعد شوية"); else SF.msg(e,(r&&r.error==='locked')?'محاولات كتير. استنى 5 دقايق':'الرمز غلط'); }catch(x){ SF.msg(e,"مشكلة في الاتصال"); } };
+  document.getElementById('pwSw').onclick=function(){ var bx=document.getElementById('pwBox'); var on=(bx.style.display==='none'); bx.style.display=on?'flex':'none'; this.removeAttribute('data-sf'); SF.msg(this,on?'إخفاء':'باسورد المدير'); if(on){ try{ document.getElementById('admPw').focus(); }catch(e){} } };
+  var goAdm=async function(){ var v=document.getElementById('admPw').value; if(!v) return; var e=document.getElementById('admPwErr'); SF.msg(e,'…');
     try{ var r=await rawApi('api=adminLogin&pw='+encodeURIComponent(v));
       if(r&&r.ok&&r.token){ STOK=r.token; try{localStorage.setItem(OVK('ov_stok'),STOK)}catch(x){} try{ g.remove(); }catch(x){}
         try{ ovPush(false); }catch(x){}
-        try{ var b2=await rawApi('api=boot'); if(b2&&Array.isArray(b2.list)){ ingest(b2.list); if(Array.isArray(b2.tables)){ openTables=b2.tables; renderTables(); } var _c2=document.getElementById('conn'); if(_c2)_c2.classList.remove('off'); var _ct2=document.getElementById('connTxt'); if(_ct2)_ct2.textContent='متصل'; } }catch(x){}
+        try{ var b2=await rawApi('api=boot'); if(b2&&Array.isArray(b2.list)){ ingest(b2.list); if(Array.isArray(b2.tables)){ openTables=b2.tables; renderTables(); } var _c2=document.getElementById('conn'); if(_c2)_c2.classList.remove('off'); var _ct2=document.getElementById('connTxt'); if(_ct2)SF.msg(_ct2,"متصل"); } }catch(x){}
         if(typeof poll==='function') poll();
-      } else e.textContent=(r&&r.error==='locked')?'محاولات كتير. استنى 5 دقايق':'باسورد غلط';
-    }catch(x){ e.textContent='مشكلة في الاتصال'; } };
+      } else SF.msg(e,(r&&r.error==='locked')?'محاولات كتير. استنى 5 دقايق':'باسورد غلط');
+    }catch(x){ SF.msg(e,"مشكلة في الاتصال"); } };
   document.getElementById('admPwGo').onclick=goAdm; document.getElementById('admPw').addEventListener('keydown',function(ev){ if(ev.key==='Enter') goAdm(); });
   document.getElementById('pinGo').onclick=go; document.getElementById('pinIn').onkeydown=function(ev){ if(ev.key==='Enter') go(); };
-  setTimeout(function(){ document.getElementById('pinIn').focus(); },100);
+  setTimeout(function(){ var i=document.getElementById('pinIn'); if(i) i.focus(); },100);
 }
 
 if(!STOK) showPin();
@@ -378,7 +510,7 @@ const TYPE_LABEL = {order:'طلب منيو', waiter:'نداء نادل', bill:'�
 
 function fmtTime(ts){
   const d=new Date(ts);
-  return d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',timeZone:(window.OVTZ||undefined)});
+  return d.toLocaleTimeString(SF.locale(),{hour:'2-digit',minute:'2-digit',timeZone:(window.OVTZ||undefined)});
 }
 const STATUS_LABEL={new:'جديد',accepted:'مقبول',preparing:'جاري التجهيز',ready:'جاهز',delivered:'تم التسليم'};
 const ACK_SERVICE=['delivered','قبول الطلب']; // Close only the service request using the existing completion state.
@@ -392,7 +524,7 @@ document.addEventListener('pointerup',function(){ __ptrDown=false; if(__dirty){ 
 document.addEventListener('pointercancel',function(){ __ptrDown=false; __dirty=false; },true);
 function render(){
   const open = requests.filter(r=>!r.done).sort((x,y)=>y.ts-x.ts);
-  var sig = (window.OVTZ||'') + '|' + open.length + '|' + open.map(function(r){ return r.id+':'+stOf(r)+':'+r.table; }).join(',');
+  var sig = SF.lang()+'|' + (window.OVTZ||'') + '|' + open.length + '|' + open.map(function(r){ return r.id+':'+stOf(r)+':'+r.table; }).join(',');
   if(sig === __rsig) return;
   if(__ptrDown){ __dirty=true; return; }
   __rsig = sig;
@@ -401,26 +533,26 @@ function render(){
     const list = open.filter(r=>r.type===type);
     document.getElementById(TYPE_COUNT[type]).textContent = list.length;
     const col = document.getElementById(TYPE_COL[type]);
-    col.innerHTML = list.length ? '' : '<div class="empty">لا يوجد طلبات حالياً</div>';
+    col.innerHTML = list.length ? '' : '<div class="empty">'+SF.t('لا يوجد طلبات حالياً')+'</div>';
     list.forEach(r=>{
       const service = r.type==='waiter'||r.type==='bill';
       const simple = service && window.OV_CLASSIC;
       const st = stOf(r);
       const div=document.createElement('div');
       div.className='req st-'+st+(st==='new'?' new':'');
-      let inner=(st==='new'?'<span class="badge">جديد</span>':'')+
-        '<div class="top"><span class="tbl">طاولة '+r.table+'</span><span class="time">'+fmtTime(r.ts)+'</span>'+
-        (st==='new'||simple?'':'<span class="st-chip '+st+'">'+(STATUS_LABEL[st]||'')+'</span>')+'</div>';
+      let inner=(st==='new'?'<span class="badge">'+SF.t('جديد')+'</span>':'')+
+        '<div class="top"><span class="tbl">'+SF.t("طاولة ")+r.table+'</span><span class="time">'+fmtTime(r.ts)+'</span>'+
+        (st==='new'||simple?'':'<span class="st-chip '+st+'">'+SF.t(STATUS_LABEL[st]||'')+'</span>')+'</div>';
       if(r.type==='order' && r.items && r.items.length){
-        inner += '<div class="items">' + r.items.map(i=>i.d?('<b>'+arOnly(i.n)+'</b> -'+Math.abs(i.d)):('<b>'+i.q+'×</b> '+arOnly(i.n))).join('<br>') + '</div>';
-        inner += '<div class="total">الإجمالي: '+r.total+' '+(window.OV_CURRENCY||'')+'</div>';
+        inner += '<div class="items">' + r.items.map(i=>i.d?('<b>'+SF.esc(SF.name(i.n))+'</b> -'+Math.abs(i.d)):('<b>'+i.q+'×</b> '+SF.esc(SF.name(i.n)))).join('<br>') + '</div>';
+        inner += '<div class="total">'+SF.t("الإجمالي:")+' '+r.total+' '+SF.currency()+'</div>';
       } else {
-        inner += '<div class="note">'+TYPE_LABEL[r.type]+'</div>';
-        if(r.type==='bill' && r.items && r.items[0]){ inner += '<div class="total">الدفع: '+r.items[0].n+'</div>'; }
+        inner += '<div class="note">'+SF.t(TYPE_LABEL[r.type])+'</div>';
+        if(r.type==='bill' && r.items && r.items[0]){ inner += '<div class="total">'+SF.t("الدفع: ")+SF.esc(SF.t(r.items[0].n))+'</div>'; }
       }
-      if(r.type==='order' && window.OV_PROFILE_READY && !window.OV_CLASSIC){ inner += '<button class="step-btn" onclick="printSlip(\''+r.id+'\')">🖨 طباعة الإيصال</button>'; }
+      if(r.type==='order' && window.OV_PROFILE_READY && !window.OV_CLASSIC){ inner += '<button class="step-btn" onclick="printSlip(\''+r.id+'\')">'+SF.t('🖨 طباعة الإيصال')+'</button>'; }
       const nx = service&&!window.OV_PROFILE_READY ? null : (simple?ACK_SERVICE:NEXT[st]);
-      if(nx){ inner += '<button class="step-btn'+(!simple&&st==='preparing'?' ready':'')+'" onclick="setStatus(\''+r.id+'\',\''+nx[0]+'\')">'+nx[1]+'</button>'; }
+      if(nx){ inner += '<button class="step-btn'+(!simple&&st==='preparing'?' ready':'')+'" onclick="setStatus(\''+r.id+'\',\''+nx[0]+'\')">'+(SF.lang()==='en'&&nx[1]==='قبول الطلب'?(service?'Acknowledge':'Accept order'):SF.t(nx[1]))+'</button>'; }
       div.innerHTML=inner;
       col.appendChild(div);
     });
@@ -484,7 +616,7 @@ function ingest(list){
     if(navigator.vibrate) navigator.vibrate([300,120,300]);
     const newest = requests.filter(r=>r.isNew).sort((x,y)=>y.ts-x.ts)[0];
     const ba = document.getElementById('bigAlert');
-    ba.textContent = '🔔 ' + TYPE_LABEL[newest.type] + ' جديد — طاولة ' + newest.table;
+    SF.bind(ba,function(){ return SF.lang()==='en' ? '🔔 '+({order:'New menu order',waiter:'New waiter call',bill:'New bill request'}[newest.type]||SF.t('طلب جديد'))+' · '+SF.t('طاولة ')+newest.table : '🔔 '+TYPE_LABEL[newest.type]+' جديد · طاولة '+newest.table; });
     ba.classList.remove('hidden');
     document.body.classList.add('alert');
     clearTimeout(window.__alertT);
@@ -504,7 +636,7 @@ function renderTables(){
   var list=(openTables||[]).filter(function(x){ return x && Number(x.t); });
   if(!list.length){ bar.classList.add('hidden'); box.innerHTML=''; return; }
   box.innerHTML=list.map(function(x){
-    var lbl='🏁 طاولة '+x.t+(Number(x.total)?' · '+fmtN(x.total)+' '+(window.OV_CURRENCY||''):'');
+    var lbl=(SF.lang()==='en'?'':'🏁 ')+SF.t('طاولة ')+x.t+(Number(x.total)?' · '+fmtN(x.total)+' '+SF.currency():'');
     return '<button class="tchip" type="button" data-t="'+x.t+'">'+lbl+'</button>';
   }).join('');
   Array.prototype.forEach.call(box.querySelectorAll('.tchip'),function(b){ b.onclick=function(){ askEnd(Number(b.getAttribute('data-t'))); }; });
@@ -512,7 +644,7 @@ function renderTables(){
 }
 function flash(t){
   var ba=document.getElementById('bigAlert'); if(!ba) return;
-  ba.textContent=t; ba.classList.remove('hidden');
+  if(typeof t==='function') SF.bind(ba,t); else SF.msg(ba,t); ba.classList.remove('hidden');
   clearTimeout(window.__flashT);
   window.__flashT=setTimeout(function(){ ba.classList.add('hidden'); },6000);
 }
@@ -530,27 +662,34 @@ function askEnd(t){
   var ov=document.createElement('div');
   ov.id='endOv';
   ov.style.cssText='position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.78);display:flex;align-items:flex-start;justify-content:center;padding:14px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain';
-  ov.innerHTML='<div style="max-width:560px;width:100%;max-height:calc(100dvh - 28px);overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><div style="flex:1;font-size:18px;font-weight:800">إنهاء الطاولة '+t+'</div><button id="endX" type="button" style="font-family:inherit;font-size:16px;font-weight:800;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer">✕</button></div><div id="endBody" style="opacity:.85;font-weight:700">بيجيب حساب الطاولة...</div><div id="endMsg" style="min-height:20px;font-weight:800;color:var(--danger);margin-top:8px"></div></div>';
+  ov.innerHTML='<div style="max-width:560px;width:100%;max-height:calc(100dvh - 28px);overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><div style="flex:1;font-size:18px;font-weight:800" id="endTitle">إنهاء الطاولة '+t+'</div><button id="endX" type="button" aria-label="إغلاق" data-sf-aria="إغلاق" style="font-family:inherit;font-size:16px;font-weight:800;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer">✕</button></div><div id="endBody" style="opacity:.85;font-weight:700">بيجيب حساب الطاولة...</div><div id="endMsg" style="min-height:20px;font-weight:800;color:var(--danger);margin-top:8px"></div></div>';
   document.body.appendChild(ov);
+  SF.bind(ov.querySelector('#endTitle'),function(){return SF.t('إنهاء الطاولة ')+t;});
+  SF.msg(ov.querySelector('#endBody'),'بيجيب حساب الطاولة...'); SF.paint(ov);
   var close=function(){ ov.remove(); };
   ov.querySelector('#endX').onclick=close;
   api('api=tableBill&t='+t).then(function(j){
-    if(!j||!j.ok){ ov.querySelector('#endBody').textContent='مش قادر أجيب حساب الطاولة'; return; }
+    if(!j||!j.ok){ SF.msg(ov.querySelector('#endBody'),"مش قادر أجيب حساب الطاولة"); return; }
     var lines=(j.lines||[]).map(function(x){
-      return '<div style="display:flex;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)"><span style="flex:1">'+x.q+'× '+arOnly(x.n)+'</span><span style="font-weight:800">'+fmtN(Number(x.q||0)*Number(x.p||0))+'</span></div>';
+      return '<div style="display:flex;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)"><span style="flex:1">'+x.q+'× '+'<span class="sf-bill-name">'+SF.esc(SF.name(x.n))+'</span>'+'</span><span style="font-weight:800">'+fmtN(Number(x.q||0)*Number(x.p||0))+'</span></div>';
     }).join('');
-    ov.querySelector('#endBody').innerHTML='<div style="font-size:16px;font-weight:800;margin-bottom:8px">الإجمالي: '+fmtN(j.total)+' '+(window.OV_CURRENCY||'')+' · '+j.orders+' طلب</div>'+
-      (lines||'<div style="opacity:.7">مفيش أصناف مسجلة على الطاولة</div>')+
-      '<button id="endGo" type="button" style="width:100%;margin-top:14px;font-family:inherit;font-size:17px;font-weight:800;padding:14px;border-radius:14px;border:0;background:var(--danger);color:var(--on-danger);cursor:pointer">🏁 إنهاء الطاولة</button>';
+    ov.querySelector('#endBody').innerHTML='<div style="font-size:16px;font-weight:800;margin-bottom:8px"><span data-sf="الإجمالي:">الإجمالي:</span> '+fmtN(j.total)+' <span id="sfBillCurrency">'+SF.currency()+'</span> · '+'<span id="sfBillOrders">'+j.orders+' طلب</span></div>'+
+      (lines||'<div style="opacity:.7"><span data-sf="مفيش أصناف مسجلة على الطاولة">مفيش أصناف مسجلة على الطاولة</span></div>')+
+      '<button id="endGo" type="button" style="width:100%;margin-top:14px;font-family:inherit;font-size:17px;font-weight:800;padding:14px;border-radius:14px;border:0;background:var(--danger);color:var(--on-danger);cursor:pointer" data-sf="🏁 إنهاء الطاولة">🏁 إنهاء الطاولة</button>';
+    SF.clear(ov.querySelector('#endBody'));
+    SF.bind(ov.querySelector('#sfBillCurrency'),SF.currency);
+    SF.bind(ov.querySelector('#sfBillOrders'),function(){ return j.orders+(SF.lang()==='en'?(j.orders===1?' order':' orders'):' طلب'); });
+    ov.querySelectorAll('.sf-bill-name').forEach(function(el,idx){ SF.bind(el,function(){return SF.name(j.lines[idx].n);}); });
+    SF.paint(ov);
     ov.querySelector('#endGo').onclick=function(){
-      var go=ov.querySelector('#endGo'); go.disabled=true; go.textContent='بيبعت...';
-      if(!window.OV_CLASSIC && window.OVFEAT && String(window.OVFEAT.feat_tables_manual)==='0'){ alert('الفتح والغلق اليدوي مش مفعّل في التطبيق ده'); return; }
+      var go=ov.querySelector('#endGo'); go.disabled=true; SF.msg(go,"بيبعت...");
+      if(!window.OV_CLASSIC && window.OVFEAT && String(window.OVFEAT.feat_tables_manual)==='0'){ alert(SF.t("الفتح والغلق اليدوي مش مفعّل في التطبيق ده")); return; }
       api('api=endTable&t='+t).then(function(r){
-        if(r&&r.ok){ close(); flash('تم إنهاء الطاولة '+t+' — '+fmtN(r.total)+' '+(window.OV_CURRENCY||'')); refreshTables(true); poll(); }
-        else { ov.querySelector('#endMsg').textContent=(r&&r.error==='empty')?'الطاولة مفيهاش طلبات مفتوحة':'مقدرتش أنهي الطاولة'; go.disabled=false; go.textContent='🏁 إنهاء الطاولة'; }
-      }).catch(function(){ ov.querySelector('#endMsg').textContent='مشكلة في الاتصال'; go.disabled=false; go.textContent='🏁 إنهاء الطاولة'; });
+        if(r&&r.ok){ close(); flash(function(){return SF.t('تم إنهاء الطاولة ')+t+' · '+fmtN(r.total)+' '+SF.currency();}); refreshTables(true); poll(); }
+        else { SF.msg(ov.querySelector('#endMsg'),(r&&r.error==='empty')?'الطاولة مفيهاش طلبات مفتوحة':'مقدرتش أنهي الطاولة'); go.disabled=false; SF.msg(go,'🏁 إنهاء الطاولة'); }
+      }).catch(function(){ SF.msg(ov.querySelector('#endMsg'),"مشكلة في الاتصال"); go.disabled=false; SF.msg(go,'🏁 إنهاء الطاولة'); });
     };
-  }).catch(function(){ ov.querySelector('#endBody').textContent='مشكلة في الاتصال'; });
+  }).catch(function(){ SF.msg(ov.querySelector('#endBody'),"مشكلة في الاتصال"); });
 }
 
 var __pi=false,__pf=0,__pn=0,__pt=null;
@@ -573,7 +712,7 @@ function poll(){
       ingest(list);
       __pf=0;
       document.getElementById('conn').classList.remove('off');
-      document.getElementById('connTxt').textContent='متصل';
+      SF.msg(document.getElementById('connTxt'),"متصل");
       if((__pn++)%2===0){
         if(window.OV_CLASSIC){ if(!__tablePending) __tablePollQueued=true; }
         else return refreshTables(false);
@@ -584,8 +723,8 @@ function poll(){
       __pf++;
       if(__pf>=3){
         document.getElementById('conn').classList.add('off');
-        document.getElementById('connTxt').textContent='انقطع الاتصال';
-      } else { document.getElementById('connTxt').textContent='متصل'; }
+        SF.msg(document.getElementById('connTxt'),"انقطع الاتصال");
+      } else { SF.msg(document.getElementById('connTxt'),"متصل"); }
     }).then(function(){
       __pi=false;
       pollNext(__pf? Math.min(POLL_SECONDS*1000*Math.pow(1.6,__pf),20000) : POLL_SECONDS*1000);
@@ -622,9 +761,9 @@ var wakeLock=null, wakeVid=null, wlWant=true, wlState='off', hiddenAt=0;
 try{ wlWant = localStorage.getItem('ov_keepawake')!=='0'; }catch(e){}
 function wlPaint(){
   var c=document.getElementById('wlChip'); if(!c) return;
-  var t={on:'☀️ صاحية',video:'☀️ صاحية',off:'🌙 هتقفل',fail:'⚠️ هتقفل'}[wlState]||'';
+  var t={on:SF.t("☀️ صاحية"),video:SF.t("☀️ صاحية"),off:SF.t("🌙 هتقفل"),fail:SF.t("⚠️ هتقفل")}[wlState]||'';
   c.textContent=t; c.style.opacity=(wlState==='on'||wlState==='video')?'1':'.75';
-  c.title=wlState==='fail'?'الجهاز رفض إبقاء الشاشة صاحية. وصّل الشاحن وطفّي وضع توفير الطاقة':'اضغط لتشغيل او ايقاف إبقاء الشاشة صاحية';
+  c.title=wlState==='fail'?SF.t("الجهاز رفض إبقاء الشاشة صاحية. وصّل الشاحن وطفّي وضع توفير الطاقة"):SF.t("اضغط لتشغيل او ايقاف إبقاء الشاشة صاحية");
 }
 async function keepAwake(){
   if(!wlWant){ wlState='off'; wlPaint(); return; }
@@ -660,7 +799,7 @@ function missedBanner(sec){
     el.style.cssText='position:fixed;left:10px;right:10px;top:10px;z-index:2147483000;background:#b3261e;color:#fff;border-radius:14px;padding:12px 14px;font:800 14px Cairo,Tahoma,sans-serif;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.5)';
     el.onclick=function(){ el.remove(); }; document.body.appendChild(el); }
   var m=Math.max(1,Math.round(sec/60));
-  el.textContent='الشاشة كانت مقفولة نحو '+m+' دقيقة، راجع الطلبات المفتوحة تحت. (اضغط للإغلاق)';
+  SF.bind(el,function(){return SF.lang()==='en'?'The screen was off for about '+m+' '+(m===1?'minute':'minutes')+'. Check open requests below. (Tap to dismiss.)':'الشاشة كانت مقفولة نحو '+m+' دقيقة، راجع الطلبات المفتوحة تحت. (اضغط للإغلاق)';});
   setTimeout(function(){ try{ el.remove(); }catch(e){} },20000);
 }
 document.addEventListener('visibilitychange',function(){
@@ -705,7 +844,7 @@ function ovPushBtn(show,txt){
   var b=document.getElementById('pushBtn');
   if(!b){ if(!show) return; b=document.createElement('button'); b.id='pushBtn'; b.style.cssText='border:none;cursor:pointer;font-family:inherit;font-weight:800;font-size:13px;background:var(--accent);color:var(--on-accent);border-radius:999px;padding:8px 14px';
     b.onclick=function(){ ovPush(true); }; var h=document.querySelector('header'); if(h) h.appendChild(b); }
-  if(b){ b.style.display=show?'':'none'; if(txt) b.textContent=txt; }
+  if(b){ b.style.display=show?'':'none'; if(txt) SF.msg(b,txt); }
 }
 function ovTellSw(ntok){
   try{ var t=navigator.serviceWorker.controller || (ovReg&&ovReg.active); if(t&&ntok) t.postMessage({ntok:ntok, api:API+'?k='+(window.OV_SLUG||'')}); }catch(e){}
@@ -762,7 +901,7 @@ window.OV_API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44
     if(i&&i.tz){ window.OVTZ=String(i.tz); try{ if(typeof render==='function') render(); }catch(e){} }
     if(i&&i.ok){window.OV_PROFILE_READY=true;window.OV_CLASSIC=i.roleProfile==='orders-admin-v1';if(window.OV_CLASSIC){['resStrip','addOrdBtn'].forEach(function(id){var el=document.getElementById(id);if(el)el.remove();});}try{__rsig='';render();}catch(e){}}
     window.OVFEAT=(i&&i.features)||{}; try{ ovFeatApply(); }catch(e){}
-    if(!i||!i.ok){try{window.ovSetManifest({});}catch(e){} document.title='كافيه غير معروف';var b=document.createElement('div');b.style.cssText='position:fixed;inset:0;z-index:99999;background:#111;color:#fff;font:16px Cairo,Tahoma,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px';b.textContent='الكافيه ده مش موجود أو اللينك غلط.';document.body.appendChild(b);return;}
+    if(!i||!i.ok){try{window.ovSetManifest({});}catch(e){} document.title=SF.t("كافيه غير معروف");var b=document.createElement('div');b.style.cssText='position:fixed;inset:0;z-index:99999;background:#111;color:#fff;font:16px Cairo,Tahoma,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px';b.textContent=SF.t("الكافيه ده مش موجود أو اللينك غلط.");document.body.appendChild(b);return;}
     var nm=arOnly(i.name||'');
     try{ localStorage.setItem('ov_brand_'+SLUG, JSON.stringify({n:nm,a:i.accent||'',g:i.bg||'',l:i.logo||''})); }catch(e){}
     try{ if(window.ovSendIcon) window.ovSendIcon(); }catch(e){}
@@ -784,7 +923,7 @@ window.OV_API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44
     for(var _q2=0;_q2<_fts.length;_q2++){ _fts[_q2].innerHTML=(nm?'<b>'+nm+'</b> ':'')+''; }
     window.OV_CURRENCY=i.currency||'';window.OV_OFF=!!i.off;
     try{ if(window.ovRefresh) window.ovRefresh(); }catch(e){}
-    if(i.off){var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:99998;background:rgba(8,10,9,.96);color:#fff;font:16px Cairo,Tahoma,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px';o.textContent='الخدمة متوقفة مؤقتًا. كلم الكافيه.';document.body.appendChild(o);}
+    if(i.off){var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:99998;background:rgba(8,10,9,.96);color:#fff;font:16px Cairo,Tahoma,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px';o.textContent=SF.t("الخدمة متوقفة مؤقتًا. كلم الكافيه.");document.body.appendChild(o);}
   }).catch(function(){ try{ window.ovSetManifest({}); }catch(e){} });
 })();
 </script>
@@ -984,11 +1123,11 @@ setTimeout(function(){ try{ if(STOK) loadRes(); }catch(e){} }, 2500);
   function send(){
     var items=[]; for(var k in CART) items.push({n:k,q:CART[k].q});
     if(!items.length){ msg('مفيش أصناف'); return; }
-    msg('بيبعت...');
+    msg(SF.t("بيبعت..."));
     api('api=cashOrder&t='+CURT+'&p='+encodeURIComponent(JSON.stringify({items:items}))).then(function(j){
       if(j&&j.ok){ msg('تم إرسال الطلب — '+money(j.total)); CART={}; close(); try{ if(typeof poll==='function') poll(); }catch(e){} }
       else msg('مقدرتش أرسل الطلب');
-    }).catch(function(){ msg('مشكلة في الاتصال'); });
+    }).catch(function(){ msg(SF.t("مشكلة في الاتصال")); });
   }
   btn.onclick=open;
   E('aoClose').onclick=close;
