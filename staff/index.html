@@ -284,6 +284,7 @@ window.SF=(function(){
   }
   function reset(){if(typeof render==='function'){__rsig='';render();} if(typeof renderTables==='function')renderTables();if(typeof wlPaint==='function')wlPaint();}
   document.addEventListener('DOMContentLoaded',function(){paint(document);});
+  window.addEventListener('storage',function(e){if(!enabled||e.key!==key)return; var next=pref();if(next!==lang){lang=next;applyDoc();paint(document);reset();}});
   document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('button[data-sf-lang]');if(!b||!enabled)return;
     // A language tap on the sound gate must not accidentally dismiss it or ask for push permission.
     e.preventDefault();e.stopPropagation();var v=b.getAttribute('data-sf-lang');if(v===lang||!['ar','en'].includes(v))return;
