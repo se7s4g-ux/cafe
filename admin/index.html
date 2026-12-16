@@ -59,7 +59,11 @@ input{width:100%;font-family:inherit;font-size:16px;color:var(--ink);background:
 .btn.danger{background:linear-gradient(135deg,var(--danger),var(--danger-dark));color:var(--on-danger)}
 .dangerbox{border:1px solid rgba(var(--danger-rgb),.45);background:rgba(var(--danger-rgb),.07);border-radius:14px;padding:12px;margin-top:10px}
 html{background:var(--bg-bot)}body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(40px + env(safe-area-inset-bottom))}body.platmenu .card{display:none}body.platmenu #menuCard{display:block}body.platmenu #lout{display:none}body.platmenu #refb{display:none}
-html,body{max-width:100%;overflow-x:clip}</style><script src="../theme.js?v=3"></script>
+html,body{max-width:100%;overflow-x:clip}
+[data-adm-switch]{display:flex;justify-content:flex-end;gap:6px;margin:0 0 12px}[data-adm-switch][hidden]{display:none!important}
+[data-adm-switch] button{font:800 13px Cairo,Segoe UI,sans-serif;padding:7px 13px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);line-height:1.3}
+[data-adm-switch] button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}html[dir="ltr"] th{text-align:left}html[lang="en"] .adm-secondary{display:none}
+</style><script src="../theme.js?v=3"></script>
 <script>
 /* paint the cached cafe palette before anything renders; the live config corrects it */
 (function(){
@@ -87,6 +91,7 @@ html,body{max-width:100%;overflow-x:clip}</style><script src="../theme.js?v=3"><
 })();
 </script>
 </head><body><div class="wrap">
+<div data-adm-switch hidden role="group" aria-label="اللغة"><button type="button" data-adm-lang="ar" lang="ar">عربي</button><button type="button" data-adm-lang="en" lang="en">English</button></div>
 <div id="login" class="login hidden"><div class="ring" id="ringL"></div><h1 style="font-size:20px;margin-bottom:6px">إدارة <span id="cnameL"></span></h1><p class="note">ادخل كلمة السر</p>
 <input type="password" id="pw" placeholder="كلمة السر" autocomplete="current-password"><div class="err" id="lerr"></div><button class="btn" id="lbtn">دخول</button></div>
 <div id="app" class="hidden">
@@ -136,7 +141,7 @@ html,body{max-width:100%;overflow-x:clip}</style><script src="../theme.js?v=3"><
 <p class="note">المسح بيأثر على بيانات النهاردة بس (الشيفت الحالي): بيحذف كل طلبات النهاردة ونداءات النادل وطلبات الفاتورة من شيت الطلبات، وبتصفر إحصائيات اليوم كلها. <b style="color:var(--danger)">المنيو والأصناف والأسعار مش بتتمس خالص</b>، والأجهزة المتصلة بتفضل زي ما هي، وطلبات الأيام اللي فاتت بتفضل محفوظة.</p>
 <button class="btn danger" id="cbtn">مسح بيانات النهاردة</button>
 <div id="cstep" class="dangerbox hidden">
-<p class="note" style="color:var(--danger);margin-bottom:8px">متأكد؟ الخطوة دي مش بتتراجع. اكتب كلمة <b>مسح</b> في الخانة تحت عشان تأكد.</p>
+<p class="note" style="color:var(--danger);margin-bottom:8px">متأكد؟ الخطوة دي مش بتتراجع. اكتب كلمة <b data-adm-bi="مسح | CLEAR" data-adm-keep>مسح</b> في الخانة تحت عشان تأكد.</p>
 <input type="text" id="cin" placeholder="اكتب: مسح" autocomplete="off">
 <div class="err" id="cerr"></div>
 <button class="btn danger" id="cbtn2">تأكيد المسح النهائي</button>
@@ -144,12 +149,63 @@ html,body{max-width:100%;overflow-x:clip}</style><script src="../theme.js?v=3"><
 </div></div>
 <button class="ref" id="lout" style="width:100%;margin-top:4px">تسجيل خروج</button>
 </div></div><script>
+var AD=(function(){
+  var dict={"إدارة":"Admin","ادخل كلمة السر":"Enter the manager password","كلمة السر":"Manager password","دخول":"Sign in","⟳ تحديث":"⟳ Refresh","إحصائيات اليوم":"Today's summary","الطاولات النشطة":"Active tables","الطاولات المنتهية":"Closed tables","طلبات":"Orders","المبيعات":"Sales","نداء / فاتورة":"Waiter calls / bills","أجهزة النادل المتصلة":"Staff devices","اختبار الإشعارات":"Test notifications","اختبار الإشعارات بيبعت إشعار حقيقي لكل جهاز مسجّل على الكافيه ده من صفحة الطاقم.":"This sends a real test notification to each registered Staff device for this café.","أي جهاز يفتح شاشة الطاقم بيظهر هنا تلقائي. الإيقاف بيقفل الشاشة على الجهاز مع رسالة، والحذف بيشيله من القائمة ويقفله.":"Staff devices appear here automatically. Pause locks the device; remove also takes it off this list.","الأصناف المباعة اليوم":"Items sold today","طلبات اليوم":"Today's orders","الطاولات":"Tables","المنيو":"Menu","الإعدادات":"Settings","دي الأصناف اللي العميل بيشوفها. الإضافة والتعديل والسعر والإخفاء والحذف من هنا، والتغيير بيتحفظ في شيت الكافيه على طول.":"Add, edit, hide, or remove customer menu items here. Changes save to this café’s menu.","اسم الصنف بالعربي":"Item name in Arabic","English name (اختياري)":"English name (optional)","السعر":"Price","القسم (اختياري)":"Category (optional)","القسم":"Category","وصف قصير (اختياري)":"Short description (optional)","وصف قصير":"Short description","لينك صورة (اختياري)":"Image URL (optional)","لينك صورة":"Image URL","إضافة صنف للمنيو":"Add menu item","تغيير كلمة السر":"Change password","كلمة السر الحالية":"Current password","كلمة السر الجديدة (6 حروف على الأقل)":"New password (at least 6 characters)","أعد كتابة الجديدة":"Repeat new password","حفظ كلمة السر":"Save password","تغيير رمز الستاف (PIN)":"Change Staff PIN","6 الى 10 ارقام. بعد التغيير كل التابلتات هتطلب الرمز الجديد.":"Use 6 to 10 digits. Staff devices will ask for the new PIN after it changes.","الرمز الجديد (ارقام فقط)":"New PIN (digits only)","أعد كتابة الرمز":"Repeat PIN","حفظ الرمز":"Save PIN","الإغلاق التلقائي للطاولات":"Automatic table closing","لو شغّلته، كل الطاولات المفتوحة تتقفل لوحدها كل يوم بعد الوقت اللي تختاره (آخر الشيفت).":"If enabled, open tables close on the first request after the time you set each day.","شغّل الإغلاق التلقائي":"Enable automatic closing","حفظ وقت الإغلاق":"Save closing time","لسه محصلش إغلاق تلقائي":"No automatic close yet","مسح بيانات الشيفت":"Clear shift data","المسح بيأثر على بيانات النهاردة بس (الشيفت الحالي): بيحذف كل طلبات النهاردة ونداءات النادل وطلبات الفاتورة من شيت الطلبات، وبتصفر إحصائيات اليوم كلها.":"Archives today’s orders, waiter calls, and bill requests, and resets today’s statistics.","المنيو والأصناف والأسعار مش بتتمس خالص":"The menu, items, and prices stay unchanged","، والأجهزة المتصلة بتفضل زي ما هي، وطلبات الأيام اللي فاتت بتفضل محفوظة.":". Connected devices and earlier orders are kept.","مسح بيانات النهاردة":"Clear today's data","متأكد؟ الخطوة دي مش بتتراجع. اكتب كلمة":"This cannot be undone. Type","في الخانة تحت عشان تأكد.":"in the box below to confirm.","اكتب: مسح":"Type CLEAR","تأكيد المسح النهائي":"Confirm clear","إلغاء":"Cancel","تسجيل خروج":"Sign out","تأكيد الحذف؟":"Confirm removal?","موقع الكافيه والنطاق":"Café location and ordering radius","لو حطيت موقع الكافيه، مفيش طلب هيتقبل غير من جوه النطاق اللي بتحدده. النطاق بالمتر من نقطة الكافيه، من 30 لـ 500 متر، والافتراضي 100 متر. لو سبت المكان فاضي، الطلبات بتتقبل من أي مكان زي ما هي.":"Set the café location to accept orders only within the radius you choose (30–500 metres, default 100). Leave it blank to accept orders from anywhere.","استخدم موقعي الحالي":"Use my current location","خط العرض":"Latitude","خط الطول":"Longitude","النطاق بالمتر من نقطة الكافيه (30–500، الافتراضي 100)":"Radius in metres (30–500, default 100)","احفظ النطاق":"Save radius","امسح النطاق (اقبل من أي مكان)":"Clear radius (accept orders anywhere)","نطاق أقل من 50 متر خطر: دقة الـGPS جوه المكان من 20 لـ 50 متر، فالعميل القاعد جوه الكافيه ممكن يترفض. الأفضل 100 متر أو أكتر.":"Indoor GPS can be off by 20–50 metres. A radius below 50 metres may reject seated customers; use 100 metres or more if possible.","مفيش نطاق":"No radius set","الطلبات بتتقبل من أي مكان.":"Orders are accepted from anywhere.","النطاق لازم يكون بين 30 و 500 متر":"Enter a radius between 30 and 500 metres","المكان مش صح، راجع الأرقام":"Check the latitude and longitude","مقدرتش أحفظ، جرب تاني":"Could not save. Try again.","اتمسح — الطلبات بتتقبل من أي مكان":"Radius cleared. Orders are accepted from anywhere.","اتحفظ":"Saved","بيتحفظ…":"Saving…","الجهاز مش بيدعم تحديد الموقع":"Location is not available on this device","بجيب موقعك…":"Getting your location…","جبت موقعك. ظبط النطاق واضغط احفظ النطاق.":"Location found. Set the radius and select Save radius.","المتصفح رفض الموقع. اسمح بالموقع للصفحة دي وجرب تاني":"Allow location access for this page and try again","مش قادر أحدد موقعك، جرب تاني":"Could not get your location. Try again.","مفيش أجهزة اتسجلت لسه. أول ما شاشة الطاقم تتفتح هتظهر هنا.":"No Staff devices are registered yet. Open the Staff screen on a device to register it.","نشط":"Active","موقوف":"Paused","إيقاف":"Pause","تفعيل":"Enable","حذف":"Remove","الصنف":"Item","الكمية":"Quantity","مفيش مبيعات لسه النهاردة":"No sales today","مفيش طلبات النهاردة":"No orders today","مفيش طاولات طلبت النهاردة":"No table orders today","الوقت":"Time","طاولة":"Table","الطلب":"Order","الحالة":"Status","تم":"Done","جديد":"New","مخفي":"Hidden","بدون قسم":"No category","المنيو فاضي. ضيف أول صنف من تحت.":"The menu is empty. Add an item below.","اسم القسم":"Category name","تأكيد":"Confirm","تغيير الاسم":"Rename","حفظ":"Save","تعديل":"Edit","إظهار":"Show","إخفاء":"Hide","اسم الصنف مطلوب":"Enter an item name","اكتب اسم الصنف":"Enter an item name","مش قادر أحفظ، جرب تاني":"Could not save. Try again.","اتحفظ ✓":"Saved ✓","مشكلة في الاتصال، جرب تاني":"Connection problem. Try again.","الكافيه موقوف دلوقتي.":"This café is paused.","رجع التشغيل من لوحة الكافيهات وبعدين حدّث الصفحة.":"Reactivate it in the café platform, then refresh this page.","محاولات كتير غلط. استنى 5 دقايق وجرب تاني.":"Too many attempts. Wait five minutes and try again.","كلمة السر غلط":"Incorrect password","املا كل الخانات":"Fill in all fields","كلمتين السر الجديدتين مش زي بعض":"The new passwords do not match","تم تغيير كلمة السر":"Password changed","كلمة السر الحالية غلط":"Incorrect current password","كلمة السر لازم 8 حروف على الأقل":"Use at least 8 characters","الجلسة انتهت، سجل دخول تاني":"Your session ended. Sign in again.","الرمز لازم 6 الى 10 ارقام":"Use a PIN with 6 to 10 digits","الرمزين مش زي بعض":"The PIN entries do not match","تم تغيير الرمز":"PIN changed","بيبعت...":"Sending…","تم حفظ وقت الإغلاق":"Closing time saved","اكتب كلمة مسح صح عشان تأكد":"Type CLEAR to confirm","الخدمة متوقفة مؤقتًا. كلم الكافيه.":"Service is paused. Please contact the café.","فتح تعديل المنيو":"Open menu editor","طي تعديل المنيو":"Collapse menu editor","فتح الإعدادات":"Open settings","طي الإعدادات":"Collapse settings","اللغة":"Language"}, enabled=false, slug='', name='', lang='ar', pending=false, seen=new WeakMap(), tags=new WeakMap();
+  function key(){return 'ov_staff_language_'+slug;}
+  function get(){try{return localStorage.getItem(key())==='en'?'en':'ar';}catch(e){return 'ar';}}
+  function english(k){
+    if(Object.prototype.hasOwnProperty.call(dict,k))return dict[k];
+    var x;
+    if((x=k.match(/^طاولة (\d+)$/)))return 'Table '+x[1];
+    if((x=k.match(/^(\d+) طلب · (.*)$/)))return x[1]+(x[1]==='1'?' order · ':' orders · ')+moneyText(x[2]);
+    if((x=k.match(/^(\d+) صنف$/)))return x[1]+(x[1]==='1'?' item':' items');
+    if((x=k.match(/^هيتغير على (\d+) صنف$/)))return 'Affects '+x[1]+(x[1]==='1'?' item':' items');
+    if((x=k.match(/^آخر إغلاق تلقائي: (.+)$/)))return 'Last automatic close: '+x[1];
+    if((x=k.match(/^النطاق (\d+) متر$/)))return 'Radius: '+x[1]+' m';
+    if((x=k.match(/^أضيف (.*?) — (.*)$/)))return 'Added '+x[1]+' · '+english(x[2]);
+    if(k==='متصل الآن')return 'Online now';
+    if((x=k.match(/^آخر ظهور منذ (\d+) (د|س|يوم)$/)))return 'Last seen '+x[1]+({د:' min',س:' hr',يوم:' d'}[x[2]])+' ago';
+    if((x=k.match(/^اتبعت لـ (\d+) جهاز من (\d+) مسجل على الكافيه ده\.$/)))return 'Sent to '+x[1]+' of '+x[2]+' registered devices.';
+    if((x=k.match(/^مفيش أجهزة مسجلة على الكافيه ده \((\d+)\)\..*$/)))return 'No devices registered for this café ('+x[1]+'). Open Staff on a device and allow notifications.';
+    if((x=k.match(/^(فتح|طي) (.+)$/))&&dict[x[2]])return (x[1]==='فتح'?'Open ':'Collapse ')+dict[x[2]];
+    return moneyText(k);
+  }
+  var money={'ر.س':'SAR','ج.م':'EGP','د.إ':'AED','د.ك':'KWD','ر.ق':'QAR','د.ب':'BHD','ر.ع':'OMR','د.أ':'JOD','د.ت':'TND','د.ج':'DZD','د.م':'MAD'};
+  function moneyText(k){return k.replace(/(^|\s)(ر\.س|ج\.م|د\.إ|د\.ك|ر\.ق|د\.ب|ر\.ع|د\.أ|د\.ت|د\.ج|د\.م)(?=$|\s)/g,function(_,space,cur){return space+money[cur];});}
+  function tr(s){var k=s.trim();if(!k||lang!=='en')return s;var t=english(k);return t===k?s:s.replace(k,t);}
+  function remember(obj,map,raw){var r=map.get(obj);return r&&raw===r.out?r.src:raw;}
+  function text(n){
+    var el=n.parentElement;if(!el||el.closest('script,style,[data-adm-keep],#cnameL,#cnameH,[data-adm-lang]'))return;
+    var raw=remember(n,seen,n.nodeValue), val=tr(raw);seen.set(n,{src:raw,out:val});if(n.nodeValue!==val)n.nodeValue=val;
+  }
+  function attr(el,k){var all=tags.get(el)||{}, r=all[k], val=el.getAttribute(k), raw=r&&r.out===val?r.src:val;if(raw===null)return;
+    var out=tr(raw);all[k]={src:raw,out:out};tags.set(el,all);if(val!==out)el.setAttribute(k,out);
+  }
+  function paint(){
+    pending=false;if(!enabled)return;var root=document.body;if(!root)return;
+    root.querySelectorAll('[data-adm-bi]').forEach(function(el){var v=el.getAttribute('data-adm-bi')||'', i=v.indexOf('|'), a=i<0?v.trim():v.slice(0,i).trim(), b=i<0?'':v.slice(i+1).trim(), out=lang==='en'?(b||a):(a||b);if(el.textContent!==out)el.textContent=out;});
+    var walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);for(var n=walk.nextNode();n;n=walk.nextNode())text(n);
+    root.querySelectorAll('[title],[placeholder],[aria-label]').forEach(function(el){['title','placeholder','aria-label'].forEach(function(k){attr(el,k);});});
+    root.querySelectorAll('[data-adm-switch]').forEach(function(g){g.hidden=false;g.querySelectorAll('button[data-adm-lang]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.admLang===lang));});});
+  }
+  function queue(){if(!enabled||pending)return;pending=true;requestAnimationFrame(paint);}
+  function select(v,save){if(!enabled||!['ar','en'].includes(v))return;lang=v;
+    if(save){try{localStorage.setItem(key(),v);}catch(e){}}
+    document.documentElement.lang=v;document.documentElement.dir=v==='en'?'ltr':'rtl';document.title=(v==='en'?'Admin':'إدارة')+(name?' · '+name:'');paint();
+  }
+  function configure(profile,cafe,n){if(profile!=='orders-admin-v1'||!cafe||document.body.classList.contains('platmenu'))return;slug=cafe;name=n||'';enabled=true;select(get(),false);}
+  new MutationObserver(queue).observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['title','placeholder','aria-label']});
+  document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('button[data-adm-lang]');if(b&&enabled){e.preventDefault();select(b.dataset.admLang,true);}});
+  window.addEventListener('storage',function(e){if(enabled&&e.key===key()&&get()!==lang)select(get(),false);});
+  return {configure:configure,english:function(){return enabled&&lang==='en';}};
+})();
 var OVAK=(function(){var m=location.search.match(/[?&]c=([a-z0-9-]+)/i),s=m?m[1].toLowerCase():'';if(!s){try{s=localStorage.getItem('ov_slug')||''}catch(e){}}return 'ov_adm_'+s})();
 try{localStorage.removeItem('ov_adm')}catch(e){}
 var TOK=null;try{TOK=localStorage.getItem(OVAK)}catch(e){}
 var PTOK=(function(){var m=location.search.match(/[?&]ptok=([^&]+)/);return m?decodeURIComponent(m[1]):'';})();
 try{ if(location.search.indexOf('ptok=')>=0){ var _u=location.href.replace(/([?&])ptok=[^&]*/,'$1').replace(/[?&]$/,''); history.replaceState(null,'',_u); } }catch(e){}
 function $(i){return document.getElementById(i)}
+function ABI(v,ar){return '<span data-adm-keep data-adm-bi="'+E(v)+'">'+E(ar==null?v:ar)+'</span>';}
 function E(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 var EXEC='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44uepsJlbVN0JCQSgDTYsULvgk_8A-K_szLF_GJKHx2K/exec';
 var MAP={adminData:['tok'],adminLogin:['pw'],adminLogout:['tok'],adminDevAction:['tok','id','act'],adminChangePw:['tok','old','nw'],adminChangePin:['tok','pin'],adminClearShift:['tok'],adminSetAutoClose:['tok','on','hour','min'],adminSetTimezone:['tok','tz'],adminSetPublic:['tok','review','pay'],adminRotateTopic:['tok'],adminTestNotify:['tok'],adminMenuGet:['tok'],adminMenuSave:['tok','json'],adminTax:['tok'],adminTaxSave:['tok','on','name','vat','addr','cr','rate','prefix','phone','email'],adminLegal:['tok'],adminLegalSave:['tok','terms','refund','privacy'],adminRoles:['tok'],adminRoleSet:['tok','r','pin'],adminSetGeo:['tok','lat','lng','r']};
@@ -169,13 +225,13 @@ function load(PRE){var _go=function(D){
  $('ordc').textContent=D.orders.length;$('rev').textContent=D.revenue;$('calls').textContent=D.calls+' / '+D.bills;
  if($('soldc'))$('soldc').textContent=D.sold.length;$('ordn').textContent=D.orders.length;$('devc').textContent=D.devices.length;
  $('devs').innerHTML=D.devices.length?D.devices.map(function(d){var on=(D.nowMs-d.last)<90000&&d.status==='active';
-  return '<div class="dev"><div class="nm"><b><span class="dot'+(on?'':' off')+'"></span>'+E(d.label)+'</b><div class="it">أضيف '+fdate(d.first)+' — '+ago(d.last,D.nowMs)+'</div></div><span class="pill '+(d.status==='active'?'p2':'p3')+'">'+(d.status==='active'?'نشط':'موقوف')+'</span><div class="acts"><button class="sm" data-a="'+(d.status==='active'?'pause':'activate')+'" data-i="'+E(d.id)+'">'+(d.status==='active'?'إيقاف':'تفعيل')+'</button><button class="sm del" data-a="delete" data-i="'+E(d.id)+'">حذف</button></div></div>'}).join(''):'<div class="empty">مفيش أجهزة اتسجلت لسه. أول ما شاشة الطاقم تتفتح هتظهر هنا.</div>';
- if($('sold'))$('sold').innerHTML=D.sold.length?'<table><tr><th>الصنف</th><th>الكمية</th></tr>'+D.sold.map(function(x){return'<tr><td>'+E(splitName(x.n).t)+'</td><td class="q">× '+x.q+'</td></tr>'}).join('')+'</table>':'<div class="empty">مفيش مبيعات لسه النهاردة</div>';
- $('ords').innerHTML=D.orders.length?'<table><tr><th>الوقت</th><th>طاولة</th><th>الطلب</th><th>الحالة</th></tr>'+D.orders.map(function(x,i){return'<tr><td>'+D.times[i]+'</td><td class="q">'+x.table+'</td><td>'+x.items.map(function(t){return E(t.q+'× '+splitName(t.n).t)}).join('<br>')+'<div class="it">'+x.total+' '+CUR()+'</div></td><td><span class="pill '+(x.done?'p2':'p1')+'">'+(x.done?'تم':'جديد')+'</span></td></tr>'}).join('')+'</table>':'<div class="empty">مفيش طلبات النهاردة</div>';
+  return '<div class="dev"><div class="nm"><b><span class="dot'+(on?'':' off')+'"></span>'+'<span data-adm-keep>'+E(d.label)+'</span></b><div class="it">أضيف '+fdate(d.first)+' — '+ago(d.last,D.nowMs)+'</div></div><span class="pill '+(d.status==='active'?'p2':'p3')+'">'+(d.status==='active'?'نشط':'موقوف')+'</span><div class="acts"><button class="sm" data-a="'+(d.status==='active'?'pause':'activate')+'" data-i="'+E(d.id)+'">'+(d.status==='active'?'إيقاف':'تفعيل')+'</button><button class="sm del" data-a="delete" data-i="'+E(d.id)+'">حذف</button></div></div>'}).join(''):'<div class="empty">مفيش أجهزة اتسجلت لسه. أول ما شاشة الطاقم تتفتح هتظهر هنا.</div>';
+ if($('sold'))$('sold').innerHTML=D.sold.length?'<table><tr><th>الصنف</th><th>الكمية</th></tr>'+D.sold.map(function(x){return'<tr><td>'+ABI(x.n,splitName(x.n).t)+'</td><td class="q">× '+x.q+'</td></tr>'}).join('')+'</table>':'<div class="empty">مفيش مبيعات لسه النهاردة</div>';
+ $('ords').innerHTML=D.orders.length?'<table><tr><th>الوقت</th><th>طاولة</th><th>الطلب</th><th>الحالة</th></tr>'+D.orders.map(function(x,i){return'<tr><td>'+D.times[i]+'</td><td class="q">'+x.table+'</td><td>'+x.items.map(function(t){return E(t.q+'× ')+ABI(t.n,splitName(t.n).t)}).join('<br>')+'<div class="it">'+x.total+' '+CUR()+'</div></td><td><span class="pill '+(x.done?'p2':'p1')+'">'+(x.done?'تم':'جديد')+'</span></td></tr>'}).join('')+'</table>':'<div class="empty">مفيش طلبات النهاردة</div>';
  var G={},O=[];D.orders.forEach(function(x){var k=String(x.table);if(!G[k]){G[k]={t:k,n:0,sum:0,it:{},open:0};O.push(G[k])}var g=G[k];g.n++;g.sum+=Number(x.total)||0;if(!x.done)g.open++;x.items.forEach(function(t){g.it[t.n]=(g.it[t.n]||0)+Number(t.q)})});
  O.sort(function(a,b){return (parseFloat(a.t)||0)-(parseFloat(b.t)||0)});
  $('tabn').textContent=O.length;
- $('tabs').innerHTML=O.length?O.map(function(g){return'<div class="dev"><div class="nm"><b>طاولة '+E(g.t)+'</b><div class="it">'+Object.keys(g.it).map(function(n){return E(g.it[n]+'× '+splitName(n).t)}).join('<br>')+'</div><div class="it">'+g.n+' طلب · '+(Math.round(g.sum*100)/100)+' '+CUR()+'</div></div><span class="pill '+(g.open?'p1':'p2')+'">'+(g.open?'جديد':'تم')+'</span></div>'}).join(''):'<div class="empty">مفيش طاولات طلبت النهاردة</div>';
+ $('tabs').innerHTML=O.length?O.map(function(g){return'<div class="dev"><div class="nm"><b>طاولة '+E(g.t)+'</b><div class="it">'+Object.keys(g.it).map(function(n){return E(g.it[n]+'× ')+ABI(n,splitName(n).t)}).join('<br>')+'</div><div class="it">'+g.n+' طلب · '+(Math.round(g.sum*100)/100)+' '+CUR()+'</div></div><span class="pill '+(g.open?'p1':'p2')+'">'+(g.open?'جديد':'تم')+'</span></div>'}).join(''):'<div class="empty">مفيش طاولات طلبت النهاردة</div>';
 };if(PRE&&!PRE.error&&PRE.orders)_go(PRE);else run('adminData',[TOK],_go)}
 /* ---------- منيو الكافيه ---------- */
 var MITEMS=[], MEDIT=-1;
@@ -207,7 +263,7 @@ function renderMenu(){
     }else{
       head='<div class="cathd" draggable="true" data-ci="'+ci+'" style="'+catStyle()+'">'+
         '<span style="cursor:grab;opacity:.55;font-size:16px">\u283f</span>'+
-        '<span style="font-weight:800;color:var(--accent);flex:1">'+E(label)+'</span>'+
+        '<span style="font-weight:800;color:var(--accent);flex:1">'+(k?ABI(label,label):E(label))+'</span>'+
         '<span style="opacity:.6;font-size:11px">'+cats[k].length+' صنف</span>'+
         (ci>0?'<button class="sm" data-cup="'+ci+'">\u2b06</button>':'')+
         (ci<order.length-1?'<button class="sm" data-cdn="'+ci+'">\u2b07</button>':'')+
@@ -227,7 +283,7 @@ function renderMenu(){
           (window.OV_CLASSIC?'':'<select id="eK'+i+'" style="padding:10px;border-radius:10px;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line);width:100%;margin-bottom:8px"><option value="kitchen"'+(it.dest==='bar'?'':' selected')+'>بيتجه للمطبخ</option><option value="bar"'+(it.dest==='bar'?' selected':'')+'>بيتجه للبار</option></select>')
           '<div class="acts" style="width:100%"><button class="sm" data-msave="'+i+'">حفظ</button><button class="sm" data-mcancel="1">إلغاء</button></div></div>';
       }
-      return '<div class="dev"><div class="nm"><b>'+E(it.name)+(it.hide?' <span class="pill p3">مخفي</span>':'')+'</b><div class="it">'+it.price+' '+E(CUR())+(it.desc?' — '+E(it.desc):'')+(splitName(it.name).e?'<br><span dir="ltr">'+E(splitName(it.name).e)+'</span>':'')+'</div></div>'+
+      return '<div class="dev"><div class="nm"><b>'+ABI(it.name,it.name)+(it.hide?' <span class="pill p3">مخفي</span>':'')+'</b><div class="it">'+it.price+' '+E(CUR())+(it.desc?' · '+ABI(it.desc,it.desc):'')+(splitName(it.name).e?'<br><span data-adm-keep class="adm-secondary" dir="ltr">'+E(splitName(it.name).e)+'</span>':'')+'</div></div>'+
         '<div class="acts"><button class="sm" data-medit="'+i+'">تعديل</button><button class="sm" data-mhide="'+i+'">'+(it.hide?'إظهار':'إخفاء')+'</button><button class="sm" data-mdel="'+i+'">حذف</button></div></div>';
     }).join('');
   }).join('');
@@ -245,7 +301,7 @@ function bindCats(){
     var ci=+b.getAttribute('data-crok'),g=menuGroups(),oldk=g.order[ci]||'',nw=($('crn').value||'').trim();
     var n=g.cats[oldk].length;
     if(nw===oldk){MRENAME=-1;renderMenu();return;}
-    if(!confirm('هيتغير اسم القسم على '+n+' صنف. تأكيد؟'))return;
+    if(!confirm(AD.english()?'Rename this category for '+n+(n===1?' item?':' items?'):'هيتغير اسم القسم على '+n+' صنف. تأكيد؟'))return;
     g.cats[oldk].forEach(function(i){MITEMS[i].category=nw;});
     MRENAME=-1;saveMenu();
   };});
@@ -268,7 +324,7 @@ function bindMenu(){
     MITEMS[i]={category:$('eC'+i).value.trim(),name:n,price:Number($('eP'+i).value)||0,desc:$('eD'+i).value.trim(),img:$('eI'+i).value.trim(),hide:!!MITEMS[i].hide,dest:(($('eK'+i)&&$('eK'+i).value)==='bar'?'bar':'kitchen')};
     MEDIT=-1;$('merr').textContent='';saveMenu();};});
   Array.prototype.forEach.call(el.querySelectorAll('[data-mhide]'),function(b){b.onclick=function(){var i=+b.getAttribute('data-mhide');MITEMS[i].hide=!MITEMS[i].hide;saveMenu();};});
-  Array.prototype.forEach.call(el.querySelectorAll('[data-mdel]'),function(b){b.onclick=function(){var i=+b.getAttribute('data-mdel');if(!confirm('تحذف "'+MITEMS[i].name+'"؟'))return;MITEMS.splice(i,1);saveMenu();};});
+  Array.prototype.forEach.call(el.querySelectorAll('[data-mdel]'),function(b){b.onclick=function(){var i=+b.getAttribute('data-mdel');if(!confirm(AD.english()?'Remove "'+MITEMS[i].name+'"?':'تحذف "'+MITEMS[i].name+'"؟'))return;MITEMS.splice(i,1);saveMenu();};});
   bindCats();
 }
 function addItem(){
@@ -315,7 +371,7 @@ $('acbtn').onclick=function(){var e=$('acerr');e.className='err';
 $('cbtn').onclick=function(){$('cstep').classList.remove('hidden');$('cin').value='';$('cerr').textContent='';$('cerr').className='err';$('cin').focus()};
 $('ccancel').onclick=function(){$('cstep').classList.add('hidden')};
 $('cbtn2').onclick=function(){var ce=$('cerr');ce.className='err';
- if($('cin').value.replace(/\s/g,'')!=='مسح'){ce.textContent='اكتب كلمة مسح صح عشان تأكد';return}
+ if($('cin').value.replace(/\s/g,'')!=='مسح'&&(!AD.english()||$('cin').value.trim().toUpperCase()!=='CLEAR')){ce.textContent='اكتب كلمة مسح صح عشان تأكد';return}
  $('cbtn2').disabled=true;
  run('adminClearShift',[TOK],function(r){$('cbtn2').disabled=false;
   if(r&&r.ok){$('cstep').classList.add('hidden');load()}
@@ -357,7 +413,7 @@ window.OV_API='https://script.google.com/macros/s/AKfycbyrxH2_sWNKb_nplalbF5HE44
     for(var _q=0;_q<_rs.length;_q++) window.ovRingFill(_rs[_q], i.logo||'', ((nm||'?').trim().charAt(0)||'?'));
     var _fts=document.querySelectorAll('.footer');
     for(var _q2=0;_q2<_fts.length;_q2++){ _fts[_q2].innerHTML=(nm?'<b>'+nm+'</b> ':'')+''; }
-    window.OV_CURRENCY=i.currency||'';window.OV_OFF=!!i.off;
+    window.OV_CURRENCY=i.currency||'';window.OV_OFF=!!i.off;AD.configure(i.roleProfile,SLUG,nm);
     try{ if(window.ovRefresh) window.ovRefresh(); }catch(e){}
     if(i.off){var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:99998;background:rgba(8,10,9,.96);color:#fff;font:16px Cairo,Tahoma,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px';o.textContent='الخدمة متوقفة مؤقتًا. كلم الكافيه.';document.body.appendChild(o);}
   }).catch(function(){});
